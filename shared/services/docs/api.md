@@ -64,9 +64,12 @@ K 线返回 `instrumentId, period, items, nextBefore, version, marketTime`。每
 
 | 方法与路径 | 输入 | 返回 |
 | --- | --- | --- |
+| `GET /watchlist/example` | 无需登录 | 游客示例自选的 `instrumentIds`，保持服务配置的顺序 |
 | `GET /watchlist` | 无 | `instrumentIds, version` |
 | `PUT /watchlist` | 完整 `instrumentIds` 与已读 `version` | 新列表与新版本 |
 | `GET /account` | 无 | 账户汇总与全部持仓 |
+
+示例自选来源与新账户的初始列表相同。公开响应只包含示例证券 ID，个人账户的版本及后续修改由私有接口维护。
 
 自选采用完整列表替换实现添加、删除与排序，空数组有效、最多 50 只、不能重复。版本不匹配返回 409 `VERSION_CONFLICT`，客户端重读后由用户决定是否再改。
 

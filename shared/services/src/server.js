@@ -69,7 +69,7 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
         response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); response.end(contents); return;
       }
       const method = request.method; const body = ['POST', 'PUT'].includes(method) ? await readBody(request) : {};
-      const publicPath = ['/api/v1/health', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/instruments', '/api/v1/quotes', '/api/v1/market'];
+      const publicPath = ['/api/v1/health', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/instruments', '/api/v1/quotes', '/api/v1/market', '/api/v1/watchlist/example'];
       const isPublic = publicPath.includes(path) || /^\/api\/v1\/instruments\/[^/]+\/(candles|funds)$/.test(path);
       const user = isPublic ? null : market.authenticate(tokenOf(request));
       let data; let status = 200;
@@ -84,6 +84,7 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
       else if (method === 'GET' && path === '/api/v1/market') data = market.summary();
       else if (method === 'GET' && /^\/api\/v1\/instruments\/[^/]+\/candles$/.test(path)) data = market.candles(decodeURIComponent(path.split('/')[4]), url.searchParams.get('period') || '1d', url.searchParams.get('before'), url.searchParams.get('limit'));
       else if (method === 'GET' && /^\/api\/v1\/instruments\/[^/]+\/funds$/.test(path)) data = market.funds(decodeURIComponent(path.split('/')[4]), url.searchParams.get('range') || '1d');
+      else if (method === 'GET' && path === '/api/v1/watchlist/example') data = market.exampleWatchlist();
       else if (method === 'GET' && path === '/api/v1/watchlist') data = market.watchlist(user);
       else if (method === 'PUT' && path === '/api/v1/watchlist') { data = market.updateWatchlist(user, body.instrumentIds, body.version); publish(); }
       else if (method === 'GET' && path === '/api/v1/account') data = market.account(user);

@@ -1,10 +1,10 @@
 # 双端股票 App 架构方案
 
-本文件维护后续 iOS（Swift + SwiftUI）与 Android（Kotlin，View/XML 为主、Compose 为辅）股票 App 的共同设计。当前产品、原型和接口方案仍待学习者评估；这些内容是建设建议，尚未在原生端实现。业务行为以[产品草案](product.md)为归属，视觉与交互语义见[设计语言](design.md)，HTTP、WebSocket 和字段定义见[接口方案](../shared/services/docs/api.md)，避免在此复制完整契约。
+本文件维护 iOS（Swift + SwiftUI）与 Android（Kotlin，View/XML 为主、Compose 为辅）股票 App 的共同设计。原生端的实现进度与验证分别由 [iOS 工程入口](../swift-app/README.md)和 [Android 工程入口](../kotlin-app/README.md)维护。业务行为以[产品草案](product.md)为归属，视觉与交互语义见[设计语言](design.md)，HTTP、WebSocket 和字段定义见[接口方案](../shared/services/docs/api.md)，避免在此复制完整契约。
 
 ## 工程与共享边界
 
-后续由 `swift-app/` 和 `kotlin-app/` 分别承载独立原生 App，`shared/services/` 提供统一业务数据和模拟服务。两个原生客户端接入该服务，不在本机另建业务假数据或撮合账本。
+`swift-app/` 和 `kotlin-app/` 分别承载独立原生 App，`shared/services/` 提供统一业务数据和模拟服务。两个原生客户端接入该服务，不在本机另建业务假数据或撮合账本。
 
 | 共用约定 | 各端独立实现 |
 | --- | --- |
@@ -75,7 +75,7 @@ iOS 端以 SwiftUI 为主体，系统能力不足时再按需接入 UIKit。一�
 
 Android 端以 Kotlin + XML 布局（View 体系）为主体，选取少数页面使用 Jetpack Compose，在同一工程中互操作。这样安排有两个用意：View 体系仍是大量存量工程的现实，需要掌握 Fragment、RecyclerView 和自定义 View；同时，混合工程中两套 UI 怎样共享状态、生命周期和主题，本身就是需要理解的工程问题。
 
-页面划分是建设建议，实现时可按实际复杂度调整：
+页面划分以以下方案推进，实现随实际复杂度调整：
 
 | 页面 | 实现方式 | 选择理由 |
 | --- | --- | --- |
@@ -96,11 +96,13 @@ Android 端以 Kotlin + XML 布局（View 体系）为主体，选取少数页�
 
 代价与边界：两套 UI 意味着两种调试、测试和性能观察方式；Compose 页面首次进入有组合初始化成本，是否影响体验需要在设备上实测，不预设结论。网络、存储和业务数据层与 UI 技术无关，View 与 Compose 页面共用同一套 ViewModel 和仓库。
 
+Android 行情的当前实现将连接放在 Activity 作用域的 ViewModel 中。自选和详情共用报价订阅，只为当前详情周期订阅一组蜡烛图。Activity 可见期间监听默认网络，离开可见生命周期时取消连接和重试。恢复时由新连接的主题快照确认数据新鲜度，图表的 HTTP 首屏只在当前周期尚无数据时采用。
+
 ### 共同注意事项
 
 两端分别使用适当的状态、任务和导航能力，不机械映射 Flutter、Task、协程或页面生命周期。登录凭据使用各平台合适的存储方式，具体方式在各端实现时确定。外观偏好（主题与涨跌色）只保存在本机，不随账户同步。
 
-服务默认监听本机回环地址。未来 iOS Simulator、Android Emulator 和真机需要分别确定可达地址、网络配置及本地 HTTP 的开发范围，需要分别验证请求和连接行为。
+服务默认监听本机回环地址。Android 本地调试通过 ADB 转发访问，设备验证条件见 [Android 工程入口](../kotlin-app/README.md)。iOS Simulator 和真机的可达性在接入时分别验证。
 
 Xcode 基础操作和两端 Codex 环境说明保留为工具文档；Android Studio 使用教程后续补充。工程建立时再按实际环境选择构建版本与依赖。
 

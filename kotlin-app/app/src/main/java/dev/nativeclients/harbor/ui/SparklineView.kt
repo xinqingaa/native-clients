@@ -1,0 +1,55 @@
+package dev.nativeclients.harbor.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.util.AttributeSet
+import android.view.View
+
+class SparklineView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+    private val line = Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = resources.displayMetrics.density * 1.3f
+    }
+    private var series = emptyList<Float>()
+    private var latest: Float? = null
+    private var direction = 0
+
+    internal fun show(points: List<Float>, latest: Float?, direction: Int) {
+        if (series == points && this.latest == latest && this.direction == direction) return
+        series = points
+        this.latest = latest
+        this.direction = direction
+        rebuildLine()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        rebuildLine()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawPath(line, paint)
+    }
+
+    private fun rebuildLine() {
+        paint.color = context.changeColor(direction)
+        paint.alpha = 185
+        line.rewind()
+        if (series.size >= 2 && width > 0 && height > 0) {
+            val values = if (latest == null) series else series.dropLast(1) + requireNotNull(latest)
+            val low = values.min()
+            val span = (values.max() - low).coerceAtLeast(0.01f)
+            values.forEachIndexed { index, value ->
+                val x = 1f + (width - 2f) * index / values.lastIndex
+                val y = height * (0.70f - 0.4f * (value - low) / span)
+                if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
+            }
+        }
+        postInvalidateOnAnimation()
+    }
+}

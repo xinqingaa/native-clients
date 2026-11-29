@@ -10,7 +10,7 @@
 2. 从欢迎页的 **More Actions → SDK Manager** 或 IDE 设置中的 **Android SDK** 入口检查实际 SDK Location。
 3. 在 SDK Manager 中按后续工程需要安装 Android SDK Platform、Build-Tools、Platform-Tools；运行模拟器时再安装 Android Emulator 与所需 system image。需要终端管理 SDK 包时，安装 Android SDK Command-line Tools。
 
-SDK Platform 和 Build-Tools 版本需与工程配置相符；当前没有应用工程，无需提前指定所有版本。Kotlin 编译器、Compose 插件和 AGP 后续由工程依赖管理，Gradle 使用工程自带的 Wrapper，不要求先装一份全局 Kotlin 或 Gradle。
+SDK Platform、Build-Tools 与 JDK 版本要求见 [Android 工程入口](../README.md)。Kotlin 编译器和 AGP 由工程配置管理，Gradle 使用工程自带的 Wrapper。
 
 需要从终端调用 SDK 工具时，先把下面的 SDK 路径改成 SDK Manager 显示的实际路径，再在终端执行：
 
@@ -43,7 +43,7 @@ java -version
 
 安装位置不同需要替换路径。IDE 中通过 **Settings → Build, Execution, Deployment → Build Tools → Gradle** 核对 Gradle JDK，或查看工程的 Daemon JVM criteria。比较 IDE 与终端最终使用的 JVM，避免只根据 `java -version` 推断 IDE 构建环境。
 
-有 Gradle 工程后，在其根目录执行 `./gradlew --version`，再按工程入口构建与测试。当前仓库没有 Wrapper，这条工程验收留到原生工程建立后执行。
+在 `kotlin-app/` 执行 `./gradlew --version` 检查 Wrapper 和 Gradle JVM，再按[工程入口](../README.md)构建与测试。
 
 ## 配置模拟器与设备
 
@@ -55,7 +55,7 @@ java -version
 adb devices -l
 ```
 
-能够列出 emulator 只证明设备连接正常，应用安装和运行需等待工程建立。使用真机时由学习者开启开发者选项与 USB 调试，并在设备上确认当前电脑的调试授权。
+应用安装和运行步骤见[工程入口](../README.md)。使用真机时由学习者开启开发者选项与 USB 调试，并在设备上确认当前电脑的调试授权。
 
 ## 安装 Android 官方 skills 插件
 
@@ -134,7 +134,7 @@ JetBrains 文档说明 IntelliJ IDEA 提供 MCP Server，但不能据此推定�
 
 早期文档记录过插件安装与 skills 发现；后续审阅的可见环境未复现相同安装状态。当前就绪程度以手动查询、能力发现与工程验证为准。
 
-本轮已核对官方资料与插件命令帮助，未执行安装、更新、模拟器操作或 IDE MCP 配置。当前仓库没有可构建的 Android 或 Kotlin/JVM 工程，构建、测试和设备行为未验证。
+本工具说明记录的是官方资料和命令核查。Android App 的当前构建、测试与运行结果由[工程入口](../README.md)维护。
 
 ## 官方参考
 

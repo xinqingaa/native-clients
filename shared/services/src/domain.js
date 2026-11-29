@@ -43,6 +43,7 @@ export class Market {
     this.save();
   }
   marketTime() { return baseMarketTime + (this.now() - this.startedAt); }
+  exampleWatchlist() { return { instrumentIds: fixture.instruments.slice(0, 6).map(item => item.id) }; }
   save() {
     if (!this.stateFile) return;
     mkdirSync(dirname(this.stateFile), { recursive: true });
@@ -57,7 +58,7 @@ export class Market {
     const salt = secret();
     const user = { id: randomUUID(), email, name: String(input.name || email.split('@')[0]).slice(0, 30), salt,
       passwordHash: hashPassword(input.password, salt), version: 1, cashCents: cents(fixture.initialCash),
-      watchlist: fixture.instruments.slice(0, 6).map(item => item.id), watchlistVersion: 1,
+      watchlist: this.exampleWatchlist().instrumentIds, watchlistVersion: 1,
       positions: demo ? fixture.positions.map(position => ({ instrumentId: position.instrumentId, quantity: position.quantity,
         costCents: cents(position.averageCost) * position.quantity })) : [], orders: [], trades: [] };
     this.users.push(user); this.save(); return user;
@@ -260,7 +261,7 @@ export class Market {
   reset(user) {
     user.cashCents = cents(fixture.initialCash); user.orders = []; user.trades = [];
     user.positions = user.email === fixture.demo.email ? fixture.positions.map(position => ({ instrumentId: position.instrumentId, quantity: position.quantity, costCents: cents(position.averageCost) * position.quantity })) : [];
-    user.watchlist = fixture.instruments.slice(0, 6).map(item => item.id); user.watchlistVersion++; user.version++;
+    user.watchlist = this.exampleWatchlist().instrumentIds; user.watchlistVersion++; user.version++;
     for (const [id, preview] of this.previews) if (preview.userId === user.id) this.previews.delete(id);
     this.save(); return this.account(user);
   }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <Button
+        android:id="@+id/add"
+        style="@style/Harbor.LinkButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:drawableStart="@drawable/ic_plus"
+        android:drawablePadding="6dp"
+        android:drawableTint="@color/accent"
+        android:text="@string/add_watchlist" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/status_surface"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Harbor.Label" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/watchlist_guest_note" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/demo" style="@style/Harbor.SecondaryButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:text="@string/demo_account" />
+            <Button android:id="@+id/login" style="@style/Harbor.PrimaryButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/login" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

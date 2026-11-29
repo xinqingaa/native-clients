@@ -24,10 +24,18 @@ test('HTTP, two stream clients, private snapshots, reconnect, and account isolat
   }
   try {
     assert.equal((await request('/account')).status, 401);
+    assert.equal((await request('/watchlist')).status, 401);
+    const example = await request('/watchlist/example');
+    assert.equal(example.status, 200);
+    assert.deepEqual(example.data, { instrumentIds: fixture.instruments.slice(0, 6).map(item => item.id) });
     assert.equal((await request('/auth/login', { method: 'POST', body: [] })).status, 400);
     assert.equal((await request('/instruments/HK.00700/candles?before=invalid')).status, 400);
     const session = (await request('/auth/login', { method: 'POST', body: fixture.demo })).data;
     const other = (await request('/auth/register', { method: 'POST', body: { email: 'isolated@example.test', password: 'strong-pass' } })).data;
+    const initialWatchlist = (await request('/watchlist', { token: other.accessToken })).data;
+    assert.deepEqual(initialWatchlist.instrumentIds, example.data.instrumentIds);
+    assert.equal((await request('/watchlist', { method: 'PUT', token: other.accessToken, body: { instrumentIds: [], version: initialWatchlist.version } })).status, 200);
+    assert.deepEqual((await request('/watchlist/example')).data, example.data);
     const first = await connect(), second = await connect();
     for (const client of [first, second]) {
       client.socket.send(JSON.stringify({ type: 'authenticate', accessToken: session.accessToken }));

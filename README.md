@@ -6,7 +6,7 @@
 
 ## 当前状态与入口
 
-当前已提供港股模拟交易的产品草案、可交互 HTML 原型与共享 mock。产品、交互和接口方案仍待学习者评估，可以继续调整。`swift-app/` 和 `kotlin-app/` 目前仅有文档，尚未创建原生应用工程。
+当前已提供港股模拟交易的产品方案、可交互 HTML 原型与共享 mock。Android 已建立工程并实现首段公开行情，运行入口和当前进度见 [Kotlin App 文档](kotlin-app/README.md)。iOS 处于工程准备阶段。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | [接口方案](shared/services/docs/api.md) | 当前 mock 的 HTTP、WebSocket、数据和交易语义 |
 | [架构方案](docs/architecture.md) | 后续双端建设的职责边界、状态和资源约定 |
 | [Swift App 文档](swift-app/README.md) | Xcode 基本使用与 iOS 环境、Codex 配置 |
-| [Kotlin App 文档](kotlin-app/README.md) | Android 环境与 Codex 配置；Studio 使用文档后续补充 |
+| [Kotlin App 文档](kotlin-app/README.md) | Android 工程入口、运行与验证 |
 | [知识索引](docs/README.md) | 保留的正文与九个能力域，按实际问题回查 |
 
 原型的打开方式、预览范围与验证记录统一见[原型说明](prototype/README.md)。原生业务接口的启动、配置和检查见[共享服务](shared/services/README.md)。
@@ -51,7 +51,7 @@ native-clients/
 │   └── android/               # 保留的 Android 知识正文
 ├── prototype/                 # HTML 交互原型
 ├── swift-app/                 # 目前仅文档，后续承载 SwiftUI App
-├── kotlin-app/                # 目前仅文档，后续承载 View + Compose App
+├── kotlin-app/                # Kotlin Android App（View/XML，后续接入 Compose）
 └── shared/
     ├── docs/                  # 共用工具配置
     └── services/              # 共享 Node mock
