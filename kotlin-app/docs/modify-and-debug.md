@@ -2,7 +2,7 @@
 
 本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
 
-> **演进提示**：本手册中的模块路径按 [架构方案](../../docs/architecture.md) 的目标 10 核心模块组织；在 Phase 1 重构完成前，现有单模块代码对应路径见 [代码阅读与 Review 指南](code-reading-and-review.md#21-当前真实源码入口单模块重构前)。每个阶段落地后会把精确文件名和 Logcat 标签补齐到本文件。
+> **演进提示**：本手册中的模块路径已对应 **Phase 1 已落地的 10 核心模块**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-1-已落地)）。后续 Phase 2–6 新增类会同步补齐。
 
 ---
 
@@ -42,10 +42,12 @@
 | **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 开启 mock 高频压测模式<br>2. 打开 Android Studio Profiler（CPU + Memory Allocation）与 `FrameMetrics` 慢帧日志<br>3. 查 Debug `StrictMode` 违规日志 | 检查 `QuoteListAdapter` 是否走了 `payloads` 分支；检查 `CandleChartView.onDraw` 是否有频繁内存分配或主线程阻塞 |
 | **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 `@Serializable` 模型、Retrofit 接口与 Keep 规则是否被 R8 误裁剪 |
 
-### 2.3 配合共享 Mock 复现高阶故障（规划，随 Phase 1 落地）
+### 2.3 配合共享 Mock 与开发者选项复现高阶故障（已可用）
 
-`/api/v1/dev/faults` 落地后，排查与验收高阶场景的标准三步：
+`/api/v1/dev/faults` 与 Debug 版 **「账户 → 设置 → 开发者选项」** 均已落地，支持两种方式触发与复现：
 
-1. **注入故障**：通过 `curl -X PUT http://127.0.0.1:4317/api/v1/dev/faults ...` 开启目标故障（慢接口 / 丢下单回执 / 高频推流 / 心跳静默 / 序号缺口）。
-2. **触发操作并采集证据**：在真机或模拟器操作对应路径，记录 Logcat、Profiler/Perfetto 或自动化单测输出。
-3. **一键复位**：`curl -X DELETE http://127.0.0.1:4317/api/v1/dev/faults` 恢复默认模拟行为，防止残留故障影响后续调试。
+- **手机上直接操作（推荐，真机切网不插线也能用）**：进入 **账户 → 设置 → 开发者选项**，打开「顶部调试 HUD」，点击「/market 慢响应 5s」或「/market 返回 500」后重启 App，直接观察自选首页秒开而市场页独立等待/报错（S1）；或点击「20Hz 高频」「心跳静默」「序号缺口」「一键复位」。
+- **终端 `curl` 触发**：
+  1. 注入 `/market` 5 秒慢响应：`curl -X PUT http://127.0.0.1:4317/api/v1/dev/faults -H 'Content-Type: application/json' -d '{"routeRules":[{"path":"/api/v1/market","delayMs":5000}]}'`
+  2. 注入 20Hz 高频推流：`curl -X PUT http://127.0.0.1:4317/api/v1/dev/faults -H 'Content-Type: application/json' -d '{"quoteTickIntervalMs":50}'`
+  3. 一键复位全部故障：`curl -X DELETE http://127.0.0.1:4317/api/v1/dev/faults`

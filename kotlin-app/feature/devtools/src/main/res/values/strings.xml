@@ -1,0 +1,27 @@
+<resources>
+    <string name="developer_options">开发者选项</string>
+    <string name="startup_title">启动节点（距 appCreate，ms）</string>
+    <string name="startup_metrics">appCreate %1$d · activityCreate %2$s\nTTID %3$s · TTFD %4$s · FreshQuote %5$s</string>
+    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s</string>
+    <string name="stream_metrics">WS %1$s · epoch %2$s · 活跃订阅 %3$d</string>
+    <string name="mock_origin">baseUrl %1$s</string>
+    <string name="debug_hud_enabled">显示顶部调试状态条</string>
+    <string name="faults_title">远程 mock 故障</string>
+    <string name="faults_refresh">读取当前配置</string>
+    <string name="faults_market_slow">市场概览延迟 5 秒</string>
+    <string name="faults_market_error">市场概览返回 500</string>
+    <string name="faults_high_frequency">开启 20 Hz 行情</string>
+    <string name="faults_silent_heartbeat">开启 WS 心跳静默</string>
+    <string name="faults_skip_sequence">触发一次序号缺口</string>
+    <string name="faults_drop_order_receipt">模拟一次下单丢回执</string>
+    <string name="faults_reset">复位全部故障</string>
+    <string name="faults_loading">正在请求 mock…</string>
+    <string name="faults_error">请求失败 · %1$s</string>
+    <string name="faults_unconfigured">未配置 mock 地址</string>
+    <string name="faults_config">行情推送间隔 %1$d ms\n心跳静默 %2$s · 序号缺口 %3$s · 下单丢回执 %4$s\n已配置路由规则 %5$d 条</string>
+    <string name="faults_rule">%1$s %2$s</string>
+    <string name="faults_rule_delay">延迟 %1$d ms</string>
+    <string name="faults_rule_status">HTTP %1$d</string>
+    <string name="faults_on">开启</string>
+    <string name="faults_off">关闭</string>
+</resources>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/screen_gutter">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+        <EditText
+            android:id="@+id/query"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/period_container"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="8dp"
+            android:hint="@string/stock_query_hint"
+            android:importantForAutofill="no"
+            android:inputType="textFilter"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/ink_secondary"
+            android:textSize="16sp" />
+        <Button android:id="@+id/close" style="@style/Harbor.LinkButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/cancel" />
+    </LinearLayout>
+
+    <dev.nativeclients.harbor.core.design.MarketStatusView
+                android:id="@+id/status"
+                style="@style/Harbor.MarketStatus" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:baselineAligned="false" android:orientation="horizontal">
+        <TextView android:id="@+id/heading" style="@style/Harbor.Label"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        <TextView android:id="@+id/count" style="@style/Harbor.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/empty" style="@style/Harbor.Label"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingVertical="24dp" android:text="@string/no_search_results" android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/results"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="12dp" />
+</LinearLayout>

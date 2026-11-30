@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">海港</string>
+    <string name="watchlist">自选</string>
+    <string name="back">返回</string>
+    <string name="retry">重试</string>
+    <string name="status_initial">正在加载行情</string>
+    <string name="status_syncing">正在同步实时行情</string>
+    <string name="status_recovering">正在恢复实时行情，当前显示上次报价</string>
+    <string name="status_retry_empty">连接失败，正在重试</string>
+    <string name="status_retry_cached">连接中断，当前显示上次报价</string>
+    <string name="status_no_network">等待网络恢复</string>
+    <string name="status_no_network_cached">等待网络恢复，当前显示上次报价</string>
+    <string name="status_unconfigured">此构建未配置行情服务</string>
+    <string name="dash">—</string>
+    <string name="market_tab">市场</string>
+    <string name="account_tab">账户</string>
+    <string name="community_tab">社区</string>
+    <string name="trade">交易</string>
+    <string name="trade_gate">交易需要登录模拟账户。当前可以浏览公开行情。</string>
+    <string name="understood">知道了</string>
+    <string name="login_register">登录 / 注册</string>
+    <string name="demo_account">演示账户</string>
+    <string name="login_gate">账户登录将在后续接入。你可以继续查看自选和市场行情。</string>
+    <string name="demo_gate">演示账户将在账户功能接入后可用。</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="appearance">外观</string>
+    <string name="appearance_description">当前外观跟随系统设置。</string>
+    <string name="simulation_rules">模拟规则</string>
+    <string name="simulation_rules_description">港股模拟交易使用虚拟资金，游客可以浏览公开行情。</string>
+    <string name="use_demo_account">使用演示账户</string>
+    <string name="settings">设置</string>
+    <string name="guest_title">看见每一次交易\n带来的变化</string>
+    <string name="guest_intro">资金、持仓、委托与成交，\n在一个账户里看清完整过程。</string>
+    <string name="guest_note">演示账户已准备模拟资金和三只持仓。新注册账户从空持仓开始。</string>
+</resources>

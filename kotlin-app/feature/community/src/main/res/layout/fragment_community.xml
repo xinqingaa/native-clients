@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="@dimen/screen_gutter">
+
+    <TextView
+        style="@style/Harbor.HeaderTitle"
+        android:layout_width="match_parent"
+        android:layout_weight="0"
+        android:accessibilityHeading="true"
+        android:text="@string/community_tab" />
+
+    <RadioGroup
+        android:id="@+id/segments"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/period_container"
+        android:checkedButton="@id/feed"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/feed"
+            style="@style/Harbor.Period"
+            android:text="@string/community_feed" />
+
+        <RadioButton
+            android:id="@+id/video"
+            style="@style/Harbor.Period"
+            android:text="@string/community_video" />
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/empty"
+        style="@style/Harbor.Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingVertical="32dp"
+        android:text="@string/community_feed_empty" />
+</LinearLayout>

@@ -2,9 +2,9 @@
 
 本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
 
-> **当前真实状态**
+> **当前真实状态（Phase 1 已落地）**
 >
-> 现有代码为**早期单模块初版架子**：已实现自选、公开市场、搜索、个股详情（含自定义 K 线与资金分析）和账户游客态，接入共享 mock 公开行情与基础断线重连；登录、演示账户与交易入口当前为游客提示。**尚未按最新 [架构方案](../docs/architecture.md) 完成 10 核心模块重构、显式作用域容器、开发者选项、本地持久化、交易与社区闭环**，后续将按既定阶段逐步演进。
+> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块重构**：建立显式 `AppContainer` 与 `StartupGraph` 启动打点（`appCreate / activityCreate / TTID / TTFD / FreshQuote`）、5-Tab 底部导航（自选 / 市场 / 社区 / 交易 / 账户）、`debugImplementation` 隔离的 `:feature:devtools` 开发者选项（收于「账户 → 设置 → 开发者选项」，Release 包零残留），并将自选首屏与 `/api/v1/market` 彻底解耦（**S1** 通过单测验收）。当前已接入公开行情、搜索、K 线与远程故障面板；登录/会话容器、Room 持久化、交易台与社区多媒体将按 Phase 2–5 推进。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -82,10 +82,10 @@ Debug 默认连接设备侧 `http://127.0.0.1:4317`，仅对该回环地址放�
 构建要求为 AGP 9.0.1（内置 Kotlin）、Gradle Wrapper 9.1.0、JDK 17–25、Android SDK Platform 36 和 Build-Tools 36.1.0。应用支持 API 26 及以上设备。一键启动还需要 Node.js 22 或更新版本。工具安装和 Gradle JVM 设置见[环境说明](docs/codex-setup.md)。也可在 `kotlin-app/` 手动构建和检查。
 
 ```bash
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 ```
 
-APK 位于 `app/build/outputs/apk/debug/app-debug.apk`，Debug 应用 ID 为 `dev.nativeclients.harbor.debug`。
+APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `dev.nativeclients.harbor.debug`）与 `app/build/outputs/apk/release/app-release-unsigned.apk`。若 macOS 终端走系统 HTTP 代理拉取依赖，可在 `./gradlew` 后附加 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port> -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=<port>`。
 
 ## 验收行情链路
 
@@ -97,20 +97,24 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`，Debug 应用 ID 为 `de
 
 ## 当前验证
 
-- 2026-11-29，使用 Android Studio 随附的 JBR 25 通过命令行构建 Debug APK。APK 签名校验通过，Android 单元测试 3 项、共享 mock 测试 11 项通过。Android Lint 为 0 项错误、8 项依赖或 Wrapper 版本更新提示。
-- 将 App 的 Kotlin HTTP 和 WebSocket 客户端接到实际共享 mock，在 JVM 上验证了首屏、持续报价、周期切换、服务不返回 pong 时触发超时，以及服务重启后新连接接收订阅快照。
-- 在 USB 真机连接不通时，确认主机 mock 未启动且 ADB 转发缺失。补齐两项后，真机健康检查返回 HTTP 200，自选页的断线提示消失，报价继续更新。图表触摸、前后台行为和 Wi-Fi／蜂窝切换待设备验收。
-
-- 原型对齐更新已通过 Debug 构建、3 项 Android 单元测试和 Lint。实际 mock 的指数、分时小图及资金数据已检查。`--prepare` 在 USB 真机连接时执行通过，后台启动、运行服务复用和转发分支也在隔离环境检查。本版原生截图和三入口返回行为待设备验收。
-- USB 真机已验证脚本构建、安装、启动、重启、停止和按进程查看日志。停止后 mock 仍返回 HTTP 200。`--wait-for-debugger` 启动后，终端里的 `jdb` 通过 JDWP 命中 `MainActivity.onCreate` Kotlin 断点。
+- **2026-11-30（Phase 1：10 模块骨架 + S1 首屏隔离 + 开发者选项 + Mock 故障控制）**：
+  - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（`BUILD SUCCESSFUL`）。
+  - 单元测试 4/4 通过：`:core:model` 3 项（序号缺口、快速重订阅、图表身份防覆盖）+ `:core:network` 1 项 S1 首屏隔离（`/market` 挂起与 500 报错期间，自选首屏与报价独立就绪且不受破坏）。
+  - 共享 mock 服务执行 `npm --prefix shared/services test` 12/12 通过（含新增 `/api/v1/dev/faults` 5 类故障开关与复位集成测试）。
+  - **APK 二进制产物审计**：`app-debug.apk`（4.6 MB）包含 `res/layout/fragment_dev_tools.xml` 与 `:feature:devtools` DEX 类；`app-release-unsigned.apk`（3.5 MB）中 `:feature:devtools`、`fragment_dev_tools.xml` 与 `FaultsApi` 均为 **0 残留**。
+  - 真机验证待执行：5-Tab 交互、开启「账户 → 设置 → 开发者选项」注入 `/market` 5s 延迟/20Hz 推流观察 HUD 与 S1 真机启动打点。
+- **2026-11-29（早期单模块初版验证留档）**：USB 真机验证过脚本构建、安装、启动、停止、按进程查看日志与 `jdb` JDWP 断点命中 `MainActivity.onCreate`。
 
 ## 源码入口
 
 | 入口 | 职责 |
 | --- | --- |
-| [MarketViewModel](app/src/main/java/dev/nativeclients/harbor/market/MarketViewModel.kt) | 监听可见状态和默认网络，管理 HTTP 首屏、重试和当前订阅，向 Fragment 暴露 StateFlow |
-| [MarketStream](app/src/main/java/dev/nativeclients/harbor/market/MarketStream.kt) | 处理应用层 ping/pong、按主题验证快照与序号，遇到缺口重建连接 |
-| [WatchlistFragment](app/src/main/java/dev/nativeclients/harbor/ui/WatchlistFragment.kt) | 随视图生命周期收集状态，按证券 ID 做差异计算，用 payload 绑定变化的报价 |
-| [CandleChartView](app/src/main/java/dev/nativeclients/harbor/ui/CandleChartView.kt) | Canvas 绘制分时线、K 线、成交量和十字线，按柱时间保持历史读数 |
+| [HarborApplication](app/src/main/java/dev/nativeclients/harbor/HarborApplication.kt) · [AppContainer](app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) | 进程入口与显式手工作用域容器，零注解黑盒装配网络、存储、启动图与 Debug 变体入口 |
+| [StartupGraph](app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker](app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt) | 冷启动依赖编排与 `appCreate / activityCreate / TTID / TTFD / FreshQuote` 耗时采集 |
+| [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketApi](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketApi.kt) | 拆分的自选首屏与独立市场概览请求（S1 隔离）、默认网络监听与重连协调 |
+| [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 应用层 ping/pong 心跳与序号缺口检测，以及仅 Debug 源码集编译的 `/api/v1/dev/faults` 故障控制客户端 |
+| [MainActivity](app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt) | 5-Tab 底部导航宿主（各自独立返回栈）与可选 Debug 顶部 HUD 状态条 |
+| [WatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/WatchlistFragment.kt) · [CandleChartView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) | 自选列表局部刷新 + TTFD 上报，以及 Canvas 自定义 K 线绘制 |
+| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) | 仅 `debugImplementation` 编译的开发者选项面板（启动与 WS 指标、HUD 开关、远程故障注入） |
 
 行情与交易的数据契约见[共享接口说明](../shared/services/docs/api.md)。

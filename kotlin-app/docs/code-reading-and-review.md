@@ -2,7 +2,7 @@
 
 本文件回答两个核心问题：**不用逐行通读所有代码，怎么快速看懂整个工程？AI 改完代码后，怎么高效做架构级 Code Review？**
 
-> **状态提示**：本工程正从**早期单模块初版架子**向 [架构方案](../../docs/architecture.md) 确立的 **10 核心模块架构**演进。下方同时列出“当前实际源码入口”与“目标 10 模块映射”，每完成一个开发阶段同步更新。
+> **状态提示**：**Phase 1（10 核心模块骨架 + 显式 `AppContainer` + `StartupGraph` + `debugImplementation` 隔离的 `:feature:devtools` + S1 首屏隔离）已落地并通过构建与单测**。下方地图直接对应当前真实源码路径，后续 Phase 2–6 新增类会同步补齐。
 
 ---
 
@@ -11,49 +11,31 @@
 每次接手阅读或审阅一个功能时，按固定顺序只看 **4 个关键节点**，5 分钟内即可建立全局视角：
 
 1. **先看入口与装配**：确认对象是谁建的、生命周期归哪一层。
-   - 目标架构：看 `:app` 中的 `HarborApplication.kt`（启动 DAG）、`AppContainer.kt`（全局单例）、`SessionContainer.kt`（登录态生命周期）。
-   - 当前初版代码：看 `app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt` 与 `market/MarketViewModel.kt`。
+   - 看 `:app` 中的 `HarborApplication.kt`、`AppContainer.kt`（全局显式容器）、`StartupGraph.kt`（启动编排）与 `src/debug` vs `src/release` 的 `DevToolsEntry` 变体隔离。
 2. **再看契约与状态结构体（最值钱的一步）**：
-   - 看页面的 `UiState`、`Action`、`Effect` 数据类（目标在对应 `:feature:*` 的 `*Contract.kt` / `*ViewModel.kt`），以及 `:core:model` 中的领域模型。
-   - **判断标准**：只看 `UiState` 就能推导出这个页面所有可能展示的状态（加载、缓存陈旧、正常、错误、空态），不需要翻 XML 布局或 UI 绘制细节。
+   - 看 `:core:model` 中的 `MarketData.kt`（`MarketState`、`Quote`、`StartupMetrics`、`FaultConfig`）与 `AppDependencies.kt`、`TopicSequences.kt`。
+   - **判断标准**：只看 `MarketState` 就能推导出自选/市场/详情所有状态（加载、断线、缓存、`/market` 独立失败、图表周期）。
 3. **顺着状态变化追“副作用”**：
-   - 看 `ViewModel` 收到 `Action` 后调了哪个 Repository，Repository 又调了 `:core:network`（HTTP/WS）还是 `:core:storage`（Room/DataStore）。
-   - 重点盯死：**这个请求是在哪个 `CoroutineScope` 里发的？取消或切账号时会不会自动死掉？**
+   - 看 `:core:network` 的 `PublicMarketStore.kt`（自选首屏 `loadWatchlist` 与 `/market` 概览 `loadSummary` 如何在独立协程并发执行、互不阻塞）与 `MarketStream.kt`（心跳与序号缺口重连）。
 4. **最后按需扫一眼 UI 绑定层**：
-   - View 页面看 `Fragment` 里怎么 `collect` 状态、怎么把点击事件转成 `Action`；Compose 页面看最外层 `*Route` 如何把 `StateFlow` 转为纯参数传给无状态 `*Screen`。
+   - 看 `:app` 的 `MainActivity.kt`（5-Tab 与顶部 Debug HUD）和 `:feature:market` 的 `WatchlistFragment.kt` / `MarketFragment.kt` / `DetailFragment.kt` 如何用 `viewLifecycleOwner.repeatOnLifecycle(STARTED)` 收集状态。
 
 ---
 
-## 2. 模块与当前代码地图
+## 2. 当前真实 10 模块代码地图（Phase 1 已落地）
 
-### 2.1 当前真实源码入口（单模块重构前）
-
-当前 `kotlin-app/app/src/main/java/dev/nativeclients/harbor/` 仅包含游客态公开行情初版架子：
-
-| 目录/文件 | 当前职责 | 对照目标架构的已知债务（待重构） |
+| 模块 | 当前真实职责 | 读什么文件最快上手 |
 | --- | --- | --- |
-| `ui/MainActivity.kt` | 应用壳、3 个一级 Tab 容器与导航切换 | 当前直接持有 Activity 级 `MarketViewModel`；未来迁至 `AppContainer` + 独立路由协调 |
-| `market/MarketViewModel.kt` | 持有行情/详情 StateFlow、网络监听与 WS 订阅 | 职责过重且耦合了市场概览与自选首屏；未来按作用域拆出 `PublicWsCoordinator` 与独立 Feature ViewModel |
-| `market/MarketApi.kt` | HTTP 拉取证券资料、报价、市场概览、K 线、资金 | 当前自选与市场概览汇合发布，违反 S1 首屏隔离；未来迁入 `:core:network` 并拆 Retrofit 接口 |
-| `market/MarketStream.kt` + `TopicSequences.kt` | OkHttp WS 心跳、单 topic 序号校验与断线重连 | 可复用核心状态机思路，未来升级为单连接多路复用 + 认证态切换 + 背压节流 |
-| `ui/WatchlistFragment.kt` + `QuoteListAdapter.kt` | 自选列表、DiffUtil Payload 局部刷新 | 未来迁入 `:feature:market` |
-| `ui/DetailFragment.kt` + `CandleChartView.kt` | 个股详情与自定义 Canvas K 线图 | 未来迁入 `:feature:market`，补充手势拦截、零分配绘制与指标计算接口 |
-| `ui/MarketFragment.kt` / `SearchFragment.kt` / `AccountFragment.kt` | 市场、搜索、游客态账户页 | 未来分别迁入 `:feature:market` 与 `:feature:account` |
-
-### 2.2 目标 10 核心模块地图（Phase 1 骨架确立）
-
-| 模块 | 一句话职责 | 读什么文件最快上手 |
-| --- | --- | --- |
-| `:app` | 启动 DAG、`AppContainer`/`SessionContainer`、单 Activity 与 5-Tab 导航宿主 | `HarborApplication.kt`、`AppContainer.kt`、`SessionContainer.kt` |
-| `:core:model` | 纯 Kotlin 领域模型、金额封装、错误与状态枚举、跨模块路由契约 | `Instrument.kt`、`Quote.kt`、`Order.kt`、`Money.kt` |
-| `:core:network` | OkHttp/Retrofit 接口、单连接 WS 状态机、认证与故障观测拦截器 | `HarborApi.kt`、`MarketStreamClient.kt`、`AuthInterceptor.kt` |
-| `:core:storage` | Room 数据库/DAO/迁移、DataStore 偏好、Keystore 凭据存储 | `HarborDatabase.kt`、`PendingOrderDao.kt`、`CredentialStore.kt` |
-| `:core:design` | XML 颜色/样式 Token、Compose 主题桥接、通用小控件 | `res/values/colors.xml`、`HarborTheme.kt` |
-| `:feature:market` | 自选、市场、搜索、个股详情、专业自定义 K 线 View | `WatchlistViewModel.kt`、`DetailViewModel.kt`、`CandleChartView.kt` |
-| `:feature:community` | 图文多图动态流（Coil/Glide + `RecycledViewPool`）与路演短视频流（`ViewPager2 + Media3`） | `FeedViewModel.kt`、`RoadshowPlayerPool.kt` |
-| `:feature:trade` | 独立交易台、Compose 核对弹层、幂等提交与撤单协调 | `TradeDeskFragment.kt`、`TradeViewModel.kt`、`OrderRecoveryCoordinator.kt` |
-| `:feature:account` | 登录注册、切号、持仓、订单时间线（Compose）、设置（Compose） | `AuthViewModel.kt`、`AccountViewModel.kt`、`SettingsFragment.kt` |
-| `:feature:devtools` | **仅 `debugImplementation` 接入**：开发者选项、悬浮 HUD 与 mock 故障联动 | `DevToolsFragment.kt`、`PerfHudOverlay.kt` |
+| `:app` | 进程入口、`AppContainer`、`StartupGraph`/`StartupTracker`、5-Tab `MainActivity`、`debug`/`release` 变体 `DevToolsEntry` | `HarborApplication.kt`、`AppContainer.kt`、`StartupGraph.kt`、`MainActivity.kt` |
+| `:core:model` | 纯 Kotlin JVM 领域模型（零 Android 依赖）、`MarketState`、`StartupMetrics`、`FaultConfig`、`TopicSequences` 与跨模块接口 | `MarketData.kt`、`AppDependencies.kt`、`TopicSequences.kt` |
+| `:core:design` | 共享颜色/浅深色 Token、样式图标、`MarketStatus`、`HarborHost` 与 `DevToolsEntry` 宿主接口 | `HarborHost.kt`、`MarketStatus.kt`、`res/values/colors.xml` |
+| `:core:network` | 拆分后的 `MarketApi`（`loadWatchlistSeed` 与 `loadMarketSummary` 独立）、`FaultsApi`、`MarketStream`、`PublicMarketStore` | `PublicMarketStore.kt`、`MarketApi.kt`、`FaultsApi.kt`、`MarketStream.kt` |
+| `:core:storage` | 轻量本机偏好 `AppPreferences`（`debugHudEnabled: StateFlow<Boolean>`，Phase 2 升级 DataStore/Room） | `AppPreferences.kt` |
+| `:feature:market` | 自选、市场、搜索、个股详情、自定义 `CandleChartView`、`SparklineView`、`QuoteListAdapter` | `WatchlistFragment.kt`、`MarketFragment.kt`、`DetailFragment.kt`、`CandleChartView.kt` |
+| `:feature:community` | Phase 1 占位入口（动态广场/路演视频分段骨架，Phase 5 落地大图与 Media3 视频） | `CommunityFragment.kt` |
+| `:feature:trade` | Phase 1 占位入口（Phase 3 落地独立交易台与 Compose 核对弹层） | `TradeDeskFragment.kt` |
+| `:feature:account` | 游客态账户页与 `SettingsFragment`（仅 Debug 变体露出「开发者选项」） | `AccountFragment.kt`、`SettingsFragment.kt` |
+| `:feature:devtools` | **仅 `debugImplementation` 编译**（Release 变体已在 Gradle 关闭）：启动/WS 指标、HUD 开关、远程 `/api/v1/dev/faults` 一键注入 | `DevToolsFragment.kt` |
 
 ---
 

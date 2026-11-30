@@ -3,14 +3,34 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Market, DomainError } from './domain.js';
 
 const serviceRoot = fileURLToPath(new URL('../', import.meta.url));
 const prototypeRoot = fileURLToPath(new URL('../../../prototype/', import.meta.url));
+const faultsPath = '/api/v1/dev/faults';
+const defaultFaults = {
+  routeRules: [],
+  dropNextOrderCommitResponse: false,
+  quoteTickIntervalMs: 1500,
+  wsDropPong: false,
+  wsSkipNextSequence: false,
+};
+
+function validRouteRule(rule) {
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return false;
+  const { path, method, delayMs, statusCode, once } = rule;
+  return typeof path === 'string' && path.startsWith('/api/v1/')
+    && (method === undefined || (typeof method === 'string' && http.METHODS.includes(method.toUpperCase())))
+    && (delayMs === undefined || (Number.isInteger(delayMs) && delayMs >= 0 && delayMs <= 2_147_483_647))
+    && (statusCode === undefined || (Number.isInteger(statusCode) && statusCode >= 400 && statusCode <= 599))
+    && (once === undefined || typeof once === 'boolean');
+}
 
 export function createStockServer({ stateFile = null, autoTick = true, now } = {}) {
   const market = new Market({ stateFile, now });
+  let faults = { ...defaultFaults };
   const connections = new Set();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
   const tokenOf = request => String(request.headers.authorization || '').replace(/^Bearer /, '');
@@ -43,8 +63,11 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
   function sendTopic(connection, topic, type = 'event') {
     let user;
     if (privateTopics.has(topic)) user = market.authenticate(connection.token);
-    const sequence = (connection.sequences.get(topic) || 0) + 1; connection.sequences.set(topic, sequence);
     const data = topicData(topic, user);
+    const skipSequence = type === 'event' && faults.wsSkipNextSequence;
+    if (skipSequence) faults.wsSkipNextSequence = false;
+    const sequence = (connection.sequences.get(topic) || 0) + (skipSequence ? 2 : 1);
+    connection.sequences.set(topic, sequence);
     connection.socket.send(JSON.stringify({ type, eventId: randomUUID(), topic, sequence, epoch: market.epoch, serverTime: market.now(), data }));
   }
   // Sequence belongs to one connection/topic. A snapshot establishes a fresh baseline.
@@ -59,6 +82,30 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
       }
     }
   }
+  const tick = () => { market.tick(); publish(); };
+  let timer = autoTick ? setInterval(tick, faults.quoteTickIntervalMs) : null;
+  function setFaults(next) {
+    if (timer && next.quoteTickIntervalMs !== faults.quoteTickIntervalMs) {
+      clearInterval(timer);
+      timer = setInterval(tick, next.quoteTickIntervalMs);
+    }
+    faults = next;
+  }
+  function updateFaults(patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      let valid;
+      switch (key) {
+        case 'routeRules': valid = Array.isArray(value) && value.every(validRouteRule); break;
+        case 'quoteTickIntervalMs': valid = Number.isInteger(value) && value >= 50 && value <= 10000; break;
+        case 'dropNextOrderCommitResponse':
+        case 'wsDropPong':
+        case 'wsSkipNextSequence': valid = typeof value === 'boolean'; break;
+        default: valid = false;
+      }
+      if (!valid) throw new DomainError('INVALID_FAULTS', `无效的故障配置：${key}`);
+    }
+    setFaults({ ...faults, ...patch });
+  }
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost'); const path = url.pathname;
@@ -68,8 +115,17 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
         const [name, type] = assets[path]; const contents = await readFile(resolve(prototypeRoot, name));
         response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); response.end(contents); return;
       }
-      const method = request.method; const body = ['POST', 'PUT'].includes(method) ? await readBody(request) : {};
-      const publicPath = ['/api/v1/health', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/instruments', '/api/v1/quotes', '/api/v1/market', '/api/v1/watchlist/example'];
+      const method = request.method;
+      if (path.startsWith('/api/v1/') && path !== faultsPath) {
+        const rule = faults.routeRules.find(rule => rule.path === path && (!rule.method || rule.method.toUpperCase() === method));
+        if (rule) {
+          if (rule.once) faults.routeRules = faults.routeRules.filter(candidate => candidate !== rule);
+          if (rule.delayMs > 0) await delay(rule.delayMs);
+          if (rule.statusCode !== undefined) throw new DomainError('FAULT_INJECTED', '已触发模拟故障', rule.statusCode);
+        }
+      }
+      const body = ['POST', 'PUT'].includes(method) ? await readBody(request) : {};
+      const publicPath = ['/api/v1/health', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/instruments', '/api/v1/quotes', '/api/v1/market', '/api/v1/watchlist/example', faultsPath];
       const isPublic = publicPath.includes(path) || /^\/api\/v1\/instruments\/[^/]+\/(candles|funds)$/.test(path);
       const user = isPublic ? null : market.authenticate(tokenOf(request));
       let data; let status = 200;
@@ -89,12 +145,21 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
       else if (method === 'PUT' && path === '/api/v1/watchlist') { data = market.updateWatchlist(user, body.instrumentIds, body.version); publish(); }
       else if (method === 'GET' && path === '/api/v1/account') data = market.account(user);
       else if (method === 'POST' && path === '/api/v1/orders/previews') data = market.preview(user, body);
-      else if (method === 'POST' && path === '/api/v1/orders') { data = market.submit(user, body); status = 201; publish(); }
+      else if (method === 'POST' && path === '/api/v1/orders') {
+        data = market.submit(user, body); status = 201; publish();
+        if (faults.dropNextOrderCommitResponse) {
+          faults.dropNextOrderCommitResponse = false;
+          throw new DomainError('FAULT_DROPPED_RESPONSE', '模拟下单受理后回执丢失', 504);
+        }
+      }
       else if (method === 'GET' && path === '/api/v1/orders') data = market.orders(user);
       else if (method === 'GET' && path.startsWith('/api/v1/orders/by-client-id/')) data = market.getOrder(user, decodeURIComponent(path.slice('/api/v1/orders/by-client-id/'.length)), true);
       else if (method === 'GET' && /^\/api\/v1\/orders\/[^/]+$/.test(path)) data = market.getOrder(user, decodeURIComponent(path.split('/')[4]));
       else if (method === 'POST' && /^\/api\/v1\/orders\/[^/]+\/cancel$/.test(path)) { data = market.cancel(user, decodeURIComponent(path.split('/')[4])); publish(); }
       else if (method === 'GET' && path === '/api/v1/trades') data = { items: user.trades, version: user.version };
+      else if (method === 'GET' && path === faultsPath) data = faults;
+      else if (method === 'PUT' && path === faultsPath) { updateFaults(body); data = faults; }
+      else if (method === 'DELETE' && path === faultsPath) { setFaults({ ...defaultFaults }); data = faults; }
       else if (method === 'POST' && path === '/api/v1/dev/reset') { data = market.reset(user); publish(); }
       else if (method === 'POST' && path === '/api/v1/dev/market') {
         if (user.email !== 'demo@harbor.app') throw new DomainError('FORBIDDEN', '仅演示账户可切换共享市场', 403);
@@ -125,17 +190,17 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
         } else if (message.type === 'unsubscribe') {
           if (!Array.isArray(message.topics)) throw new DomainError('INVALID_TOPICS', '订阅列表格式错误');
           message.topics.forEach(topic => connection.topics.delete(topic));
-        } else if (message.type === 'ping') socket.send(JSON.stringify({ type: 'pong', serverTime: market.now() }));
-        else throw new DomainError('INVALID_MESSAGE', '未知消息类型');
+        } else if (message.type === 'ping') {
+          if (!faults.wsDropPong) socket.send(JSON.stringify({ type: 'pong', serverTime: market.now() }));
+        } else throw new DomainError('INVALID_MESSAGE', '未知消息类型');
       } catch (error) { socket.send(JSON.stringify({ type: 'error', code: error.code || 'INVALID_MESSAGE', message: error instanceof DomainError ? error.message : '消息格式错误' })); }
     });
     socket.on('close', () => connections.delete(connection));
     socket.on('error', () => connections.delete(connection));
   });
-  const tick = () => { market.tick(); publish(); };
-  const timer = autoTick ? setInterval(tick, 1500) : null;
   return { server, market, publish, tick, async close() {
-    clearInterval(timer); for (const connection of connections) connection.socket.terminate(); wss.close();
+    clearInterval(timer); timer = null;
+    for (const connection of connections) connection.socket.terminate(); wss.close();
     if (server.listening) await new Promise(resolve => server.close(resolve));
   } };
 }

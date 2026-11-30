@@ -174,17 +174,18 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 
 重启服务恢复用户、会话、自选和交易账本；行情回到固定种子，新 epoch 开始，所有活动委托到期释放冻结，内存确认丢弃。市场时钟重新从 10:36 开始。全新数据环境使用另一个 `STOCK_STATE_FILE`；删除运行数据应先停止服务并确认本地数据可丢弃。
 
-### 可控故障注入与压测入口（目标设计，待落地）
+### 可控故障注入与压测入口（当前已实现）
 
-为支撑 [架构方案](../../../docs/architecture.md) 中的高阶工程场景验证（冷启动隔离、换账号竞态、提交结果不明恢复、切网心跳假死、高频推送背压），后续在 `shared/services` 扩展轻量控制接口。**默认全部关闭，零影响正常业务模拟**，仅用于本地测试与对照实验：
+为支撑 [架构方案](../../../docs/architecture.md) 中的高阶工程场景验证（冷启动隔离、换账号竞态、提交结果不明恢复、切网心跳假死、高频推送背压），`shared/services` 已实现公开的本地故障控制接口（无需登录，便于游客态和 Android Debug 开发者选项直接联动）。**默认全部关闭，零影响正常业务模拟**：
 
-| 控制项 | 规划入口 | 覆盖的高阶验证场景 |
+| 控制项 | 接口与字段 | 覆盖的高阶验证场景 |
 | --- | --- | --- |
-| 按路由注入延迟 / 错误 | `PUT /api/v1/dev/faults`（如 `routeRules: [{ path, delayMs, statusCode, once }]`） | 冷启动时让 `/market` 延迟 5s 或返回 500，验证自选首页独立可用；切账号前注入慢请求制造跨账号迟到响应 |
-| 下单受理后断连丢回执 | `PUT /api/v1/dev/faults`（`dropNextOrderCommitResponse: true`） | 服务端完成冻结、建单与落盘后故意断开连接/返回 504，验证客户端按 `clientOrderId` 查单幂等恢复且不重单 |
-| 高频行情压测模式 | `PUT /api/v1/dev/faults`（`quoteTickIntervalMs` / `burstFactor`） | 将报价推送提升至 20–30 msg/s，验证 Android 协议消费与 UI 节流解耦、RecyclerView 局部刷新与 K 线流畅度 |
-| WebSocket 假死与序号缺口 | `PUT /api/v1/dev/faults`（`wsDropPong: true`、`wsSkipNextSequence: true`） | 验证应用层心跳超时重连、序号缺口触发快照对齐与旧数据陈旧标识 |
-| 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 恢复正常默认模拟行为 |
+| 查询当前故障配置 | `GET /api/v1/dev/faults` | 查看当前生效的全部开关与路由规则 |
+| 按路由注入延迟 / 错误 | `PUT /api/v1/dev/faults`（`routeRules: [{ path, method?, delayMs?, statusCode?, once? }]`） | 冷启动时让 `/api/v1/market` 延迟 5s 或返回 500，验证自选首页独立可用（S1）；放慢请求制造跨账号迟到响应（S2）；绝不拦截 `/api/v1/dev/faults` 本身 |
+| 下单受理后断连丢回执 | `PUT /api/v1/dev/faults`（`dropNextOrderCommitResponse: true`） | `POST /api/v1/orders` 完成受理与落盘后自动复位并返回 504 `FAULT_DROPPED_RESPONSE`，验证按 `clientOrderId` 查单幂等恢复（S4） |
+| 高频行情压测模式 | `PUT /api/v1/dev/faults`（`quoteTickIntervalMs`: `50`–`10000`，默认 `1500`） | 将行情推送提升至 20Hz（50ms），验证背压、局部刷新与 K 线流畅度（S6） |
+| WebSocket 假死与序号缺口 | `PUT /api/v1/dev/faults`（`wsDropPong: true`、`wsSkipNextSequence: true`） | 静默丢弃 `ping` 回包验证心跳超时重连（S5）；下次 event 序号 `+2` 自动复位验证序号缺口触发快照重建 |
+| 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 全部恢复默认关闭与 `1500ms` 推送间隔 |
 
 ### 社区动态流与本地真实媒体托管（目标设计，待落地）
 
@@ -198,7 +199,7 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 | `GET /media/images/{name}` | 支持可选延迟/限速 | 本地脚本生成的真实多分辨率 JPEG/WebP 测试大图（用于压测 Bitmap 内存与下采样） |
 | `GET /media/videos/{name}` | **支持 HTTP `Range` 分片（206 Partial Content）与带宽限速** | 本地脚本生成的真实多码率 MP4 视频（用于实测 Media3/ExoPlayer 预缓冲与首帧起播 TTFF） |
 
-> 上述 `/api/v1/dev/faults` 与 `/api/v1/community/*`、`/media/*` 目前为**已确认的目标契约规划，尚未写入 `server.js`**；落地时将同步补充服务端自动化测试并更新本节状态。
+> 上述 `/api/v1/dev/faults` 已在 `server.js` 落地并通过自动化集成测试；`/api/v1/community/*` 与 `/media/*` 为 Phase 5 目标契约规划，尚未写入 `server.js`。
 
 ## 主要错误
 

@@ -1,6 +1,5 @@
 import java.net.URI
 
-
 plugins {
     id("com.android.application")
 }
@@ -50,13 +49,19 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:design"))
+    implementation(project(":core:network"))
+    implementation(project(":core:storage"))
+    implementation(project(":feature:market"))
+    implementation(project(":feature:community"))
+    implementation(project(":feature:trade"))
+    implementation(project(":feature:account"))
+    debugImplementation(project(":feature:devtools"))
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
-    implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    testImplementation("junit:junit:4.13.2")
 }
