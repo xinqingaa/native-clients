@@ -1,6 +1,24 @@
 # 海港 Android App
 
-Android 以仓库的[交互原型](../prototype/README.md)为视觉和导航基准。当前实现自选、公开市场、搜索、个股详情和账户游客态。三入口各自保留页面层级。行情、指数、图表和资金分析读取共享 mock，登录、演示账户和交易入口当前给出游客提示。完整业务范围与技术分工见[产品方案](../docs/product.md)和[架构方案](../docs/architecture.md)。
+本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
+
+> **当前真实状态**
+>
+> 现有代码为**早期单模块初版架子**：已实现自选、公开市场、搜索、个股详情（含自定义 K 线与资金分析）和账户游客态，接入共享 mock 公开行情与基础断线重连；登录、演示账户与交易入口当前为游客提示。**尚未按最新 [架构方案](../docs/architecture.md) 完成 8 模块重构、显式作用域容器、本地持久化及交易闭环**，后续将按既定阶段逐步演进。
+
+## 工程内文档（读码、Review、修改与调试）
+
+阅读或 Review 本工程时，无需逐行通读全部源码，优先查阅以下实操手册：
+
+| 文档 | 解决什么问题 |
+| --- | --- |
+| [Flutter 视角读 Android 生态](docs/ecosystem-for-flutter-devs.md) | 本工程核心库与 Android 机制的白话翻译及与 Dart/Flutter 的真实差异 |
+| [代码阅读与 Review 指南](docs/code-reading-and-review.md) | 当前源码与目标 8 模块地图、4 步读码顺序与 PR Review 6 条红线 |
+| [功能修改与调试排障手册](docs/modify-and-debug.md) | 改字段/改规则/加页面/改渲染的落点，以及按症状打断点、查日志与复现故障 |
+| [DI 选型与 Hilt 对照](docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的原因与 Hilt 机制逐项对照 |
+| [Android 环境配置](docs/codex-setup.md) | Android Studio、SDK、JDK 与 Codex 配置 |
+
+外层上游约束见 [产品方案](../docs/product.md)、[设计语言](../docs/design.md)、[架构方案](../docs/architecture.md) 与 [接口契约](../shared/services/docs/api.md)。
 
 ## 一键启动
 

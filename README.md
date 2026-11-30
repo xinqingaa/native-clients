@@ -1,66 +1,73 @@
-# 原生客户端学习
+# 原生客户端架构与工程实践
 
-基于已有的 Flutter 复杂客户端经验，通过两个独立的股票 App 学习 Swift、Kotlin 和原生平台。技术主线为 Swift + SwiftUI；Kotlin 以 View/XML 为主、Jetpack Compose 为辅，两个客户端使用 `shared/services` 的同一套 mock 接口。
+面向已有资深 JavaScript / Dart / Flutter 复杂客户端经验的工程师，以港股模拟交易应用**海港（Harbor）**为真实载体，系统建立对标**高级客户端开发 / 客户端架构师**的原生平台机制理解与工程判断力。
 
-学习从完整应用建立上下文：先评估产品和交互方案，再实现原生 App，开发中持续调整需求；能够看到整体运行关系后，再从代码和实际问题反推知识正文、查漏补缺。AI 承担实现工作，学习重点是读懂代码、理解状态与数据流、判断方案及其边界。
+> **当前阶段策略**
+>
+> **现阶段彻底聚焦 Android（Kotlin，View/XML 为主、Jetpack Compose 为辅）**，先将 Android 架构骨架、核心业务闭环与 12 项高阶工程场景彻底吃透。**iOS 阶段当前暂停**，既有文档保留归档，待 Android 完成后再启动。
 
-## 当前状态与入口
+## 协作与学习方式
 
-当前已提供港股模拟交易的产品方案、可交互 HTML 原型与共享 mock。Android 已建立工程并实现首段公开行情，运行入口和当前进度见 [Kotlin App 文档](kotlin-app/README.md)。iOS 处于工程准备阶段。
+- **先架构与契约，再代码落地**：先在上游定死硬性架构决策（模块拓扑、作用域、启动编排、持久化、弱网状态机、渲染背压与治理基线），再用统一架构审视并演进代码。
+- **AI 编码 + 掌控级 Review**：AI 承担代码实现与自动化测试，学习者通过“理解原理与取舍 → Review 关键链路 → 掌控修改落点 → 独立断点/工具排障”建立真实掌控力，不以逐行手写或逐行通读全部代码为前提。
+- **两层文档体系**：外层文档只讲规范、产品、架构决策与底层原理；工程内文档（`kotlin-app/docs/`）专注讲清楚**怎么读代码、怎么 Review、怎么改功能、怎么调 Bug**。
 
-| 入口 | 用途 |
+## 文档导航
+
+### 第一类：外层文档（规范、产品、架构与原理）
+
+| 入口 | 定位与职责 |
 | --- | --- |
-| [产品方案](docs/product.md) | 登录注册、自选、行情、交易与账户闭环的产品草案 |
-| [交互原型](prototype/README.md) | 启动并评估界面、流程和模拟数据 |
-| [设计语言](docs/design.md) | 双端共同的视觉原则、设计 Token 与组件归类 |
-| [接口方案](shared/services/docs/api.md) | 当前 mock 的 HTTP、WebSocket、数据和交易语义 |
-| [架构方案](docs/architecture.md) | 后续双端建设的职责边界、状态和资源约定 |
-| [Swift App 文档](swift-app/README.md) | Xcode 基本使用与 iOS 环境、Codex 配置 |
-| [Kotlin App 文档](kotlin-app/README.md) | Android 工程入口、运行与验证 |
-| [知识索引](docs/README.md) | 保留的正文与九个能力域，按实际问题回查 |
+| [架构方案](docs/architecture.md) | **核心上游文档**：Android 8 模块拓扑、显式作用域容器、6 大底座骨架、4 条主链路、12 项高阶工程场景与 ADR 决策 |
+| [产品方案](docs/product.md) | 海港产品范围、游客态/登录态边界、离线可见性、交易与异常恢复规则 |
+| [设计语言](docs/design.md) | 视觉与交互原则、设计 Token 与组件归类 |
+| [接口与可控测试床契约](shared/services/docs/api.md) | 共享 Node mock 的 HTTP / WebSocket 业务契约与可控故障/压测控制设计 |
+| [Android 原理正文索引](docs/android/README.md) | 九个能力域（16 篇规划）底层原理沉淀，随实际工程问题反推补充 |
+| [知识总索引](docs/README.md) | 九个能力域全景与双端对照大纲 |
+| [协作规范](AGENTS.md) · [成果底线](SPEC.md) · [工作流](WORKFLOW.md) | 仓库规则、可 Review 交付底线与执行闭环 |
 
-原型的打开方式、预览范围与验证记录统一见[原型说明](prototype/README.md)。原生业务接口的启动、配置和检查见[共享服务](shared/services/README.md)。
+### 第二类：Android 工程内文档（读码、Review、修改与调试）
 
-## 已有经验与学习目标
+| 入口 | 定位与职责 |
+| --- | --- |
+| [Android 工程入口](kotlin-app/README.md) | 一键构建运行、调试命令、当前实现进度与真机验证记录 |
+| [Flutter 视角读 Android 生态](kotlin-app/docs/ecosystem-for-flutter-devs.md) | 本工程核心库与 Android 机制的白话翻译地图（含与 Dart/Flutter 的真实差异） |
+| [代码阅读与 Review 指南](kotlin-app/docs/code-reading-and-review.md) | 模块地图、核心链路入口、PR Review 红线清单 |
+| [功能修改与调试排障手册](kotlin-app/docs/modify-and-debug.md) | 改字段/改规则/加页面/改渲染的落点，以及断点、Logcat、Profiler 与故障复现方法 |
+| [DI 选型与 Hilt 对照](kotlin-app/docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的设计与 Hilt 的机制对照 |
+| [Android 环境配置](kotlin-app/docs/codex-setup.md) | Android Studio、SDK、JDK 与工具准备 |
 
-已有 JavaScript、Dart 和 Flutter 基础，理解通用编程概念；实践涉及实时数据与共享订阅、请求竞争、导航和表单状态、K 线视口与高频更新、跨语言调用、资源所有权、缓存隔离以及构建发布。
+### 参照与暂停目录
 
-这些经验用于认识问题、提出约束和评估方案。Swift 与 Kotlin 的语言语义、内存、任务、UI 更新和宿主生命周期仍需分别理解，不能根据名称相近直接套用 Flutter 判断。目标是能够沿真实源码解释一次操作怎样改变状态、发起工作、接收结果并结束资源。
+- [HTML 交互原型](prototype/README.md)：产品与视觉参照实现，静态可打开，不约束原生架构。
+- [共享 Mock 服务](shared/services/README.md)：本地单进程 Node 业务服务与测试入口。
+- [Swift App 文档](swift-app/README.md) 与 [iOS 知识正文](docs/ios/README.md)：**当前暂停归档**，待 Android 阶段完成后重启。
 
-## 推进方式
+## 当前真实状态
 
-1. 评估产品、原型和 mock，明确本次要实现或调整的行为。
-2. 在两个原生 App 中逐步完成登录、自选、行情、交易和账户闭环；实现次序随当前需求确定。
-3. 在开发中阅读代码、微调需求、定位问题，并执行与改动相称的验证。
-4. 完整应用形成后，从具体实现反推语言、平台和架构正文，沿知识索引查漏补缺；不必等全部功能结束才解决阻碍当前开发的机制问题。
+- **上游规范与目标架构**：已按 Android 高级客户端架构师目标完成重构定版（支持游客态、8 模块拓扑、显式作用域容器、12 项高阶工程场景与两层文档体系）。
+- **共享 Mock 服务**：已实现首版港股业务接口与 WebSocket 推送（11 项服务端测试通过）；面向高阶场景的可控故障/压测开关已写入契约规划，待落地。
+- **Android 工程（`kotlin-app/`）**：当前处于**早期单模块初版架子**（仅实现游客态公开行情、搜索、K 线与基础断线重连），**尚未按新版 [架构方案](docs/architecture.md) 进行 8 模块重构及登录/持久化/交易/治理落地**。下一步将对照新架构评估现有代码并分阶段演进。
 
-不提前铺写整套正文，不维护独立语言实验或配套实验文档。需求变化自然进入开发过程，不设置固定的条件变更练习或模拟面试关卡。WebView、额外权限、后台执行和 Flutter/RN 混合开发后续按需要补充；前台断线恢复仍属于行情与交易本身的行为。
-
-## 目录结构
+## 仓库目录
 
 ```text
 native-clients/
-├── README.md
-├── AGENTS.md
-├── SPEC.md
-├── WORKFLOW.md
+├── README.md                  # 总入口与现状
+├── AGENTS.md                  # 长期协作规范
+├── SPEC.md                    # 交付标准与四项硬底线
+├── WORKFLOW.md                # 执行闭环
 ├── docs/
-│   ├── product.md             # 产品草案
-│   ├── architecture.md        # 原生双端架构方案
-│   ├── ios/                   # 保留的 iOS 知识正文
-│   └── android/               # 保留的 Android 知识正文
-├── prototype/                 # HTML 交互原型
-├── swift-app/                 # 目前仅文档，后续承载 SwiftUI App
-├── kotlin-app/                # Kotlin Android App（View/XML，后续接入 Compose）
-└── shared/
-    ├── docs/                  # 共用工具配置
-    └── services/              # 共享 Node mock
+│   ├── product.md             # 产品范围、游客态/登录态与恢复规则
+│   ├── design.md              # 视觉交互原则与 Token
+│   ├── architecture.md        # 核心架构方案、ADR 与 12 项高阶场景
+│   ├── README.md              # 九个能力域知识总索引
+│   ├── android/               # Android 底层原理正文（当前活跃）
+│   └── ios/                   # iOS 原理正文（当前暂停归档）
+├── kotlin-app/                # Android 主工程与工程内阅读/Review/调试手册
+├── shared/
+│   ├── docs/                  # 共用工具配置
+│   └── services/              # 共享 Node mock 与可控故障/压测测试床
+├── prototype/                 # HTML 视觉交互参照原型
+└── swift-app/                 # iOS 工程准备文档（当前暂停归档）
 ```
-
-## 文档与协作
-
-产品规则由产品文档维护，接口与数据语义由共享服务文档维护；架构文档维护双端共同设计，各 App 的 README 提供工具与后续运行入口。工程说明随实际实现增加，必要操作、设计或验证就近记录，不要求每个功能都另写一篇文档。
-
-`docs/ios/` 与 `docs/android/` 的已有正文继续保留，作为参考与后续沉淀位置。九个能力域组织知识覆盖，不决定功能开发或阅读顺序。
-
-[SPEC](SPEC.md)定义成果和完成依据，[WORKFLOW](WORKFLOW.md)说明推进过程，[AGENTS](AGENTS.md)维护长期协作规则。代码生成、工程运行和学习理解分别判断。

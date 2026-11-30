@@ -1,0 +1,51 @@
+# 功能修改落点与调试排障手册
+
+本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
+
+> **演进提示**：本手册中的模块路径按 [架构方案](../../docs/architecture.md) 的目标 8 模块组织；在 Phase 1 重构完成前，现有单模块代码对应路径见 [代码阅读与 Review 指南](code-reading-and-review.md#21-当前真实源码入口单模块重构前)。每个阶段落地后会把精确文件名和 Logcat 标签补齐到本文件。
+
+---
+
+## 1. 功能修改落点速查（改什么 → 动哪几层）
+
+| 你想改什么 | 改动顺序与落点 | 必查联动点 |
+| --- | --- | --- |
+| **接口新增或变更字段** | 1. [api.md](../../shared/services/docs/api.md) 与 `shared/services/src/`<br>2. `:core:model` 对应数据类<br>3. `:core:network` DTO 与映射<br>4. 若需缓存：`:core:storage` Entity + Room `Migration`<br>5. 对应 `:feature:*` 的 `UiState` 与 UI 绑定 | 检查 `@Serializable` 默认值与向前/向后兼容；跑 mock 测试与 `:core:model` 单测 |
+| **调整业务规则**（如手数、佣金、15s 核对） | 1. [product.md](../../docs/product.md)<br>2. `shared/services/src/domain.js`（账本权威）<br>3. 客户端仅同步校验提示与展示格式（`:core:model` / `:feature:trade`） | 客户端不自行裁决成交与账本，金额计算严禁用 `Double` |
+| **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
+| **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `BottomSheetDialogFragment`（配置 `DisposeOnViewTreeLifecycleDestroyed`）<br>2. 对应 `ViewModel` 暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `:core:design` 的 `HarborTheme`） | 不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
+| **调整冷启动顺序或新增初始化项** | 1. `:app` 的 `StartupGraph` / `HarborApplication` / `AppContainer`<br>2. 明确归类为同步 / 异步并发 / 懒加载 | 对照修改前后 TTID/TTFD 打点，严禁在主线程引入磁盘/网络阻塞 |
+| **修改行情频率处理或 K 线绘制/手势** | 1. 协议接收与合并节流：`:core:network` / 仓库层<br>2. 绘制与触摸拦截：`:feature:market` 的 `CandleChartView` | 检查 `onDraw` 零临时对象分配、历史视口不被新 tick 重置、手势不与父 ScrollView 冲突 |
+
+---
+
+## 2. 调试与排障工具箱
+
+### 2.1 一键运行、日志与断点
+
+基础启动、重启、停进程、按当前 App PID 过滤日志，以及 Android Studio / 终端 `jdb` 断点调试命令，统一维护在 [Android 工程入口](../README.md#一键启动)：
+
+- 重新构建并安装：`./kotlin-app/run-debug.sh`
+- 仅重启观察冷启动：`./kotlin-app/run-debug.sh --restart`
+- 只看本 App 日志：`./kotlin-app/run-debug.sh --logs`
+- 启动阶段即挂起等调试器：`./kotlin-app/run-debug.sh --restart --wait-for-debugger`
+
+### 2.2 按症状选断点与排查路径
+
+| 出现什么现象 | 第一时间查哪里 | 推荐断点 / 检查点 |
+| --- | --- | --- |
+| **首屏白屏慢、断线提示不消或接口连不上** | 1. 宿主机执行 `curl http://127.0.0.1:4317/api/v1/health`<br>2. 检查 `adb reverse --list` 是否有 `tcp:4317`<br>3. 查看 Logcat 网络与启动日志 | 断点打在冷启动入口（`MainActivity.onCreate` / `StartupGraph`）与首屏仓库请求处，确认是否被非首页接口拖住 |
+| **报价不更新、切网后卡死或显示旧数据** | 查看 WebSocket 状态机日志（连接、`hello`、`ping/pong`、`epoch`、`sequence` 缺口与 `snapshot`） | 断点打在 `MarketStream` 的心跳超时回调、`ConnectivityMonitor` 网络变更回调与 `TopicSequences` 校验处 |
+| **切换账号后闪现旧账号数据** | 检查 `SessionContainer` 重建日志与请求的 `sessionId` 标记 | 断点打在 `SessionManager.switchSession()` 与仓库写回边界，验证旧 `sessionId` 响应是否被丢弃 |
+| **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `ViewModel` 读取 `SavedStateHandle` 处，以及 `OrderRecoveryCoordinator` 扫描 Room `pending_orders` 处 |
+| **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在提交前 `pending_orders` 落盘处与异常捕获后的恢复分支 |
+| **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 开启 mock 高频压测模式<br>2. 打开 Android Studio Profiler（CPU + Memory Allocation）与 `FrameMetrics` 慢帧日志<br>3. 查 Debug `StrictMode` 违规日志 | 检查 `QuoteListAdapter` 是否走了 `payloads` 分支；检查 `CandleChartView.onDraw` 是否有频繁内存分配或主线程阻塞 |
+| **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 `@Serializable` 模型、Retrofit 接口与 Keep 规则是否被 R8 误裁剪 |
+
+### 2.3 配合共享 Mock 复现高阶故障（规划，随 Phase 1 落地）
+
+`/api/v1/dev/faults` 落地后，排查与验收高阶场景的标准三步：
+
+1. **注入故障**：通过 `curl -X PUT http://127.0.0.1:4317/api/v1/dev/faults ...` 开启目标故障（慢接口 / 丢下单回执 / 高频推流 / 心跳静默 / 序号缺口）。
+2. **触发操作并采集证据**：在真机或模拟器操作对应路径，记录 Logcat、Profiler/Perfetto 或自动化单测输出。
+3. **一键复位**：`curl -X DELETE http://127.0.0.1:4317/api/v1/dev/faults` 恢复默认模拟行为，防止残留故障影响后续调试。

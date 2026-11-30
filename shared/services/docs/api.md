@@ -166,11 +166,27 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 
 ## 开发控制与重置
 
+### 当前已实现
+
 `POST /dev/reset` 恢复当前用户初始现金、自选与持仓，清空其委托和成交，作废未提交确认。演示账户恢复演示持仓，新账户仍为空持仓。该操作不重置其他用户与全局行情。
 
 `POST /dev/market` 接收 `{status:"OPEN"}` 或 CLOSED，仅演示账户可用，影响所有用户。CLOSED 暂停新委托和撮合，仍允许查询与撤单；实际模拟日终由 tick 决定并使活动委托到期。
 
 重启服务恢复用户、会话、自选和交易账本；行情回到固定种子，新 epoch 开始，所有活动委托到期释放冻结，内存确认丢弃。市场时钟重新从 10:36 开始。全新数据环境使用另一个 `STOCK_STATE_FILE`；删除运行数据应先停止服务并确认本地数据可丢弃。
+
+### 可控故障注入与压测入口（目标设计，待落地）
+
+为支撑 [架构方案](../../../docs/architecture.md) 中的高阶工程场景验证（冷启动隔离、换账号竞态、提交结果不明恢复、切网心跳假死、高频推送背压），后续在 `shared/services` 扩展轻量控制接口。**默认全部关闭，零影响正常业务模拟**，仅用于本地测试与对照实验：
+
+| 控制项 | 规划入口 | 覆盖的高阶验证场景 |
+| --- | --- | --- |
+| 按路由注入延迟 / 错误 | `PUT /api/v1/dev/faults`（如 `routeRules: [{ path, delayMs, statusCode, once }]`） | 冷启动时让 `/market` 延迟 5s 或返回 500，验证自选首页独立可用；切账号前注入慢请求制造跨账号迟到响应 |
+| 下单受理后断连丢回执 | `PUT /api/v1/dev/faults`（`dropNextOrderCommitResponse: true`） | 服务端完成冻结、建单与落盘后故意断开连接/返回 504，验证客户端按 `clientOrderId` 查单幂等恢复且不重单 |
+| 高频行情压测模式 | `PUT /api/v1/dev/faults`（`quoteTickIntervalMs` / `burstFactor`） | 将报价推送提升至 20–30 msg/s，验证 Android 协议消费与 UI 节流解耦、RecyclerView 局部刷新与 K 线流畅度 |
+| WebSocket 假死与序号缺口 | `PUT /api/v1/dev/faults`（`wsDropPong: true`、`wsSkipNextSequence: true`） | 验证应用层心跳超时重连、序号缺口触发快照对齐与旧数据陈旧标识 |
+| 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 恢复正常默认模拟行为 |
+
+> 上述 `/api/v1/dev/faults` 接口目前为**已确认的目标契约规划，尚未写入 `server.js`**；落地时将同步补充服务端自动化测试并更新本节状态。
 
 ## 主要错误
 

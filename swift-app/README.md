@@ -1,17 +1,19 @@
-# Swift App 文档
+# Swift App 文档（当前暂停）
 
-本目录是后续 Swift + SwiftUI 港股模拟交易 App 的归属，目前仅维护工具与准备文档，没有 Xcode 项目、应用源码或构建入口。先评估产品和原型，再根据确认后的范围建立原生工程。
+> **阶段状态：暂停归档**
+>
+> 当前仓库已全面聚焦 Android 阶段（见 [Android 工程入口](../kotlin-app/README.md) 与 [架构方案](../docs/architecture.md)）。iOS（Swift + SwiftUI）开发与设计规划**当前彻底暂停**，待 Android 阶段吃透并完成后再重启推进。
 
-## 工具入口
+本目录保留既有工具与准备文档，目前没有 Xcode 项目、应用源码或构建入口。
+
+## 保留的工具入口
 
 - [Xcode 基本使用与调试](docs/project-started.md)：创建或打开工程、窗口、运行、Preview、日志、断点、单步、配置与归档。
 - [iOS 开发环境与 Codex 配置](docs/codex-setup.md)：Xcode、Swift、Simulator、Apple skills 和 Xcode MCP 的手动准备与验证。
 
-## 方案与知识
+## 共享契约与归档正文
 
-- [产品草案](../docs/product.md)与[交互原型](../prototype/README.md)：等待评估，可调整。
-- [架构方案](../docs/architecture.md)：双端职责和状态、资源建议，尚未在原生端实现。
-- [接口方案](../shared/services/docs/api.md)与[共享服务](../shared/services/README.md)：业务契约与模拟数据。
-- [iOS 知识正文](../docs/ios/README.md)：已有机制参考，后续结合实际应用补充。
+- [产品方案](../docs/product.md)、[设计语言](../docs/design.md) 与 [接口方案](../shared/services/docs/api.md)：未来重启 iOS 时继续共用的业务与协议基准。
+- [iOS 知识正文](../docs/ios/README.md)：已归档的机制参考。
 
-原生工程建立时再确定工具链、最低系统、依赖、源码布局和运行方式。通用教程中的示例与历史截图不代表仓库已有应用，也不作为新工程已构建或已运行的证据。
+通用教程中的示例与历史截图不代表仓库已有 iOS 应用，也不作为工程已构建或已运行的证据。
