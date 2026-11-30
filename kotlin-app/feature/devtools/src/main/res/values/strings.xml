@@ -2,7 +2,11 @@
     <string name="developer_options">开发者选项</string>
     <string name="startup_title">启动节点（距 appCreate，ms）</string>
     <string name="startup_metrics">appCreate %1$d · activityCreate %2$s\nTTID %3$s · TTFD %4$s · FreshQuote %5$s</string>
-    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s</string>
+    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s\n%4$s · NET#%5$d</string>
+    <string name="session_guest">GUEST</string>
+    <string name="session_id">SESS#%1$d</string>
+    <string name="session_details">%1$s · %2$s · privateStale=%3$s</string>
+    <string name="network_generation">NET#%1$d</string>
     <string name="stream_metrics">WS %1$s · epoch %2$s · 活跃订阅 %3$d</string>
     <string name="mock_origin">baseUrl %1$s</string>
     <string name="debug_hud_enabled">显示顶部调试状态条</string>

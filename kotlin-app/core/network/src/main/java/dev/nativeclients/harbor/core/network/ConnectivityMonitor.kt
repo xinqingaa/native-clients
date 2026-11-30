@@ -5,25 +5,34 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import dev.nativeclients.harbor.core.model.NetworkRoute
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
-fun Context.defaultNetworkRoutes(allowLoopback: Boolean) = callbackFlow<Network?> {
+fun Context.defaultNetworkRoutes(allowLoopback: Boolean): Flow<Long?> = callbackFlow {
     val connectivity = getSystemService(ConnectivityManager::class.java)
+    val fallback = NetworkRoute.Loopback.id.takeIf { allowLoopback }
+    var current: Network? = null
+    var receivedCallback = false
+    fun publish(network: Network?) {
+        current = network
+        trySend(network?.networkHandle ?: fallback)
+    }
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            trySend(network)
+            receivedCallback = true
+            publish(network)
         }
 
         override fun onLost(network: Network) {
-            // A replacement default network may already be available.
-            trySend(connectivity.activeNetwork)
+            receivedCallback = true
+            if (current == network) publish(null)
         }
     }
     val handler = Handler(Looper.getMainLooper())
     connectivity.registerDefaultNetworkCallback(callback, handler)
-    handler.post { trySend(connectivity.activeNetwork) }
+    handler.post { if (!receivedCallback) publish(connectivity.activeNetwork) }
     awaitClose { connectivity.unregisterNetworkCallback(callback) }
-}.distinctUntilChanged().map { it != null || allowLoopback }
+}.distinctUntilChanged()

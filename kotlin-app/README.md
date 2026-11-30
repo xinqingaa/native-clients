@@ -2,9 +2,12 @@
 
 本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
 
-> **当前真实状态（Phase 1 已落地）**
+> **当前真实状态（Phase 1–2 已落地）**
 >
-> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块重构**：建立显式 `AppContainer` 与 `StartupGraph` 启动打点（`appCreate / activityCreate / TTID / TTFD / FreshQuote`）、5-Tab 底部导航（自选 / 市场 / 社区 / 交易 / 账户）、`debugImplementation` 隔离的 `:feature:devtools` 开发者选项（收于「账户 → 设置 → 开发者选项」，Release 包零残留），并将自选首屏与 `/api/v1/market` 彻底解耦（**S1** 通过单测验收）。当前已接入公开行情、搜索、K 线与远程故障面板；登录/会话容器、Room 持久化、交易台与社区多媒体将按 Phase 2–5 推进。
+> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**与 **Phase 2 完整会话/持久化闭环**：
+> - **持久化**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
+> - **会话与弱网（S1 / S2 / S5）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切账号取消旧协程树、`sessionId` 写回屏障、并发 401 单飞刷新）、`ConnectivityManager` 网络句柄切换重连与私有 WS 认证（含 4001 刷新重连）、以及冷启动自选首屏隔离（S1）。
+> - **已落地页面**：5-Tab 导航、游客态与登录态自选（含「持」标）、`ItemTouchHelper` 拖拽排序与 409 版本冲突处理、登录/注册/一键演示登录与游客 `PendingAction` 续接、登录态账户资产与持仓页、设置页真实主题/涨跌色/退出登录，以及 `debugImplementation` 隔离的 `:feature:devtools`（Release 零残留）。交易台 Compose 互操作（Phase 3）与社区多媒体（Phase 5）按路线推进。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -97,24 +100,28 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 
 ## 当前验证
 
+- **2026-11-30（Phase 2：Room/DataStore/Keystore + `SessionContainer` 切号隔离 S2 + 切网恢复 S5 + 登录/自选管理/账户 UI）**：
+  - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（**50s `BUILD SUCCESSFUL`**，零新增外网请求）。
+  - 单元测试 **7/7 通过**：`:core:model` 3 项（序号缺口、快速重订阅、图表身份防覆盖）+ `:core:network` 4 项（`PublicMarketStoreTest` S1 1 项、`SessionIsolationTest` S2 切号屏障 + 401 单飞刷新 2 项、`NetworkHandoffRecoveryTest` S5 Wi-Fi↔蜂窝句柄切换恢复 1 项）。
+  - Room `exportSchema = true` 已生成 [1.json](core/storage/schemas/dev.nativeclients.harbor.core.storage.HarborDatabase/1.json)。
+  - **APK 二进制产物审计**：`app-debug.apk`（6.0 MB）包含 `fragment_dev_tools.xml` 与 `:feature:devtools`/`FaultsApi`；`app-release-unsigned.apk`（4.3 MB）中 `:feature:devtools`、`fragment_dev_tools.xml` 与 `FaultsApi` 均为 **0 残留**。
+  - 待真机实测项：真机冷启动 S1 打点、登录/注册/切账号、自选拖拽排序与 409 冲突提示、外观深浅色/涨跌色切换、Wi-Fi ↔ 蜂窝实网切换恢复。
 - **2026-11-30（Phase 1：10 模块骨架 + S1 首屏隔离 + 开发者选项 + Mock 故障控制）**：
-  - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（`BUILD SUCCESSFUL`）。
-  - 单元测试 4/4 通过：`:core:model` 3 项（序号缺口、快速重订阅、图表身份防覆盖）+ `:core:network` 1 项 S1 首屏隔离（`/market` 挂起与 500 报错期间，自选首屏与报价独立就绪且不受破坏）。
-  - 共享 mock 服务执行 `npm --prefix shared/services test` 12/12 通过（含新增 `/api/v1/dev/faults` 5 类故障开关与复位集成测试）。
-  - **APK 二进制产物审计**：`app-debug.apk`（4.6 MB）包含 `res/layout/fragment_dev_tools.xml` 与 `:feature:devtools` DEX 类；`app-release-unsigned.apk`（3.5 MB）中 `:feature:devtools`、`fragment_dev_tools.xml` 与 `FaultsApi` 均为 **0 残留**。
-  - 真机验证待执行：5-Tab 交互、开启「账户 → 设置 → 开发者选项」注入 `/market` 5s 延迟/20Hz 推流观察 HUD 与 S1 真机启动打点。
+  - 共享 mock 服务执行 `npm --prefix shared/services test` **12/12 通过**（含 `/api/v1/dev/faults` 5 类故障开关与复位集成测试）。
 - **2026-11-29（早期单模块初版验证留档）**：USB 真机验证过脚本构建、安装、启动、停止、按进程查看日志与 `jdb` JDWP 断点命中 `MainActivity.onCreate`。
 
 ## 源码入口
 
 | 入口 | 职责 |
 | --- | --- |
-| [HarborApplication](app/src/main/java/dev/nativeclients/harbor/HarborApplication.kt) · [AppContainer](app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) | 进程入口与显式手工作用域容器，零注解黑盒装配网络、存储、启动图与 Debug 变体入口 |
-| [StartupGraph](app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker](app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt) | 冷启动依赖编排与 `appCreate / activityCreate / TTID / TTFD / FreshQuote` 耗时采集 |
-| [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketApi](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketApi.kt) | 拆分的自选首屏与独立市场概览请求（S1 隔离）、默认网络监听与重连协调 |
-| [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 应用层 ping/pong 心跳与序号缺口检测，以及仅 Debug 源码集编译的 `/api/v1/dev/faults` 故障控制客户端 |
-| [MainActivity](app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt) | 5-Tab 底部导航宿主（各自独立返回栈）与可选 Debug 顶部 HUD 状态条 |
-| [WatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/WatchlistFragment.kt) · [CandleChartView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) | 自选列表局部刷新 + TTFD 上报，以及 Canvas 自定义 K 线绘制 |
-| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) | 仅 `debugImplementation` 编译的开发者选项面板（启动与 WS 指标、HUD 开关、远程故障注入） |
+| [HarborApplication](app/src/main/java/dev/nativeclients/harbor/HarborApplication.kt) · [AppContainer](app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) | 进程入口与显式手工根容器，装配 Room、DataStore、Keystore、网络、会话与 Debug 变体入口 |
+| [SessionContainer](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionContainer.kt) · [SessionManager](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionManager.kt) | 登录会话作用域容器、切号取消与 `sessionId` 写回屏障（S2）、并发 401 单飞刷新 |
+| [HarborDatabase](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/HarborDatabase.kt) · [EncryptedCredentialStore](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/EncryptedCredentialStore.kt) · [AppPreferences](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/AppPreferences.kt) | Room 5 张表（含 `userId` 隔离与导出 schema）、Keystore AES-GCM 加密凭据、DataStore 偏好 |
+| [StartupGraph](app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker](app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt) | 冷启动依赖编排（首帧后并发恢复偏好与加密会话）与启动耗时打点 |
+| [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) | S1 自选/市场解耦、S5 网络句柄切换重建与私有主题 WS 认证（含 4001 刷新重连） |
+| [MainActivity](app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt) | 5-Tab 底部导航宿主、跨旋转 `PendingAction` 续接、主题同步与 Debug HUD |
+| [WatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/WatchlistFragment.kt) · [ManageWatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ManageWatchlistFragment.kt) | 游客/登录态自选与持仓标记、`ItemTouchHelper` 拖拽排序与 409 版本冲突恢复 |
+| [AuthFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AuthFragment.kt) · [AccountFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AccountFragment.kt) · [SettingsFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/SettingsFragment.kt) | 登录/注册/演示登录、资产盈亏与持仓列表、主题/涨跌色/退出登录与 Debug 入口 |
+| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（启动/WS/Session/NET 指标、HUD 开关与远程故障注入） |
 
 行情与交易的数据契约见[共享接口说明](../shared/services/docs/api.md)。

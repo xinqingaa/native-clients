@@ -19,6 +19,7 @@ import dev.nativeclients.harbor.core.design.signed
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketIndex
 import dev.nativeclients.harbor.core.model.MarketSummary
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 import dev.nativeclients.harbor.core.model.StreamStatus
 import dev.nativeclients.harbor.core.model.quoteTopic
 import dev.nativeclients.harbor.feature.market.databinding.FragmentMarketBinding
@@ -57,10 +58,13 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
         var rendered = emptyList<QuoteRow>()
         var previousSummary: MarketSummary? = null
         var previousBreadth: Pair<Int, Int>? = null
-        binding.renderIndices(null)
+        val colorScheme = host.dependencies.preferences.priceColorScheme
+        var previousScheme = colorScheme.value
+        binding.renderIndices(null, previousScheme)
+        binding.renderBreadthColors(previousScheme)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(market.state, gainers) { state, up -> state to up }.collect { (state, up) ->
+                combine(market.state, gainers, colorScheme, ::Triple).collect { (state, up, scheme) ->
                     val catalog = state.catalog.mapNotNull { instrument ->
                         state.quotes[instrument.id]?.let { instrument to it }
                     }
@@ -76,6 +80,7 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
                         .take(5)
                         .mapIndexed { index, (item, quote) ->
                             QuoteRow(item, getString(R.string.market_row_meta, item.symbol, item.sector), quote, rank = index + 1)
+                                .copy(scheme = scheme)
                         }
                     if (rows != rendered) {
                         rendered = rows
@@ -83,12 +88,16 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
                     }
                     binding.emptyRank.isVisible = state.watchlistLoaded && rows.isEmpty()
                     binding.summaryError.isVisible = state.summaryFailed
-                    if (state.summary != previousSummary) {
+                    if (state.summary != previousSummary || scheme != previousScheme) {
                         previousSummary = state.summary
-                        binding.renderIndices(state.summary)
+                        binding.renderIndices(state.summary, scheme)
+                    }
+                    if (scheme != previousScheme) {
+                        previousScheme = scheme
+                        binding.renderBreadthColors(scheme)
                     }
                     val mainDirection = state.summary?.indices?.firstOrNull()?.changePercent?.toBigDecimal()?.signum() ?: 0
-                    binding.indexSpark.show(state.indexTrend, null, mainDirection)
+                    binding.indexSpark.show(state.indexTrend, null, mainDirection, scheme)
                     val live = state.status == StreamStatus.CONNECTED &&
                         MARKET_TOPIC in state.liveTopics && state.catalog.all { quoteTopic(it.id) in state.liveTopics }
                     binding.status.render(state.status, live, state.summary != null)
@@ -106,7 +115,12 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
         downBar.updateLayoutParams<LinearLayout.LayoutParams> { weight = falling.toFloat() }
     }
 
-    private fun FragmentMarketBinding.renderIndices(summary: MarketSummary?) {
+    private fun FragmentMarketBinding.renderBreadthColors(scheme: PriceColorScheme) {
+        upBar.setBackgroundColor(requireContext().changeColor(1, scheme))
+        downBar.setBackgroundColor(requireContext().changeColor(-1, scheme))
+    }
+
+    private fun FragmentMarketBinding.renderIndices(summary: MarketSummary?, scheme: PriceColorScheme) {
         marketHours.isVisible = summary != null
         if (summary != null) {
             marketHours.setText(if (summary.open) R.string.hk_open else R.string.hk_closed)
@@ -119,14 +133,14 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
             marketHours.setCompoundDrawablesRelative(dot, null, null, null)
         }
         val indices = summary?.indices.orEmpty()
-        renderIndex(mainValue, mainChange, indices.getOrNull(0))
-        renderIndex(techValue, techChange, indices.getOrNull(1))
-        renderIndex(enterprisesValue, enterprisesChange, indices.getOrNull(2))
+        renderIndex(mainValue, mainChange, indices.getOrNull(0), scheme)
+        renderIndex(techValue, techChange, indices.getOrNull(1), scheme)
+        renderIndex(enterprisesValue, enterprisesChange, indices.getOrNull(2), scheme)
     }
 
-    private fun renderIndex(value: TextView, change: TextView, index: MarketIndex?) {
+    private fun renderIndex(value: TextView, change: TextView, index: MarketIndex?, scheme: PriceColorScheme) {
         value.text = index?.value?.toBigDecimalOrNull()?.let(indexNumbers::format) ?: getText(DesignR.string.dash)
         change.text = index?.let { getString(R.string.percent, signed(it.changePercent)) } ?: getText(DesignR.string.dash)
-        change.setTextColor(requireContext().changeColor(index?.changePercent?.toBigDecimal()?.signum() ?: 0))
+        change.setTextColor(requireContext().changeColor(index?.changePercent?.toBigDecimal()?.signum() ?: 0, scheme))
     }
 }

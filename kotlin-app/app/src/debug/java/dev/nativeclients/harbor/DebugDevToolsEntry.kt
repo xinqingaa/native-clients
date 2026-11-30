@@ -4,6 +4,7 @@ import android.view.ViewGroup
 import androidx.lifecycle.LifecycleOwner
 import dev.nativeclients.harbor.core.design.DevToolsEntry
 import dev.nativeclients.harbor.core.model.MarketStore
+import dev.nativeclients.harbor.core.model.SessionStore
 import dev.nativeclients.harbor.core.model.StartupMetrics
 import dev.nativeclients.harbor.core.network.FaultsApi
 import dev.nativeclients.harbor.core.storage.AppPreferences
@@ -21,8 +22,9 @@ internal fun createDevToolsEntry(
     metrics: StateFlow<StartupMetrics>,
     preferences: AppPreferences,
     market: MarketStore,
+    session: SessionStore,
 ): DevToolsEntry = DebugDevToolsEntry(
-    origin?.toString(), origin?.let { FaultsApi(it, client) }, metrics, preferences, market,
+    origin?.toString(), origin?.let { FaultsApi(it, client) }, metrics, preferences, market, session,
 )
 
 internal class DebugDevToolsEntry(
@@ -31,6 +33,7 @@ internal class DebugDevToolsEntry(
     override val startupMetrics: StateFlow<StartupMetrics>,
     override val preferences: AppPreferences,
     override val market: MarketStore,
+    override val session: SessionStore,
 ) : DevToolsEntry, DevToolsDependencies {
     override val isAvailable = true
     override val label = DevToolsR.string.developer_options

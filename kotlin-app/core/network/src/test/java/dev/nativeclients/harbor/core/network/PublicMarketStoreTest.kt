@@ -49,7 +49,7 @@ class PublicMarketStoreTest {
 
         try {
             withTimeout(5_000) {
-                val store = PublicMarketStore(api, stream = null, routes = flowOf(true), scope = scope)
+                val store = PublicMarketStore(api, stream = null, routes = flowOf(101L), scope = scope)
                 store.setForeground(true)
                 val firstScreen = store.state.first { it.watchlistLoaded }
                 assertEquals(seed.watchlist, firstScreen.watchlist)

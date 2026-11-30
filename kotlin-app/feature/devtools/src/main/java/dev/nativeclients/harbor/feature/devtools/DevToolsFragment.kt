@@ -8,9 +8,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.model.FaultConfig
+import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.network.FaultsApi
 import dev.nativeclients.harbor.feature.devtools.databinding.FragmentDevToolsBinding
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
@@ -43,7 +45,20 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                     }
                 }
                 launch {
-                    dependencies.market.streamMetrics().collect { binding.stream.text = it.label(requireContext()) }
+                    dependencies.market.streamMetrics().collect {
+                        binding.stream.text = it.label(requireContext())
+                        binding.network.text = getString(R.string.network_generation, it.networkGeneration)
+                    }
+                }
+                launch {
+                    val session = dependencies.session
+                    combine(session.sessionState, session.privateStale, ::Pair).collect { (identity, stale) ->
+                        val label = identity.debugLabel(requireContext())
+                        binding.session.text = when (identity) {
+                            SessionState.Guest -> label
+                            is SessionState.Authenticated -> getString(R.string.session_details, label, identity.user.email, stale.toString())
+                        }
+                    }
                 }
                 launch {
                     dependencies.preferences.debugHudEnabled.collect { binding.hudEnabled.isChecked = it }

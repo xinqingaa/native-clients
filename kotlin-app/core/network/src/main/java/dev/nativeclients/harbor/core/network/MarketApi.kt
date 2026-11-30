@@ -1,5 +1,6 @@
 package dev.nativeclients.harbor.core.network
 
+import dev.nativeclients.harbor.core.model.ApiException
 import dev.nativeclients.harbor.core.model.Candle
 import dev.nativeclients.harbor.core.model.CandleSeries
 import dev.nativeclients.harbor.core.model.ChartPeriod
@@ -90,8 +91,17 @@ internal suspend fun OkHttpClient.readData(request: Request): JSONObject =
             override fun onResponse(call: Call, response: Response) {
                 val result = runCatching {
                     response.use {
-                        if (!it.isSuccessful) throw IOException("HTTP ${it.code} for ${request.url.encodedPath}")
-                        JSONObject(it.body?.string().orEmpty()).getJSONObject("data")
+                        val body = it.body?.string().orEmpty()
+                        if (!it.isSuccessful) {
+                            val error = runCatching { JSONObject(body).optJSONObject("error") }.getOrNull()
+                            throw ApiException(
+                                error?.optString("code", "HTTP_ERROR") ?: "HTTP_ERROR",
+                                error?.optString("message")?.takeIf(String::isNotBlank)
+                                    ?: "HTTP ${it.code} for ${request.url.encodedPath}",
+                                it.code,
+                            )
+                        }
+                        JSONObject(body).getJSONObject("data")
                     }
                 }
                 continuation.resumeWith(result)

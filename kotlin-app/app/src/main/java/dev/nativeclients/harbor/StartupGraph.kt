@@ -1,6 +1,7 @@
 package dev.nativeclients.harbor
 
 import dev.nativeclients.harbor.core.network.PublicMarketStore
+import dev.nativeclients.harbor.core.network.SessionManager
 import dev.nativeclients.harbor.core.storage.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +13,7 @@ internal class StartupGraph(
     scope: CoroutineScope,
     preferences: AppPreferences,
     market: PublicMarketStore,
+    session: SessionManager,
     private val tracker: StartupTracker,
 ) {
     private val firstFrame = MutableStateFlow(false)
@@ -24,6 +26,11 @@ internal class StartupGraph(
             tracker.recordTask("preferences start")
             preferences.load()
             tracker.recordTask("preferences ready")
+        }
+
+        scope.launch {
+            firstFrame.first { it }
+            session.restore()
         }
 
         // First frame + foreground -> public market DAG. The store owns its cancellable branches.

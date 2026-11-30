@@ -1,8 +1,10 @@
 <resources>
     <string name="summary_error">市场概览请求失败，点此重试</string>
     <string name="example_watchlist">示例关注</string>
+    <string name="personal_watchlist">我的自选</string>
+    <string name="held_symbol">%1$s · 持</string>
     <string name="list_price_heading">现价 · 涨跌幅</string>
-    <string name="empty_watchlist">暂无示例自选</string>
+    <string name="empty_watchlist">暂无自选</string>
     <string name="period_minute">分时</string>
     <string name="period_day">日 K</string>
     <string name="period_week">周 K</string>
@@ -29,7 +31,15 @@
     <string name="cancel">取消</string>
     <string name="manage_watchlist">管理自选</string>
     <string name="add_watchlist">添加自选</string>
-    <string name="watchlist_gate">登录后可以保存和管理自己的关注。登录功能将在后续接入。</string>
+    <string name="remove_watchlist">移出自选</string>
+    <string name="discard_watchlist">放弃</string>
+    <string name="save_watchlist">完成保存</string>
+    <string name="watchlist_drag_hint">长按条目拖动排序，点「移除」可删除该项</string>
+    <string name="watchlist_loading">正在同步自选</string>
+    <string name="watchlist_reload">重新读取自选</string>
+    <string name="watchlist_remove">移除</string>
+    <string name="watchlist_remove_stock">移除 %1$s</string>
+    <string name="detail_position">持仓 %1$d 股 · 可卖 %2$d 股\n浮盈亏 %3$s</string>
     <string name="watchlist_guest_note">登录后保存你的关注，并在行情旁看到持仓</string>
     <string name="login">登录</string>
     <string name="hk_open">港股 · 交易中</string>

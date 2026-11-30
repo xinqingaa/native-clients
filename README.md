@@ -47,7 +47,7 @@
 
 - **上游规范与目标架构**：已按 Android 高级客户端架构师目标完成定版（支持游客态、10 核心模块拓扑、显式作用域容器、社区多媒体一等模块、首期随行开发者面板、14 项高阶工程场景与两层文档体系）。
 - **共享 Mock 服务**：已实现首版港股业务接口、WebSocket 推送及默认关闭的 `/api/v1/dev/faults` 可控故障/压测开关（12 项服务端测试全通过）；社区 Feed 与本地媒体托管规划在 Phase 5 落地。
-- **Android 工程（`kotlin-app/`）**：**Phase 1 已落地并通过构建与单测验收**——已完成 10 核心模块重构、显式 `AppContainer` + `StartupGraph` 启动打点、5-Tab 底部导航、`debugImplementation` 隔离的 `:feature:devtools` 开发者面板，以及 **S1 冷启动自选首屏与 `/market` 解耦**。登录/会话隔离、Room 持久化、交易台与社区多媒体将在 Phase 2–5 依次落地。
+- **Android 工程（`kotlin-app/`）**：**Phase 1–2 已落地并通过构建、单测与 Release 零残留审计**——已完成 10 核心模块骨架、显式 `AppContainer` + `SessionContainer` / `SessionManager` 切号硬隔离与 401 单飞刷新（**S2**）、Room `2.8.0`（导出 schema `1.json`）+ DataStore `1.1.7` + Android Keystore AES-GCM 加密凭据、Wi-Fi ↔ 蜂窝网络句柄切换与 WS 私有认证恢复（**S5**）、冷启动自选首屏隔离（**S1**）、登录/注册/游客升级 `PendingAction`、个人自选 `ItemTouchHelper` 拖拽排序与 409 冲突处理、账户资产与持仓页、设置页真实主题/涨跌色切换，以及 `debugImplementation` 隔离的 `:feature:devtools`。交易台/Compose 互操作与社区多媒体将按 Phase 3–5 依次落地。
 
 ## 仓库目录
 

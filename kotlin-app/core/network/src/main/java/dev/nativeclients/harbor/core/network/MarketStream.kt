@@ -1,10 +1,14 @@
 package dev.nativeclients.harbor.core.network
 
+import android.net.Network
+import dev.nativeclients.harbor.core.model.AccountSnapshot
 import dev.nativeclients.harbor.core.model.CandleSeries
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketSummary
+import dev.nativeclients.harbor.core.model.NetworkRoute
 import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.core.model.TopicSequences
+import dev.nativeclients.harbor.core.model.WatchlistSnapshot
 import dev.nativeclients.harbor.core.model.quoteTopic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -15,6 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.ConnectionPool
+import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,12 +30,31 @@ import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.InetAddress
 import kotlin.time.TimeSource
 
 internal sealed interface MarketFrame {
     data class Price(val value: Quote) : MarketFrame
     data class Chart(val value: CandleSeries) : MarketFrame
     data class Summary(val value: MarketSummary) : MarketFrame
+    data class Watchlist(val value: WatchlistSnapshot) : MarketFrame
+    data class Account(val value: AccountSnapshot) : MarketFrame
+}
+
+internal const val WATCHLIST_TOPIC = "watchlist"
+internal const val ACCOUNT_TOPIC = "account"
+
+internal class StreamAuthenticationExpired : IOException("WebSocket session expired")
+
+internal fun interface MarketConnection {
+    suspend fun receive(
+        route: Long,
+        topics: StateFlow<Set<String>>,
+        accessTokenProvider: (suspend () -> String)?,
+        onHello: (String) -> Unit,
+        onSubscriptionsRemoved: (Set<String>) -> Unit,
+        onFrame: suspend (MarketFrame, isSnapshot: Boolean) -> Unit,
+    )
 }
 
 class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
@@ -38,13 +63,15 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
     }
 
     internal suspend fun receive(
+        route: Long,
         topics: StateFlow<Set<String>>,
+        accessTokenProvider: (suspend () -> String)?,
         onHello: (String) -> Unit,
         onSubscriptionsRemoved: (Set<String>) -> Unit,
-        onFrame: (MarketFrame, isSnapshot: Boolean) -> Unit,
+        onFrame: suspend (MarketFrame, isSnapshot: Boolean) -> Unit,
     ): Unit = coroutineScope {
         val packets = Channel<String>(64)
-        val socket = client().newWebSocket(request, object : WebSocketListener() {
+        val socket = clientForRoute(route).newWebSocket(request, object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (packets.trySend(text).isFailure) {
                     packets.close(IOException("Incoming WebSocket buffer exhausted"))
@@ -54,7 +81,7 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(code, null)
-                packets.close(IOException("WebSocket closing: $code"))
+                packets.close(if (code == 4001) StreamAuthenticationExpired() else IOException("WebSocket closing: $code"))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -63,19 +90,46 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
             }
         })
         val changes = Channel<Set<String>>(Channel.CONFLATED)
-        val topicUpdates = launch { topics.collect { changes.send(it) } }
         try {
             val hello = withTimeoutOrNull(8_000) { JSONObject(packets.receive()) }
                 ?: throw IOException("WebSocket hello timed out")
             if (hello.getString("type") != "hello") throw IOException("Expected WebSocket hello")
             val epoch = hello.getString("epoch")
             onHello(epoch)
+            val privateTopics = if (accessTokenProvider == null) emptySet() else {
+                socket.authenticate(packets, accessTokenProvider())
+                setOf(WATCHLIST_TOPIC, ACCOUNT_TOPIC)
+            }
+            launch { topics.collect { changes.send(it + privateTopics) } }
             val heartbeat = hello.getLong("heartbeatInterval").coerceIn(5_000L, 60_000L)
             socket.readFrames(packets, changes, epoch, heartbeat, onSubscriptionsRemoved, onFrame)
         } finally {
-            topicUpdates.cancel()
             socket.cancel()
             packets.cancel()
+        }
+    }
+
+    private fun clientForRoute(route: Long): OkHttpClient {
+        val base = client()
+        if (route == NetworkRoute.Loopback.id || request.url.host in setOf("localhost", "127.0.0.1", "::1")) return base
+        val network = Network.fromNetworkHandle(route)
+        return base.newBuilder()
+            .socketFactory(network.socketFactory)
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> = network.getAllByName(hostname).toList()
+            })
+            .connectionPool(ConnectionPool())
+            .build()
+    }
+
+    private suspend fun WebSocket.authenticate(packets: ReceiveChannel<String>, accessToken: String) {
+        sendJson(JSONObject().put("type", "authenticate").put("accessToken", accessToken))
+        val response = withTimeoutOrNull(8_000L) { JSONObject(packets.receive()) }
+            ?: throw IOException("WebSocket authentication timed out")
+        when (response.getString("type")) {
+            "authenticated" -> Unit
+            "error" -> throw response.streamError()
+            else -> throw IOException("Expected authenticated WebSocket response")
         }
     }
 
@@ -86,7 +140,7 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
         epoch: String,
         heartbeat: Long,
         onSubscriptionsRemoved: (Set<String>) -> Unit,
-        onFrame: (MarketFrame, isSnapshot: Boolean) -> Unit,
+        onFrame: suspend (MarketFrame, isSnapshot: Boolean) -> Unit,
     ) {
         val sequences = TopicSequences()
         val started = TimeSource.Monotonic.markNow()
@@ -127,7 +181,7 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
                             pongDeadline = null
                             nextPing = started.elapsedNow().inWholeMilliseconds + heartbeat
                         }
-                        "error" -> throw IOException("Stream error: ${message.optString("code")}")
+                        "error" -> throw message.streamError()
                         "snapshot", "event" -> {
                             if (message.getString("epoch") != epoch) throw IOException("Stream epoch changed")
                             val topic = message.getString("topic")
@@ -152,6 +206,8 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
 
     private fun JSONObject.toFrame(topic: String): MarketFrame = when {
         topic == MARKET_TOPIC -> MarketFrame.Summary(toMarketSummary())
+        topic == WATCHLIST_TOPIC -> MarketFrame.Watchlist(toWatchlist())
+        topic == ACCOUNT_TOPIC -> MarketFrame.Account(toAccount())
         topic.startsWith("quote:") -> {
             val quote = toQuote()
             if (quoteTopic(quote.instrumentId) != topic) throw IOException("Quote identity mismatch")
@@ -162,5 +218,10 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
             if (chart.selection.topic != topic) throw IOException("Chart identity mismatch")
             MarketFrame.Chart(chart)
         }
+    }
+
+    private fun JSONObject.streamError(): IOException = when (val code = optString("code")) {
+        "SESSION_EXPIRED", "AUTH_REQUIRED" -> StreamAuthenticationExpired()
+        else -> IOException("Stream error: $code")
     }
 }

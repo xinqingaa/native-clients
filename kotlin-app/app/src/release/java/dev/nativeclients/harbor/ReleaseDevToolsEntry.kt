@@ -2,6 +2,7 @@ package dev.nativeclients.harbor
 
 import dev.nativeclients.harbor.core.design.DevToolsEntry
 import dev.nativeclients.harbor.core.model.MarketStore
+import dev.nativeclients.harbor.core.model.SessionStore
 import dev.nativeclients.harbor.core.model.StartupMetrics
 import dev.nativeclients.harbor.core.storage.AppPreferences
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ internal fun createDevToolsEntry(
     metrics: StateFlow<StartupMetrics>,
     preferences: AppPreferences,
     market: MarketStore,
+    session: SessionStore,
 ): DevToolsEntry = ReleaseDevToolsEntry
 
 internal object ReleaseDevToolsEntry : DevToolsEntry {

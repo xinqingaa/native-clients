@@ -7,29 +7,37 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import dev.nativeclients.harbor.HarborApplication
 import dev.nativeclients.harbor.R
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.afterNextDraw
 import dev.nativeclients.harbor.core.model.HarborNavigator
 import dev.nativeclients.harbor.core.model.Instrument
+import dev.nativeclients.harbor.core.model.SessionState
+import dev.nativeclients.harbor.core.model.ThemeMode
 import dev.nativeclients.harbor.databinding.ActivityMainBinding
 import dev.nativeclients.harbor.feature.account.AccountFragment
+import dev.nativeclients.harbor.feature.account.AuthFragment
 import dev.nativeclients.harbor.feature.account.SettingsFragment
 import dev.nativeclients.harbor.feature.community.CommunityFragment
 import dev.nativeclients.harbor.feature.market.DetailFragment
+import dev.nativeclients.harbor.feature.market.ManageWatchlistFragment
 import dev.nativeclients.harbor.feature.market.MarketFragment
 import dev.nativeclients.harbor.feature.market.SearchFragment
 import dev.nativeclients.harbor.feature.market.WatchlistFragment
 import dev.nativeclients.harbor.feature.trade.TradeDeskFragment
+import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
 internal enum class HarborTab {
@@ -47,7 +55,8 @@ internal enum class HarborTab {
 class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
     private val container get() = (application as HarborApplication).container
     override val dependencies get() = container
-    override val navigator: HarborNavigator get() = this
+    private val navigation by lazy { ViewModelProvider(this)[HarborNavigation::class.java] }
+    override val navigator: HarborNavigator get() = navigation
     override val devToolsEntry get() = container.devToolsEntry
     private lateinit var binding: ActivityMainBinding
     private var tab = HarborTab.WATCH
@@ -55,6 +64,7 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
     override fun onCreate(savedInstanceState: Bundle?) {
         container.startupTracker.markActivityCreate()
         super.onCreate(savedInstanceState)
+        navigation.activity = this
         val navigationScrim = getColor(DesignR.color.surface)
         enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(navigationScrim, navigationScrim))
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -73,6 +83,22 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
         tab = savedInstanceState?.getString(SELECTED_TAB)?.let(HarborTab::valueOf) ?: HarborTab.WATCH
         if (currentHost() == null) attachTab(tab)
         renderRoute()
+        supportFragmentManager.setFragmentResultListener(AuthFragment.RESULT, this) { _, result ->
+            val action = navigation.pendingAuthAction
+            navigation.pendingAuthAction = null
+            if (result.getBoolean(AuthFragment.AUTHENTICATED)) action?.invoke()
+        }
+        lifecycleScope.launch {
+            dependencies.preferences.themeMode.collect { mode ->
+                AppCompatDelegate.setDefaultNightMode(
+                    when (mode) {
+                        ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                        ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                        ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                    },
+                )
+            }
+        }
         binding.root.afterNextDraw {
             if (!isDestroyed) container.startupGraph.onFirstFrame()
         }
@@ -92,6 +118,28 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
     override fun onStop() {
         container.startupGraph.setForeground(false)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (navigation.activity === this) navigation.activity = null
+        super.onDestroy()
+    }
+
+    override fun openAuth(onAuthenticated: (() -> Unit)?) {
+        val manager = supportFragmentManager
+        if (manager.isStateSaved || manager.findFragmentByTag(AUTH) != null) return
+        if (dependencies.session.sessionState.value is SessionState.Authenticated) {
+            onAuthenticated?.invoke()
+            return
+        }
+        navigation.pendingAuthAction = onAuthenticated
+        AuthFragment().showNow(manager, AUTH)
+    }
+
+    override fun openManageWatchlist() {
+        if (dependencies.session.sessionState.value is SessionState.Authenticated) {
+            currentHost()?.push(ManageWatchlistFragment())
+        }
     }
 
     override fun openDetail(instrument: Instrument) {
@@ -162,7 +210,7 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
     private fun renderRoute() {
         val page = currentHost()?.currentPage
         container.market.selectChart((page as? DetailFragment)?.selection)
-        binding.dock.isVisible = page !is SearchFragment
+        binding.dock.isVisible = page !is SearchFragment && page !is ManageWatchlistFragment
         val tabs = listOf(binding.watchTab, binding.marketTab, binding.communityTab, binding.tradeTab, binding.accountTab)
         tabs.forEachIndexed { index, button ->
             val active = index == tab.ordinal
@@ -182,5 +230,20 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
 
     private companion object {
         const val SELECTED_TAB = "selectedTab"
+        const val AUTH = "auth"
     }
+}
+
+// Pending callbacks can keep this navigator across Activity recreation.
+internal class HarborNavigation : ViewModel(), HarborNavigator {
+    var activity: MainActivity? = null
+    var pendingAuthAction: (() -> Unit)? = null
+
+    override fun openDetail(instrument: Instrument) { activity?.openDetail(instrument) }
+    override fun openSearch(browse: Boolean) { activity?.openSearch(browse) }
+    override fun openAuth(onAuthenticated: (() -> Unit)?) { activity?.openAuth(onAuthenticated) }
+    override fun openManageWatchlist() { activity?.openManageWatchlist() }
+    override fun openSettings() { activity?.openSettings() }
+    override fun openDevTools() { activity?.openDevTools() }
+    override fun showNotice(title: Int, message: Int) { activity?.showNotice(title, message) }
 }

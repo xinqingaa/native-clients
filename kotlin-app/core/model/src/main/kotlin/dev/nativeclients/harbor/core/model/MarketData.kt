@@ -80,10 +80,17 @@ data class MarketState(
     val status: StreamStatus = StreamStatus.CONNECTING,
     val liveTopics: Set<String> = emptySet(),
     val epoch: String? = null,
+    val networkGeneration: Long = 0L,
 ) {
     fun withChartSeed(series: CandleSeries): MarketState {
         if (selection != series.selection || chart != null) return this
         return copy(chart = series, chartFailed = false)
+    }
+}
+
+data class NetworkRoute(val id: Long) {
+    companion object {
+        val Loopback = NetworkRoute(0L)
     }
 }
 

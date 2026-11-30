@@ -2,11 +2,17 @@ package dev.nativeclients.harbor
 
 import android.app.Application
 import dev.nativeclients.harbor.core.model.AppDependencies
+import dev.nativeclients.harbor.core.model.SessionStore
+import dev.nativeclients.harbor.core.network.AuthApi
 import dev.nativeclients.harbor.core.network.MarketApi
 import dev.nativeclients.harbor.core.network.MarketStream
+import dev.nativeclients.harbor.core.network.PrivateApi
 import dev.nativeclients.harbor.core.network.PublicMarketStore
+import dev.nativeclients.harbor.core.network.SessionManager
 import dev.nativeclients.harbor.core.network.defaultNetworkRoutes
 import dev.nativeclients.harbor.core.storage.AppPreferences
+import dev.nativeclients.harbor.core.storage.EncryptedCredentialStore
+import dev.nativeclients.harbor.core.storage.RoomLocalCacheStore
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,22 +34,32 @@ class AppContainer internal constructor(
             .followRedirects(false)
             .build()
     }
+    private val cache by lazy { RoomLocalCacheStore(application) }
+    private val credentials by lazy { EncryptedCredentialStore(application) }
     private val marketApi by lazy { origin?.let { MarketApi(it, ::http) } }
     private val marketStream by lazy { origin?.let { MarketStream(it, ::http) } }
-    private val preferences by lazy { AppPreferences(application) }
+    private val authApi by lazy { origin?.let { AuthApi(it, ::http) } }
+    private val privateApi by lazy { origin?.let { PrivateApi(it, ::http) } }
+    private val sessionManager by lazy {
+        SessionManager(authApi, privateApi, credentials, cache, startupTracker::recordTask)
+    }
+    override val session: SessionStore get() = sessionManager
+    override val preferences by lazy { AppPreferences(application) }
 
     override val market: PublicMarketStore by lazy {
         PublicMarketStore(
             api = marketApi,
             stream = marketStream,
-            routes = application.defaultNetworkRoutes(allowLoopback = origin?.host == "127.0.0.1"),
+            routes = application.defaultNetworkRoutes(allowLoopback = origin?.host in setOf("localhost", "127.0.0.1", "::1")),
             scope = scope,
+            cache = cache,
+            sessions = sessionManager,
             onFreshQuote = startupTracker::markFreshQuote,
             onDiagnostic = startupTracker::recordTask,
         )
     }
-    internal val startupGraph by lazy { StartupGraph(scope, preferences, market, startupTracker) }
+    internal val startupGraph by lazy { StartupGraph(scope, preferences, market, sessionManager, startupTracker) }
     internal val devToolsEntry by lazy {
-        createDevToolsEntry(origin, ::http, startupTracker.metrics, preferences, market)
+        createDevToolsEntry(origin, ::http, startupTracker.metrics, preferences, market, session)
     }
 }

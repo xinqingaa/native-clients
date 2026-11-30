@@ -37,11 +37,23 @@
             android:text="@string/appearance" />
 
         <Button
+            android:id="@+id/price_colors"
+            style="@style/Harbor.LinkButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="start|center_vertical"
+            android:text="@string/price_colors" />
+
+        <Button
             android:id="@+id/simulation_rules"
             style="@style/Harbor.LinkButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="start|center_vertical"
             android:text="@string/simulation_rules" />
+
+        <Button android:id="@+id/logout" style="@style/Harbor.LinkButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="start|center_vertical" android:text="@string/logout" android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

@@ -4,16 +4,24 @@ import dev.nativeclients.harbor.core.model.Candle
 import dev.nativeclients.harbor.core.model.ChartPeriod
 import dev.nativeclients.harbor.core.model.ChartSelection
 import dev.nativeclients.harbor.core.model.Funds
+import dev.nativeclients.harbor.core.model.LocalCacheStore
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketState
 import dev.nativeclients.harbor.core.model.MarketStore
+import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.core.model.StreamStatus
 import dev.nativeclients.harbor.core.model.quoteTopic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +29,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -29,14 +38,27 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.random.Random
 
-class PublicMarketStore(
+class PublicMarketStore internal constructor(
     private val api: MarketDataSource?,
-    private val stream: MarketStream?,
-    private val routes: Flow<Boolean>,
+    private val connection: MarketConnection?,
+    private val routes: Flow<Long?>,
     scope: CoroutineScope,
+    private val cache: LocalCacheStore? = null,
+    private val sessions: SessionManager? = null,
     private val onFreshQuote: () -> Unit = {},
     private val onDiagnostic: (String, Throwable?) -> Unit = { _, _ -> },
 ) : MarketStore {
+    constructor(
+        api: MarketDataSource?,
+        stream: MarketStream?,
+        routes: Flow<Long?>,
+        scope: CoroutineScope,
+        cache: LocalCacheStore? = null,
+        sessions: SessionManager? = null,
+        onFreshQuote: () -> Unit = {},
+        onDiagnostic: (String, Throwable?) -> Unit = { _, _ -> },
+    ) : this(api, stream?.let { MarketConnection(it::receive) }, routes, scope, cache, sessions, onFreshQuote, onDiagnostic)
+
     private val foreground = MutableStateFlow(false)
     private val retry = MutableStateFlow(0)
     private val summaryRetry = MutableStateFlow(0)
@@ -45,8 +67,30 @@ class PublicMarketStore(
     )
     override val state = mutableState.asStateFlow()
     private val topics = MutableStateFlow<Set<String>>(emptySet())
+    private val quoteWrites = cache?.let { Channel<Quote>(64, BufferOverflow.DROP_OLDEST) }
+    private var networkSeedLoaded = false
 
     init {
+        if (cache != null) {
+            scope.launch {
+                foreground.first { it }
+                cacheAccess("Read public market cache") {
+                    cache.loadMarketSeed()?.let { seed ->
+                        mutableState.update {
+                            if (it.watchlistLoaded) it else it.copy(
+                                catalog = seed.catalog, watchlist = seed.watchlist,
+                                quotes = seed.quotes, watchlistLoaded = true,
+                            )
+                        }
+                    }
+                }
+            }
+            scope.launch {
+                for (quote in checkNotNull(quoteWrites)) {
+                    cacheAccess("Write quote cache") { cache.saveQuote(quote) }
+                }
+            }
+        }
         if (api != null) {
             scope.launch {
                 state.map { value ->
@@ -106,13 +150,15 @@ class PublicMarketStore(
                 updateStatus(StreamStatus.PAUSED)
                 return@collectLatest
             }
-            routes.collectLatest route@{ available ->
-                if (!available) {
-                    updateStatus(StreamStatus.WAITING_FOR_NETWORK)
-                    return@route
+            routes.distinctUntilChanged().collectLatest route@{ handle ->
+                mutableState.update {
+                    it.copy(
+                        networkGeneration = it.networkGeneration + 1,
+                        status = if (handle == null) StreamStatus.WAITING_FOR_NETWORK else StreamStatus.CONNECTING,
+                        liveTopics = emptySet(),
+                    )
                 }
-                updateStatus(StreamStatus.CONNECTING)
-                // /market is a sibling of the seed. Only WebSocket subscriptions depend on the seed.
+                if (handle == null) return@route
                 coroutineScope {
                     launch { retry.collectLatest { loadWatchlist(api) } }
                     launch {
@@ -122,10 +168,11 @@ class PublicMarketStore(
                             }
                         }
                     }
-                    stream?.let { socket ->
+                    connection?.let { socket ->
                         launch {
-                            state.first { it.watchlistLoaded }
-                            retry.collectLatest { connect(socket) }
+                            val activeSession = sessions?.activeSession ?: flowOf(null)
+                            combine(retry, activeSession) { _, session -> session }
+                                .collectLatest { session -> connectForSession(socket, handle, session) }
                         }
                     }
                 }
@@ -135,25 +182,33 @@ class PublicMarketStore(
 
     private suspend fun loadWatchlist(api: MarketDataSource) {
         var backoff = 1_000L
-        while (!state.value.watchlistLoaded) {
-            updateStatus(StreamStatus.CONNECTING)
+        while (!networkSeedLoaded) {
+            if (!state.value.watchlistLoaded) updateStatus(StreamStatus.CONNECTING)
             onDiagnostic("watchlistSeed start", null)
             try {
                 val seed = api.loadWatchlistSeed()
+                currentCoroutineContext().ensureActive()
                 mutableState.update {
+                    val quotes = seed.quotes.mapValues { (id, quote) ->
+                        val current = it.quotes[id]
+                        if (current != null && (quoteTopic(id) in it.liveTopics || current.asOf > quote.asOf)) current
+                        else quote
+                    }
                     it.copy(
                         catalog = seed.catalog,
                         watchlist = seed.watchlist,
-                        quotes = seed.quotes,
+                        quotes = quotes,
                         watchlistLoaded = true,
                     )
                 }
+                cacheAccess("Write public market cache") { cache?.saveMarketSeed(seed) }
+                networkSeedLoaded = true
                 onDiagnostic("watchlistSeed ready", null)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 onDiagnostic("watchlistSeed failed", error)
-                updateStatus(StreamStatus.RETRYING)
+                if (!state.value.watchlistLoaded) updateStatus(StreamStatus.RETRYING)
                 delay(retryDelay(backoff))
                 backoff = nextBackoff(backoff)
             }
@@ -182,30 +237,78 @@ class PublicMarketStore(
         }
     }
 
-    private suspend fun connect(stream: MarketStream) = coroutineScope {
+    private suspend fun connectForSession(stream: MarketConnection, route: Long, session: SessionContainer?) {
+        if (session == null) {
+            state.first { it.watchlistLoaded }
+            connect(stream, route, null)
+            return
+        }
+        val manager = checkNotNull(sessions)
+        val socket = session.sessionScope.launch { connect(stream, route, session) }
+        try {
+            socket.join()
+        } finally {
+            withContext(NonCancellable) {
+                socket.cancelAndJoin()
+                manager.markPrivateStale(session.sessionId, true)
+            }
+        }
+    }
+
+    private suspend fun connect(stream: MarketConnection, route: Long, session: SessionContainer?) {
         var backoff = 1_000L
         updateStatus(StreamStatus.CONNECTING)
-        while (isActive) {
+        while (currentCoroutineContext().isActive) {
+            var socketToken: String? = null
+            val privateSnapshots = mutableSetOf<String>()
+            val tokenProvider: (suspend () -> String)? = session?.let { captured ->
+                { checkNotNull(sessions).accessToken(captured).also { socketToken = it } }
+            }
             try {
                 stream.receive(
+                    route,
                     topics,
+                    tokenProvider,
                     onHello = { epoch -> mutableState.update { it.copy(epoch = epoch) } },
                     onSubscriptionsRemoved = { removed ->
                         mutableState.update { it.copy(liveTopics = it.liveTopics - removed) }
                     },
                 ) { frame, isSnapshot ->
-                    applyFrame(frame)
-                    val current = state.value
-                    if (isSnapshot && frame is MarketFrame.Price &&
-                        current.watchlist.any { it.id == frame.value.instrumentId }
-                    ) onFreshQuote()
-                    if (current.liveTopics.containsAll(topics.value)) backoff = 1_000L
+                    currentCoroutineContext().ensureActive()
+                    when (frame) {
+                        is MarketFrame.Watchlist -> if (session != null) {
+                            sessions?.acceptWatchlist(session.sessionId, frame.value)
+                            if (isSnapshot) privateSnapshots.add(WATCHLIST_TOPIC)
+                        }
+                        is MarketFrame.Account -> if (session != null) {
+                            sessions?.acceptAccount(session.sessionId, frame.value)
+                            if (isSnapshot) privateSnapshots.add(ACCOUNT_TOPIC)
+                        }
+                        else -> applyFrame(frame)
+                    }
+                    if (session != null && privateSnapshots.size == 2 && isSnapshot) {
+                        sessions?.markPrivateStale(session.sessionId, false)
+                    }
+                    if (isSnapshot && frame is MarketFrame.Price) {
+                        quoteWrites?.trySend(frame.value)
+                        if (state.value.watchlist.any { it.id == frame.value.instrumentId }) onFreshQuote()
+                    }
+                    if (state.value.liveTopics.containsAll(topics.value) &&
+                        (session == null || privateSnapshots.size == 2)
+                    ) backoff = 1_000L
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 onDiagnostic("WebSocket interrupted", error)
                 updateStatus(StreamStatus.RETRYING)
+                if (session != null) {
+                    sessions?.markPrivateStale(session.sessionId, true)
+                    val rejectedToken = socketToken
+                    if (error is StreamAuthenticationExpired && rejectedToken != null) {
+                        sessions?.refreshStreamToken(session, rejectedToken)
+                    }
+                }
                 delay(retryDelay(backoff))
                 backoff = nextBackoff(backoff)
                 updateStatus(StreamStatus.CONNECTING)
@@ -289,7 +392,18 @@ class PublicMarketStore(
                         )
                     }
                 }
+                is MarketFrame.Watchlist, is MarketFrame.Account -> current
             }
+        }
+    }
+
+    private suspend fun cacheAccess(task: String, action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            onDiagnostic(task, error)
         }
     }
 

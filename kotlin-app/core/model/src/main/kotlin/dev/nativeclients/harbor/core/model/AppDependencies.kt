@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AppDependencies {
     val market: MarketStore
+    val session: SessionStore
+    val preferences: PreferencesStore
 }
 
 interface MarketStore {
@@ -17,6 +19,8 @@ interface MarketStore {
 interface HarborNavigator {
     fun openDetail(instrument: Instrument)
     fun openSearch(browse: Boolean = false)
+    fun openAuth(onAuthenticated: (() -> Unit)? = null)
+    fun openManageWatchlist()
     fun openSettings()
     fun openDevTools()
     fun showNotice(title: Int, message: Int)

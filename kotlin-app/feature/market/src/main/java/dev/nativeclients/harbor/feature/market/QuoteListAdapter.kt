@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.nativeclients.harbor.core.design.changeColor
 import dev.nativeclients.harbor.core.design.signed
 import dev.nativeclients.harbor.core.model.Instrument
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.feature.market.databinding.RowQuoteBinding
 import dev.nativeclients.harbor.core.design.R as DesignR
@@ -21,6 +22,8 @@ internal data class QuoteRow(
     val direction: Int,
     val points: List<Float>? = null,
     val rank: Int? = null,
+    val scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP,
+    val starred: Boolean = false,
 ) {
     constructor(instrument: Instrument, metadata: String, quote: Quote?, points: List<Float>? = null, rank: Int? = null) :
         this(instrument, metadata, quote?.price, quote?.changePercent, quote?.direction ?: 0, points, rank)
@@ -28,7 +31,7 @@ internal data class QuoteRow(
 
 internal class QuoteListAdapter(
     private val open: (Instrument) -> Unit,
-    private val onStar: (() -> Unit)? = null,
+    private val onStar: ((QuoteRow) -> Unit)? = null,
 ) : ListAdapter<QuoteRow, QuoteListAdapter.Holder>(Diff) {
     init {
         stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -40,8 +43,8 @@ internal class QuoteListAdapter(
             price.text = row.price ?: context.getText(DesignR.string.dash)
             change.text = row.percent?.let { context.getString(R.string.percent, signed(it)) }
                 ?: context.getText(DesignR.string.dash)
-            change.setTextColor(context.changeColor(row.direction))
-            spark.show(row.points.orEmpty(), row.price?.toFloatOrNull(), row.direction)
+            change.setTextColor(context.changeColor(row.direction, row.scheme))
+            spark.show(row.points.orEmpty(), row.price?.toFloatOrNull(), row.direction, row.scheme)
         }
     }
 
@@ -59,7 +62,8 @@ internal class QuoteListAdapter(
             spark.isVisible = row.points != null && config.screenWidthDp >= 360 && config.fontScale <= 1.3f
             root.setOnClickListener { open(row.instrument) }
             star.isVisible = onStar != null
-            star.setOnClickListener { onStar?.invoke() }
+            star.showWatchlistStar(row.starred)
+            star.setOnClickListener { onStar?.invoke(row) }
         }
         holder.bindMarket(row)
     }
@@ -78,7 +82,8 @@ internal class QuoteListAdapter(
         override fun getChangePayload(oldItem: QuoteRow, newItem: QuoteRow): Any? =
             if (
                 oldItem.instrument == newItem.instrument && oldItem.metadata == newItem.metadata &&
-                oldItem.rank == newItem.rank && (oldItem.points == null) == (newItem.points == null)
+                oldItem.rank == newItem.rank && oldItem.starred == newItem.starred &&
+                (oldItem.points == null) == (newItem.points == null)
             ) Unit else null
     }
 }

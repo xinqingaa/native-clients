@@ -8,6 +8,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.core.design.HarborHost
@@ -19,7 +20,10 @@ import dev.nativeclients.harbor.core.model.ChartPeriod
 import dev.nativeclients.harbor.core.model.ChartSelection
 import dev.nativeclients.harbor.core.model.Funds
 import dev.nativeclients.harbor.core.model.Instrument
+import dev.nativeclients.harbor.core.model.Position
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 import dev.nativeclients.harbor.core.model.Quote
+import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.model.StreamStatus
 import dev.nativeclients.harbor.core.model.quoteTopic
 import dev.nativeclients.harbor.feature.market.databinding.FragmentDetailBinding
@@ -32,7 +36,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
@@ -62,6 +68,9 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentDetailBinding.bind(view)
         val host = requireActivity() as HarborHost
+        val session = host.dependencies.session
+        val colorScheme = host.dependencies.preferences.priceColorScheme
+        val actions = ViewModelProvider(this)[WatchlistActions::class.java]
         val id = selection.instrumentId
         val args = requireArguments()
         ViewCompat.setAccessibilityHeading(binding.heading, true)
@@ -70,7 +79,9 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         binding.lotSize.text = getString(R.string.lot_size, args.getInt(ARG_LOT))
         binding.back.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.trade.setOnClickListener { host.navigator.showNotice(DesignR.string.trade, DesignR.string.trade_gate) }
-        binding.star.setOnClickListener { host.navigator.showNotice(R.string.add_watchlist, R.string.watchlist_gate) }
+        binding.star.setOnClickListener {
+            actions.setMembership(host, requireContext(), id, !binding.star.isSelected)
+        }
         binding.status.setOnRetryClick { market.retry() }
         binding.periods.check(PERIODS.entries.first { it.value == period }.key)
         binding.periods.setOnCheckedChangeListener { _, checked ->
@@ -86,46 +97,64 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         binding.chart.onReadingChanged = { selected, latest, chartPeriod ->
             binding.showReading(selected, latest, chartPeriod)
         }
-        bindFunds(binding, id)
+        bindFunds(binding, id, colorScheme)
 
         var displayedQuote: Quote? = null
         var displayedSeries: CandleSeries? = null
-        binding.showQuote(null)
+        var displayedScheme = colorScheme.value
+        binding.showQuote(null, displayedScheme)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                market.state.collect { state ->
-                    val chartSelection = state.selection?.takeIf { it.instrumentId == id } ?: return@collect
-                    val quote = state.quotes[id]
-                    if (quote != displayedQuote) {
-                        displayedQuote = quote
-                        binding.showQuote(quote)
+                launch {
+                    session.userWatchlist.collect { binding.star.showWatchlistStar(id in it?.instrumentIds.orEmpty()) }
+                }
+                launch {
+                    combine(session.sessionState, session.account, colorScheme) { identity, account, scheme ->
+                        val position = if (identity is SessionState.Authenticated) {
+                            account?.positions?.firstOrNull { it.instrumentId == id && it.quantity > 0 }
+                        } else null
+                        position to scheme
+                    }.collect { (position, scheme) ->
+                        binding.showPosition(position, scheme)
                     }
-                    val live = state.status == StreamStatus.CONNECTED &&
-                        quoteTopic(id) in state.liveTopics && chartSelection.topic in state.liveTopics
-                    binding.status.render(state.status, live, quote != null)
-
-                    val series = state.chart?.takeIf { it.selection == chartSelection }
-                    val showChart = !series?.candles.isNullOrEmpty()
-                    binding.chart.isVisible = showChart
-                    binding.chartDates.isVisible = showChart
-                    binding.chartStatus.isVisible = !showChart
-                    if (!showChart) {
-                        val message = when {
-                            series != null -> R.string.chart_empty
-                            state.chartFailed || state.status == StreamStatus.UNCONFIGURED -> R.string.chart_unavailable
-                            else -> R.string.chart_loading
+                }
+                launch {
+                    combine(market.state, colorScheme, ::Pair).collect { (state, scheme) ->
+                        val chartSelection = state.selection?.takeIf { it.instrumentId == id } ?: return@collect
+                        val quote = state.quotes[id]
+                        if (quote != displayedQuote || scheme != displayedScheme) {
+                            displayedQuote = quote
+                            displayedScheme = scheme
+                            binding.showQuote(quote, scheme)
                         }
-                        val text = getText(message)
-                        if (binding.chartStatus.text != text) binding.chartStatus.text = text
-                    }
-                    if (displayedSeries != series) {
-                        displayedSeries = series
-                        val visible = series?.let { it.copy(candles = it.candles.takeLast(32)) }
-                        binding.chart.submitSeries(visible)
-                        visible?.candles?.takeIf { it.isNotEmpty() }?.let { candles ->
-                            val formatter = chartFormatter(visible.selection.period)
-                            binding.startDate.text = formatter.format(Instant.ofEpochMilli(candles.first().time))
-                            binding.endDate.text = formatter.format(Instant.ofEpochMilli(candles.last().time))
+                        binding.chart.setPriceColorScheme(scheme)
+                        val live = state.status == StreamStatus.CONNECTED &&
+                            quoteTopic(id) in state.liveTopics && chartSelection.topic in state.liveTopics
+                        binding.status.render(state.status, live, quote != null)
+
+                        val series = state.chart?.takeIf { it.selection == chartSelection }
+                        val showChart = !series?.candles.isNullOrEmpty()
+                        binding.chart.isVisible = showChart
+                        binding.chartDates.isVisible = showChart
+                        binding.chartStatus.isVisible = !showChart
+                        if (!showChart) {
+                            val message = when {
+                                series != null -> R.string.chart_empty
+                                state.chartFailed || state.status == StreamStatus.UNCONFIGURED -> R.string.chart_unavailable
+                                else -> R.string.chart_loading
+                            }
+                            val text = getText(message)
+                            if (binding.chartStatus.text != text) binding.chartStatus.text = text
+                        }
+                        if (displayedSeries != series) {
+                            displayedSeries = series
+                            val visible = series?.let { it.copy(candles = it.candles.takeLast(32)) }
+                            binding.chart.submitSeries(visible)
+                            visible?.candles?.takeIf { it.isNotEmpty() }?.let { candles ->
+                                val formatter = chartFormatter(visible.selection.period)
+                                binding.startDate.text = formatter.format(Instant.ofEpochMilli(candles.first().time))
+                                binding.endDate.text = formatter.format(Instant.ofEpochMilli(candles.last().time))
+                            }
                         }
                     }
                 }
@@ -133,8 +162,9 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         }
     }
 
-    private fun bindFunds(binding: FragmentDetailBinding, id: String) {
+    private fun bindFunds(binding: FragmentDetailBinding, id: String, colorScheme: StateFlow<PriceColorScheme>) {
         val requests = MutableStateFlow(if (fundsExpanded) RANGES[fundsRange] else null)
+        val loaded = MutableStateFlow<Funds?>(null)
         var panel: FragmentFundsPanelBinding? = null
         fun updateExpanded() {
             if (fundsExpanded && panel == null) {
@@ -156,24 +186,33 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         binding.fundsToggle.setOnClickListener { fundsExpanded = !fundsExpanded; updateExpanded() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                requests.collectLatest { range ->
-                    val body = panel ?: return@collectLatest
-                    if (range == null) return@collectLatest
-                    binding.fundsNet.text = null
-                    body.fundsValues.isVisible = false
-                    body.fundsStatus.isVisible = true
-                    body.fundsStatus.setText(R.string.funds_loading)
-                    val funds = try {
-                        market.loadFunds(id, range)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        body.fundsStatus.setText(R.string.funds_error)
-                        return@collectLatest
+                launch {
+                    requests.collectLatest { range ->
+                        val body = panel ?: return@collectLatest
+                        if (range == null) return@collectLatest
+                        loaded.value = null
+                        binding.fundsNet.text = null
+                        body.fundsValues.isVisible = false
+                        body.fundsStatus.isVisible = true
+                        body.fundsStatus.setText(R.string.funds_loading)
+                        loaded.value = try {
+                            market.loadFunds(id, range)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            body.fundsStatus.setText(R.string.funds_error)
+                            null
+                        }
                     }
-                    binding.fundsNet.text = getString(R.string.funds_net, signedAmount(funds.net))
-                    binding.fundsNet.setTextColor(requireContext().changeColor(funds.net.toBigDecimal().signum()))
-                    body.showFunds(funds)
+                }
+                launch {
+                    combine(loaded, colorScheme, ::Pair).collect { (funds, scheme) ->
+                        if (funds != null) {
+                            binding.fundsNet.text = getString(R.string.funds_net, signedAmount(funds.net))
+                            binding.fundsNet.setTextColor(requireContext().changeColor(funds.net.toBigDecimal().signum(), scheme))
+                            panel?.showFunds(funds, scheme)
+                        }
+                    }
                 }
             }
         }
@@ -185,7 +224,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         return if (amount.signum() > 0) "+$grouped" else grouped
     }
 
-    private fun FragmentFundsPanelBinding.showFunds(funds: Funds) {
+    private fun FragmentFundsPanelBinding.showFunds(funds: Funds, scheme: PriceColorScheme) {
         fundsValues.isVisible = true
         fundsStatus.isVisible = false
         val labels = listOf(fundLabel1, fundLabel2, fundLabel3)
@@ -194,7 +233,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         val total = funds.categories.sumOf { it.net.toBigDecimal().abs() }
         funds.categories.take(labels.size).forEachIndexed { index, category ->
             val net = category.net.toBigDecimal()
-            val color = requireContext().changeColor(net.signum())
+            val color = requireContext().changeColor(net.signum(), scheme)
             labels[index].text = category.name
             values[index].text = signedAmount(category.net)
             values[index].setTextColor(color)
@@ -203,11 +242,23 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         }
     }
 
-    private fun FragmentDetailBinding.showQuote(quote: Quote?) {
+    private fun FragmentDetailBinding.showPosition(position: Position?, scheme: PriceColorScheme) {
+        ownPosition.isVisible = position != null
+        if (position != null) {
+            ownPosition.text = getString(
+                R.string.detail_position, position.quantity, position.availableQuantity, signedAmount(position.unrealizedPnL),
+            )
+            ownPosition.setTextColor(requireContext().changeColor(position.unrealizedPnL.toBigDecimal().signum(), scheme))
+        }
+    }
+
+    private fun FragmentDetailBinding.showQuote(quote: Quote?, scheme: PriceColorScheme) {
         val dash = getText(DesignR.string.dash)
         price.text = quote?.price ?: dash
+        val color = requireContext().changeColor(quote?.direction ?: 0, scheme)
+        price.setTextColor(if (quote == null) requireContext().getColor(DesignR.color.ink) else color)
         change.text = quote?.let { getString(R.string.quote_change, signed(it.change), signed(it.changePercent)) } ?: dash
-        change.setTextColor(requireContext().changeColor(quote?.direction ?: 0))
+        change.setTextColor(color)
         updateTime.text = quote?.let { getString(R.string.quote_time, CLOCK.format(Instant.ofEpochMilli(it.asOf))) }
         open.text = quote?.open ?: dash
         high.text = quote?.high ?: dash

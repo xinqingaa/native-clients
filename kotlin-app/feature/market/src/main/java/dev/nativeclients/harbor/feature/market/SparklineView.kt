@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.util.AttributeSet
 import android.view.View
 import dev.nativeclients.harbor.core.design.changeColor
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 
 class SparklineView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val line = Path()
@@ -19,12 +20,14 @@ class SparklineView(context: Context, attrs: AttributeSet? = null) : View(contex
     private var series = emptyList<Float>()
     private var latest: Float? = null
     private var direction = 0
+    private var scheme = PriceColorScheme.CN_RED_UP
 
-    internal fun show(points: List<Float>, latest: Float?, direction: Int) {
-        if (series == points && this.latest == latest && this.direction == direction) return
+    internal fun show(points: List<Float>, latest: Float?, direction: Int, scheme: PriceColorScheme) {
+        if (series == points && this.latest == latest && this.direction == direction && this.scheme == scheme) return
         series = points
         this.latest = latest
         this.direction = direction
+        this.scheme = scheme
         rebuildLine()
     }
 
@@ -38,7 +41,7 @@ class SparklineView(context: Context, attrs: AttributeSet? = null) : View(contex
     }
 
     private fun rebuildLine() {
-        paint.color = context.changeColor(direction)
+        paint.color = context.changeColor(direction, scheme)
         paint.alpha = 185
         line.rewind()
         if (series.size >= 2 && width > 0 && height > 0) {

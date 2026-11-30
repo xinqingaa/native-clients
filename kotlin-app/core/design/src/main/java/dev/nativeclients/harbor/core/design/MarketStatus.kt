@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import dev.nativeclients.harbor.core.design.databinding.MarketStatusBinding
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 import dev.nativeclients.harbor.core.model.StreamStatus
 
 class MarketStatusView @JvmOverloads constructor(
@@ -46,11 +47,11 @@ class MarketStatusView @JvmOverloads constructor(
     }
 }
 
-fun Context.changeColor(direction: Int): Int = getColor(
+fun Context.changeColor(direction: Int, scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP): Int = getColor(
     when {
-        direction > 0 -> R.color.rise
-        direction < 0 -> R.color.fall
-        else -> R.color.ink_secondary
+        direction == 0 -> R.color.ink_secondary
+        (direction > 0) == (scheme == PriceColorScheme.CN_RED_UP) -> R.color.rise
+        else -> R.color.fall
     },
 )
 

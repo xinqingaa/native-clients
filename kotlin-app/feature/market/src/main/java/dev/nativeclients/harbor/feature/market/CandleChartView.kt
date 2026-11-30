@@ -10,9 +10,11 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import dev.nativeclients.harbor.core.design.changeColor
 import dev.nativeclients.harbor.core.model.Candle
 import dev.nativeclients.harbor.core.model.CandleSeries
 import dev.nativeclients.harbor.core.model.ChartPeriod
+import dev.nativeclients.harbor.core.model.PriceColorScheme
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -25,8 +27,8 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     private val density = resources.displayMetrics.density
     private val textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val upColor = context.getColor(DesignR.color.rise)
-    private val downColor = context.getColor(DesignR.color.fall)
+    private var upColor = context.changeColor(1)
+    private var downColor = context.changeColor(-1)
     private val accent = context.getColor(DesignR.color.accent)
     private val ink = context.getColor(DesignR.color.ink_secondary)
     private val grid = context.getColor(DesignR.color.chart_grid)
@@ -50,6 +52,14 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     init {
         isFocusable = true
         isClickable = true
+    }
+
+    internal fun setPriceColorScheme(scheme: PriceColorScheme) {
+        val nextUp = context.changeColor(1, scheme)
+        if (upColor == nextUp) return
+        upColor = nextUp
+        downColor = context.changeColor(-1, scheme)
+        postInvalidateOnAnimation()
     }
 
     fun submitSeries(next: CandleSeries?) {
