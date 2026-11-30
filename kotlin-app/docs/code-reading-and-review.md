@@ -2,7 +2,7 @@
 
 本文件回答两个核心问题：**不用逐行通读所有代码，怎么快速看懂整个工程？AI 改完代码后，怎么高效做架构级 Code Review？**
 
-> **状态提示**：本工程正从**早期单模块初版架子**向 [架构方案](../../docs/architecture.md) 确立的 **8 模块架构**演进。下方同时列出“当前实际源码入口”与“目标 8 模块映射”，每完成一个开发阶段同步更新。
+> **状态提示**：本工程正从**早期单模块初版架子**向 [架构方案](../../docs/architecture.md) 确立的 **10 核心模块架构**演进。下方同时列出“当前实际源码入口”与“目标 10 模块映射”，每完成一个开发阶段同步更新。
 
 ---
 
@@ -40,18 +40,20 @@
 | `ui/DetailFragment.kt` + `CandleChartView.kt` | 个股详情与自定义 Canvas K 线图 | 未来迁入 `:feature:market`，补充手势拦截、零分配绘制与指标计算接口 |
 | `ui/MarketFragment.kt` / `SearchFragment.kt` / `AccountFragment.kt` | 市场、搜索、游客态账户页 | 未来分别迁入 `:feature:market` 与 `:feature:account` |
 
-### 2.2 目标 8 模块地图（Phase 1 重构后启用）
+### 2.2 目标 10 核心模块地图（Phase 1 骨架确立）
 
 | 模块 | 一句话职责 | 读什么文件最快上手 |
 | --- | --- | --- |
-| `:app` | 启动 DAG、`AppContainer`/`SessionContainer`、单 Activity 与 3 Tab 导航宿主 | `HarborApplication.kt`、`AppContainer.kt`、`SessionContainer.kt` |
+| `:app` | 启动 DAG、`AppContainer`/`SessionContainer`、单 Activity 与 5-Tab 导航宿主 | `HarborApplication.kt`、`AppContainer.kt`、`SessionContainer.kt` |
 | `:core:model` | 纯 Kotlin 领域模型、金额封装、错误与状态枚举、跨模块路由契约 | `Instrument.kt`、`Quote.kt`、`Order.kt`、`Money.kt` |
 | `:core:network` | OkHttp/Retrofit 接口、单连接 WS 状态机、认证与故障观测拦截器 | `HarborApi.kt`、`MarketStreamClient.kt`、`AuthInterceptor.kt` |
 | `:core:storage` | Room 数据库/DAO/迁移、DataStore 偏好、Keystore 凭据存储 | `HarborDatabase.kt`、`PendingOrderDao.kt`、`CredentialStore.kt` |
 | `:core:design` | XML 颜色/样式 Token、Compose 主题桥接、通用小控件 | `res/values/colors.xml`、`HarborTheme.kt` |
-| `:feature:market` | 自选、市场、搜索、个股详情、自定义 K 线 View | `WatchlistViewModel.kt`、`DetailViewModel.kt`、`CandleChartView.kt` |
-| `:feature:trade` | Compose 交易弹层（填写/核对/回执）、幂等提交与撤单协调 | `TradeSheetFragment.kt`、`TradeViewModel.kt`、`OrderRecoveryCoordinator.kt` |
+| `:feature:market` | 自选、市场、搜索、个股详情、专业自定义 K 线 View | `WatchlistViewModel.kt`、`DetailViewModel.kt`、`CandleChartView.kt` |
+| `:feature:community` | 图文多图动态流（Coil/Glide + `RecycledViewPool`）与路演短视频流（`ViewPager2 + Media3`） | `FeedViewModel.kt`、`RoadshowPlayerPool.kt` |
+| `:feature:trade` | 独立交易台、Compose 核对弹层、幂等提交与撤单协调 | `TradeDeskFragment.kt`、`TradeViewModel.kt`、`OrderRecoveryCoordinator.kt` |
 | `:feature:account` | 登录注册、切号、持仓、订单时间线（Compose）、设置（Compose） | `AuthViewModel.kt`、`AccountViewModel.kt`、`SettingsFragment.kt` |
+| `:feature:devtools` | **仅 `debugImplementation` 接入**：开发者选项、悬浮 HUD 与 mock 故障联动 | `DevToolsFragment.kt`、`PerfHudOverlay.kt` |
 
 ---
 

@@ -186,7 +186,19 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 | WebSocket 假死与序号缺口 | `PUT /api/v1/dev/faults`（`wsDropPong: true`、`wsSkipNextSequence: true`） | 验证应用层心跳超时重连、序号缺口触发快照对齐与旧数据陈旧标识 |
 | 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 恢复正常默认模拟行为 |
 
-> 上述 `/api/v1/dev/faults` 接口目前为**已确认的目标契约规划，尚未写入 `server.js`**；落地时将同步补充服务端自动化测试并更新本节状态。
+### 社区动态流与本地真实媒体托管（目标设计，待落地）
+
+为支撑一等业务模块 `:feature:community` 的大图内存峰值治理（S13）与路演短视频起播/播放池治理（S14），后续在 `shared/services` 补充社区接口与本地媒体生成托管能力（生成产物存于已忽略的 `shared/services/.data/media/`，不提交进 Git 仓库）：
+
+| 方法与路径 | 参数 / 能力 | 说明 |
+| --- | --- | --- |
+| `GET /community/posts` | `tab=recommend\|following\|research`, `cursor?`, `limit?` | 游标分页返回图文动态列表（含作者、正文、`$HK.xxxxx$` 标的列表、多规格图片 URL：缩略图与原图） |
+| `POST /community/posts` / `POST /community/posts/{id}/like` | 需登录 | 发动态、点赞与评论交互 |
+| `GET /community/videos` | `cursor?`, `limit?` | 返回财经路演短视频列表（含标题、关联证券 ID、封面图、MP4 视频 URL、时长与码率元信息） |
+| `GET /media/images/{name}` | 支持可选延迟/限速 | 本地脚本生成的真实多分辨率 JPEG/WebP 测试大图（用于压测 Bitmap 内存与下采样） |
+| `GET /media/videos/{name}` | **支持 HTTP `Range` 分片（206 Partial Content）与带宽限速** | 本地脚本生成的真实多码率 MP4 视频（用于实测 Media3/ExoPlayer 预缓冲与首帧起播 TTFF） |
+
+> 上述 `/api/v1/dev/faults` 与 `/api/v1/community/*`、`/media/*` 目前为**已确认的目标契约规划，尚未写入 `server.js`**；落地时将同步补充服务端自动化测试并更新本节状态。
 
 ## 主要错误
 

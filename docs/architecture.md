@@ -16,14 +16,14 @@
 
 | 编号 | 决策主题 | 选定方案 | 不选的方案 | 选择理由与代价 |
 | --- | --- | --- | --- | --- |
-| **ADR-01** | 模块拓扑 | **最小有效 8 模块**：`:app` + 4 个 `:core:*` + 3 个 `:feature:*`（JNI 阶段再按需加 `:core:chart-native`） | 单模块平铺；或按 clean architecture 拆 20+ 细碎模块 | 既能实战依赖倒置、Feature 解耦与增量编译隔离，又保证代码路径清晰、Review 跳转成本低。代价是跨模块导航与数据契约需先在 `:core:model` 显式定义。 |
+| **ADR-01** | 模块拓扑 | **10 个一等核心模块**：`:app` + 4 个 `:core:*`（`model`/`network`/`storage`/`design`）+ 4 个平级业务 `:feature:*`（`market`/`community`/`trade`/`account`）+ 首期随行的 `:feature:devtools`（`debugImplementation` 隔离，Release 零残留）。仅后期 C++ 性能对照专项按需增加基准模块 `:core:chart-native`。 | 单模块平铺；或把社区多媒体与调试面板边缘化为后期临时外挂 | 金融实时一致性与多媒体/长列表性能优化同为高级客户端架构师的必备核心能力，必须从第一天就纳入统一模块拓扑；`:feature:devtools` 从 Phase 1 起就服务所有场景调试与观测，通过 Gradle 构建变体保证 Release 零残留。 |
 | **ADR-02** | 依赖注入与作用域 | **显式手写作用域容器**（`AppContainer` + 可整体销毁重建的 `SessionContainer`） | Hilt / Dagger 注解生成 | 零代码生成黑盒，面向 Flutter/Dart 背景学习者极易通读对象创建顺序、作用域边界和切账号回收逻辑；仍严格坚持面向接口装配。与 Hilt 的机制对照见 [DI 选型与 Hilt 对照](../kotlin-app/docs/di-and-hilt-guide.md)。 |
 | **ADR-03** | 状态与数据流 | 统一 **UDF 单向数据流**（不可变 `UiState` + 显式 `Action` + 一次性 `Effect`），ViewModel 暴露 `StateFlow` | 分散的多 `LiveData` / 双向数据绑定 / 在 View 回调里直接写业务判断 | 状态迁移集中、纯函数式 Reducer 易于单测与 Code Review，View 与 Compose 消费同一套状态出口。代价是需控制大状态对象频繁拷贝，列表与 K 线高频项需局部拆分或节流。 |
 | **ADR-04** | 网络与序列化 | `OkHttp`（HTTP + WebSocket）+ `Retrofit` + `kotlinx.serialization` | Gson / Moshi 反射序列化；手写全部 URL 拼接 | Retrofit 接口声明即文档；`kotlinx.serialization` 为编译期代码生成，无反射开销且对 R8 混淆友好。 |
 | **ADR-05** | 本地存储与 SSOT | `Room`（行情快照、当前账号账本快照、待确认订单意图）+ `DataStore`（外观与涨跌色偏好）+ Keystore 加密凭据存储 | 纯内存无落盘；或全塞 `SharedPreferences` | 离线展示、进程被杀恢复、下单结果不明查单、数据库 Schema 升级与回滚兼容都依赖真实持久层。代价是需维护数据表账号隔离与迁移测试。 |
 | **ADR-06** | UI 与混合栈边界 | 单 Activity + Fragment 导航为主；列表与 K 线用 View/XML；交易弹层、订单时间线与设置用 Fragment 内嵌 `ComposeView` | 全 Compose；或同时引入两套导航栈（Fragment + Navigation Compose） | 覆盖存量 Android View 体系（Fragment/RecyclerView/自定义 Canvas View）与 Compose 混合互操作核心难点，且导航与返回栈保持单一事实源。 |
 | **ADR-07** | 金额与精度 | 协议传输十进制字符串；客户端领域层统一转为**整数分（`Long`）或 `BigDecimal`**，严禁 `Double`/`Float` 参与金额计算 | `Double` 直接加减乘除 | 避免浮点精度漂移，展示格式化与账本计算严格分离。 |
-| **ADR-08** | 高阶场景验证手段 | `shared/services` 扩展**默认关闭的可控故障与压测入口**（`/api/v1/dev/faults`） | 仅靠口头推导或无压力的 1fps 本地演示 | 没有真实压力（慢接口、乱序、丢回执、心跳静默、20–30 msg/s 推送），启动隔离、竞态屏障、背压与恢复架构无法形成有效对照证据。 |
+| **ADR-08** | 高阶场景可见化与验证 | **“App 内置 Debug 工程实验室（`debugImplementation` 隔离）+ 共享 mock `/api/v1/dev/faults`”双联动** | 仅靠纸面推导、纯终端日志或无法复现压力的 1fps 演示 | **一切高阶场景必须在 App 内可触发、可体验、可观测**（慢接口、丢回执、高频推流、心跳静默、FPS/启动/WS HUD、JNI A/B 切换、ANR 注入、切地址），同时通过 `src/debug` 与 `src/release` 隔离确保 Release 包零残留。 |
 
 ---
 
@@ -31,21 +31,25 @@
 
 ```mermaid
 flowchart TD
-    APP[":app<br/>Application / 启动DAG / AppContainer / 导航宿主"]
+    APP[":app<br/>Application / 启动DAG / AppContainer / 5-Tab导航宿主"]
 
-    FM[":feature:market<br/>自选 / 市场 / 搜索 / 详情 / K线View"]
-    FT[":feature:trade<br/>Compose交易弹层 / 核对 / 幂等提交与撤单"]
+    FM[":feature:market<br/>自选 / 市场 / 搜索 / 详情 / 专业K线View"]
+    FC[":feature:community<br/>图文瀑布流 / 路演短视频流 / 多媒体性能"]
+    FT[":feature:trade<br/>交易台 / Compose交易弹层 / 幂等提交与撤单"]
     FA[":feature:account<br/>登录注册 / 持仓 / 订单时间线 / Compose设置"]
+    FD[":feature:devtools<br/>debugImplementation: 开发者选项与故障实验室"]
 
     CD[":core:design<br/>XML Token / Compose主题桥接 / 公共控件"]
     CN[":core:network<br/>OkHttp / Retrofit / WS状态机 / 拦截器"]
     CS[":core:storage<br/>Room / DataStore / 加密凭据 / 迁移"]
     CM[":core:model<br/>纯Kotlin领域与契约模型 / 错误与状态枚举"]
-    CJ[":core:chart-native<br/>后期专项: NDK / JNI C++ 指标对照"]
+    CJ[":core:chart-native<br/>专项基准: NDK / JNI C++ 指标对照"]
 
     APP --> FM
+    APP --> FC
     APP --> FT
     APP --> FA
+    APP -. 仅 Debug 编译接入 .-> FD
     APP --> CN
     APP --> CS
     APP --> CD
@@ -54,7 +58,12 @@ flowchart TD
     FM --> CN
     FM --> CS
     FM --> CM
-    FM -. 后期专项可选 .-> CJ
+    FM -. JNI 基准对照 .-> CJ
+
+    FC --> CD
+    FC --> CN
+    FC --> CS
+    FC --> CM
 
     FT --> CD
     FT --> CN
@@ -66,6 +75,11 @@ flowchart TD
     FA --> CS
     FA --> CM
 
+    FD --> CD
+    FD --> CN
+    FD --> CS
+    FD --> CM
+
     CN --> CM
     CS --> CM
     CD --> CM
@@ -73,7 +87,7 @@ flowchart TD
 
 ### 模块依赖红线（Review 必查）
 
-1. **Feature 间禁止直接依赖**：`:feature:market`、`:feature:trade`、`:feature:account` 互相不可引用，跨 Feature 跳转与事件协作（如个股详情拉起交易、未登录触发登录并续接原动作）通过 `:core:model` 定义的契约接口与 `:app` 路由协调器完成。
+1. **Feature 间禁止直接依赖**：`:feature:market`、`:feature:community`、`:feature:trade`、`:feature:account` 互相不可引用，跨 Feature 跳转与事件协作（如社区标的胶囊直达个股详情、个股详情拉起交易、未登录触发登录并续接原动作）通过 `:core:model` 定义的契约接口与 `:app` 路由协调器完成。
 2. **`:core:model` 保持纯 Kotlin（JVM 库，无 Android 依赖）**：确保领域规则、金额计算、协议版本/序号校验可以毫秒级在 JVM 上执行单测。
 3. **数据与网络层不感知 UI 技术**：`:core:network` 与 `:core:storage` 不引用 Fragment、View 或 Compose。
 
@@ -172,12 +186,13 @@ stateDiagram-v2
 
 | 页面 | 实现方式 | 架构用意 |
 | --- | --- | --- |
-| 应用外壳与一级导航 | 单 Activity + 3 个独立导航栈的 Fragment 容器 + 自定义浮动导航 View | 掌握 Fragment 生命周期、多返回栈状态保存与恢复 |
+| 应用外壳与 5-Tab 底部导航 | 单 Activity + 5 个独立导航栈的 Fragment 容器 + 底部 5-Tab 导航栏（自选/市场/社区/交易/账户） | 掌握 Fragment 生命周期、多返回栈状态保存与恢复 |
 | 自选、搜索、自选管理 | `RecyclerView` + `ListAdapter`/`DiffUtil` + `ItemTouchHelper` | 高频局部刷新（Payload）与拖拽重排 |
-| 市场、账户 | `RecyclerView` 多类型条目 | 卡片与平铺行混排、局部刷新 |
-| 个股详情 | View/XML + 自定义 `CandleChartView`（Canvas） | 测量/布局/绘制、触摸分发冲突与高频更新 |
-| 交易弹层（填写/核对/回执） | `BottomSheetDialogFragment` 承载 `ComposeView` | 复杂表单联动、15 秒倒计时、步骤状态机适合声明式表达 |
-| 订单详情时间线、设置与规则 | `Fragment` 承载 `ComposeView` | 掌握 Fragment/Compose 互操作、生命周期释放与主题桥接 |
+| 市场、账户 | `RecyclerView` 多类型条目 | 指数卡、广度条、平铺行混排与局部更新 |
+| 个股详情与专业 K 线 | View/XML + 自定义 `CandleChartView`（Canvas：分时/VWAP、日周月K、MA/BOLL、VOL/MACD/RSI）+ 五档盘口 | 测量/布局/绘制、零分配 `onDraw`、手势冲突与高频更新 |
+| 社区（图文动态流 + 路演短视频流） | `:feature:community`：`RecyclerView`（多图 1/4/9 宫格 + Coil/Glide + `RecycledViewPool`）+ `ViewPager2` + `Media3/ExoPlayer` | 一等核心多媒体战场：大图内存/Bitmap OOM 治理、长异构列表流畅度与短视频预加载/首帧起播优化 |
+| 交易台与交易弹层 | Fragment 内嵌 `ComposeView` / `BottomSheetDialogFragment` 承载 `ComposeView` | 复杂表单联动、15 秒倒计时、五档填价与步骤状态机 |
+| 订单详情时间线、设置与开发者选项 | `Fragment` 承载 `ComposeView`（开发者选项入口收于设置页底部，仅 `debugImplementation` 接入） | Fragment/Compose 互操作、主题桥接与 Debug/Release 构建变体隔离 |
 
 - **混合互操作五条铁律**：
   1. 导航归 Fragment 统一管理，不引入第二套导航栈（Navigation Compose）。
@@ -250,9 +265,9 @@ sequenceDiagram
 
 ---
 
-## 6. 三梯队 · 12 项高阶工程场景与验证矩阵
+## 6. 三梯队 · 14 项高阶工程场景与验证矩阵
 
-以下 12 项场景是海港对标**高级客户端开发 / 架构师**的核心验收面，直接映射到 [九个能力域](README.md#九篇核心正文大纲)：
+以下 14 项场景是海港对标**高级客户端开发 / 架构师**的核心验收面（覆盖金融实时一致性 + 社交多媒体显性性能优化），全部要求通过 **Debug 工程实验室 + 共享 mock** 在 App 内可直观体验与量化观测，直接映射到 [九个能力域](README.md#九篇核心正文大纲)：
 
 ### 第一梯队：底座骨架（Phase 1–3 必须全部打通）
 
@@ -264,21 +279,23 @@ sequenceDiagram
 | **S4** | 下单受理后丢回执的幂等恢复 | 开启 mock `dropNextOrderCommitResponse` | 按 `clientOrderId` 查单恢复同一笔委托，服务端账本仅有一笔订单 | 04, 05, 09 |
 | **S5** | 切网（Wi-Fi ↔ 蜂窝）与心跳假死 | 开启 mock `wsDropPong` + 真机可达地址切网 | 超时识别假死、旧报价标陈旧、退避重连并以新快照恢复新鲜态 | 02, 05, 06, 08 |
 
-### 第二梯队：渲染、并发与混合栈（Phase 4 集中攻克）
+### 第二梯队：渲染、并发、混合栈与多媒体性能（Phase 4–5 核心硬骨头）
 
 | # | 场景 | 压力/复现手段 | 必须拿到的验证证据 | 能力域 |
 | --- | --- | --- | --- | --- |
 | **S6** | 高频行情推送背压与局部刷新 | 开启 mock 20–30 msg/s 高频压测模式，持续滚动自选列表 | 合批节流前后对比：`FrameMetrics` 慢帧率下降、DiffUtil Payload 生效、无闪烁 | 01, 03, 05, 08 |
 | **S7** | 自定义 K 线手势冲突与零分配绘制 | 在详情页纵向滚动与 K 线横滑/十字线交叉操作 + 高频推送 | 手势互不打架、历史视口不被新 tick 拉回、Profiler 观察 `onDraw` 内存分配平稳 | 03, 08 |
 | **S8** | View 与 Compose 混合栈边界 | 反复进出交易 BottomSheet、订单时间线与设置页，切换深浅色与涨跌色 | 无组合泄漏、View/Compose 主题与涨跌色同步、软键盘与单返回栈行为一致 | 02, 03, 04, 06 |
+| **S13** | 社区多图长列表内存峰值与流畅度 | `:feature:community` 图文流（mock 本地生成的 4K/1080p/720p 真实多图 + 游标分页快速狂滑） | Memory Profiler 对比下采样/三级缓存前后 Bitmap 峰值与 GC 次数；离屏取消请求生效、`RecycledViewPool` 降低滑动掉帧 | 01, 03, 05, 08 |
+| **S14** | 路演短视频起播首帧与播放器池治理 | `:feature:community` 竖屏短视频流（`ViewPager2` + `Media3/ExoPlayer` 播放本地生成真实 MP4 + HTTP Range 分片限速） | 对比无预加载 vs 邻页预缓冲/边下边播的首帧起播耗时（TTFF）；验证播放器池复用、`SurfaceView`/`TextureView` 渲染差异与离屏释放无泄漏 | 02, 03, 05, 08 |
 
-### 第三梯队：底层边界、可观测与交付治理（Phase 5 专项打透）
+### 第三梯队：底层边界、可观测与交付治理（Phase 6 专项打透）
 
 | # | 场景 | 压力/复现手段 | 必须拿到的验证证据 | 能力域 |
 | --- | --- | --- | --- | --- |
 | **S9** | 主线程卡顿与 ANR 根因定位 | 构造可控主线程磁盘 I/O / 锁竞争 / 阻塞样本 | StrictMode 告警 + 主线程卡顿采样/Perfetto Trace 定位根因，对照修复前后数据 | 02, 08, 09 |
 | **S10** | K 线指标计算的 JNI / C++ 对照 | 同输入大样本 K 线分别跑纯 Kotlin 与 `:core:chart-native`（C++ JNI） | 同条件对比计算耗时 + JNI 拷贝开销 + ABI 体积增量 + Native 堆栈还原，给出是否值得引入的结论 | 01, 06, 07, 08, 09 |
-| **S11** | 构建速度、R8 混淆与字体/资源体积治理 | 引入定制数字/中文字体并开启 Release R8 裁剪 | Clean/增量构建基线、APK Analyzer 占比分析、字体子集与回退检查、R8 包核心路径冒烟与 mapping 还原 | 03, 07, 08, 09 |
+| **S11** | 构建速度、R8 混淆与字体/资源体积治理 | 引入定制数字/中文字体并开启 Release R8 裁剪 | Clean/增量构建基线、APK Analyzer 占比分析、字体子集与回退检查、R8 包核心路径冒烟与 mapping 还原（含验证 `:feature:devtools` 零残留） | 03, 07, 08, 09 |
 | **S12** | Schema 迁移与线上回滚兼容演练 | 升级 Room 表结构并模拟服务端新增/裁剪字段与版本回滚 | `MigrationTestHelper` 通过、未知字段不崩溃、回滚场景下未完成订单仍可查回 | 05, 07, 09 |
 
 ---
@@ -289,18 +306,19 @@ sequenceDiagram
 
 截至当前，`kotlin-app/` 仅完成早期单模块初版架子（游客态公开行情、基础 K 线、基础断线重连），与本架构存在明确差距：
 
-1. **工程结构**：当前为单 `:app` 模块，尚未拆分为 8 模块拓扑。
+1. **工程结构**：当前为单 `:app` 模块，尚未建立 10 个核心模块的拓扑与构建隔离。
 2. **依赖与启动耦合**：当前 `MarketViewModel` 为 Activity 作用域，且 `MarketApi` 将市场概览与证券资料/报价汇合后才发布自选，违反首屏隔离原则。
-3. **缺失的核心层**：尚无 `AppContainer`/`SessionContainer` 作用域隔离、登录与游客升级流程、Room/DataStore 本地持久化、Compose 互操作页面、交易幂等恢复、观测探针及 Release R8 基线。
-4. **共享 mock**：尚未实现 `/api/v1/dev/faults` 可控故障与压测入口。
+3. **缺失的核心层**：尚无 `AppContainer`/`SessionContainer` 作用域隔离、登录与游客升级流程、Room/DataStore 本地持久化、Compose 互操作页面、交易幂等恢复、社区多媒体模块、`:feature:devtools` 开发者调试面板及 Release R8 基线。
+4. **共享 mock**：尚未实现 `/api/v1/dev/faults` 可控故障与压测入口，以及社区 Feed 与本地真实媒体测试素材（MP4/大图 Range 托管）生成脚本。
 
 ### 分阶段实施路线（每阶段均同步更新 `kotlin-app/docs/`）
 
-1. **Phase 1｜底座重构与启动隔离**：扩展 `shared/services` 可控故障开关 → 将 `kotlin-app` 重构为 8 模块 + `AppContainer` + Startup DAG + 基础观测探针 → 迁移现有公开行情并解耦市场概览依赖 → 验收 **S1**。
+1. **Phase 1｜10 模块核心骨架、开发者面板与启动隔离**：扩展 `shared/services` 可控故障开关 → 一次性建立 10 模块拓扑（含首期随行的 `:feature:devtools` 调试面板与 `AppContainer`）+ Startup DAG + 基础观测探针 → 迁移现有公开行情并解耦市场概览依赖 → 验收 **S1**。
 2. **Phase 2｜会话作用域、持久化与切网状态机**：引入 Room + DataStore + 加密凭据 → 落地登录/注册/游客升级与 `SessionContainer` 销毁重建隔离 → 完善自选管理与 WS 切网/心跳状态机 → 验收 **S2、S5**。
-3. **Phase 3｜交易闭环、Compose 互操作与幂等恢复**：以 Fragment 内嵌 `ComposeView` 落地交易弹层、订单时间线与设置页 → 实现 `SavedStateHandle` + `pending_orders` 事务恢复与账户闭环 → 验收 **S3、S4、S8**。
-4. **Phase 4｜高频渲染背压与自定义 K 线打磨**：落地高频推流背压节流、DiffUtil Payload、K 线手势拦截与零分配绘制 → 验收 **S6、S7**。
-5. **Phase 5｜架构师级治理专项**：逐项开展主线程卡顿/ANR（**S9**）、C++ JNI 对照（**S10**）、构建/R8/字体与包体治理（**S11**）、Room 迁移与回滚兼容（**S12**），并按需反推沉淀 `docs/android/` 核心原理正文。
+3. **Phase 3｜交易台闭环、Compose 互操作与幂等恢复**：以 Fragment 内嵌 `ComposeView` 落地独立交易台、交易核对弹层、订单时间线与设置页 → 实现 `SavedStateHandle` + `pending_orders` 事务恢复与账户闭环 → 验收 **S3、S4、S8**。
+4. **Phase 4｜高频渲染背压与专业 K 线打磨**：落地高频推流背压节流、DiffUtil Payload、专业 Canvas K 线（分时/VWAP、日周月K、MA/BOLL、VOL/MACD/RSI）、手势拦截与零分配绘制 → 验收 **S6、S7**。
+5. **Phase 5｜社区图文长列表与路演短视频性能优化**：落地 `shared/services` 社区 Feed 接口与本地真实图片/MP4 生成托管脚本（支持 HTTP Range 与限速）→ 在 `:feature:community` 攻克多图内存/Bitmap 峰值与 `ViewPager2 + Media3/ExoPlayer` 短视频预加载、首帧起播与播放器池复用 → 验收 **S13、S14**。
+6. **Phase 6｜架构师级底层治理专项**：逐项完成主线程卡顿/ANR（**S9**）、C++ JNI 对照（**S10**）、构建/R8/字体与包体治理及 Release 零残留验证（**S11**）、Room 迁移与回滚兼容（**S12**），并按需反推沉淀 `docs/android/` 核心原理正文。
 
 ---
 
