@@ -69,8 +69,8 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
                     val rows = result.map { instrument ->
                         QuoteRow(
                             instrument, getString(R.string.market_row_meta, instrument.symbol, instrument.sector),
-                            state.quotes[instrument.id],
-                        ).copy(scheme = scheme, starred = instrument.id in starred)
+                            state.quotes[instrument.id], scheme = scheme, starred = instrument.id in starred,
+                        )
                     }
                     Triple(state, input, rows)
                 }.collect { (state, input, rows) ->

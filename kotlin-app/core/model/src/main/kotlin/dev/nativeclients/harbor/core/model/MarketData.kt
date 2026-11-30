@@ -65,6 +65,13 @@ data class FundCategory(val name: String, val net: String)
 
 enum class StreamStatus { CONNECTING, CONNECTED, RETRYING, WAITING_FOR_NETWORK, PAUSED, UNCONFIGURED }
 
+data class StreamTelemetry(
+    val incomingEventsPerSec: Int = 0,
+    val publishedBatchesPerSec: Int = 0,
+    val coalescedFrames: Long = 0L,
+    val coalescingEnabled: Boolean = true,
+)
+
 data class MarketState(
     val catalog: List<Instrument> = emptyList(),
     val watchlist: List<Instrument> = emptyList(),

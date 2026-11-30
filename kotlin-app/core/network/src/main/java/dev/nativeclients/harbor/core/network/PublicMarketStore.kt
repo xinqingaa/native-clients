@@ -1,6 +1,7 @@
 package dev.nativeclients.harbor.core.network
 
 import dev.nativeclients.harbor.core.model.Candle
+import dev.nativeclients.harbor.core.model.CandleSeries
 import dev.nativeclients.harbor.core.model.ChartPeriod
 import dev.nativeclients.harbor.core.model.ChartSelection
 import dev.nativeclients.harbor.core.model.Funds
@@ -8,13 +9,17 @@ import dev.nativeclients.harbor.core.model.LocalCacheStore
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketState
 import dev.nativeclients.harbor.core.model.MarketStore
+import dev.nativeclients.harbor.core.model.MarketSummary
 import dev.nativeclients.harbor.core.model.ORDERS_TOPIC
 import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.core.model.StreamStatus
+import dev.nativeclients.harbor.core.model.StreamTelemetry
 import dev.nativeclients.harbor.core.model.quoteTopic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -43,12 +49,13 @@ class PublicMarketStore internal constructor(
     private val api: MarketDataSource?,
     private val connection: MarketConnection?,
     private val routes: Flow<Long?>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val cache: LocalCacheStore? = null,
     private val sessions: SessionManager? = null,
     private val onFreshQuote: () -> Unit = {},
     private val onDiagnostic: (String, Throwable?) -> Unit = { _, _ -> },
     private val tradeManager: TradeManager? = null,
+    private val coalescingWindowMs: Long = 160L,
 ) : MarketStore {
     constructor(
         api: MarketDataSource?,
@@ -65,21 +72,37 @@ class PublicMarketStore internal constructor(
         onFreshQuote, onDiagnostic, tradeManager,
     )
 
-    private val foreground = MutableStateFlow(false)
+    // A new lifetime on resume keeps a suspended socket from becoming valid again.
+    private class Foreground(val active: Boolean)
+    private class StreamLifetime(val visibility: Foreground, val owner: Job, val socket: Job)
+
+    private val foreground = MutableStateFlow(Foreground(false))
     private val retry = MutableStateFlow(0)
     private val summaryRetry = MutableStateFlow(0)
     private val mutableState = MutableStateFlow(
         MarketState(status = if (api == null) StreamStatus.UNCONFIGURED else StreamStatus.PAUSED),
     )
     override val state = mutableState.asStateFlow()
+    private val mutableTelemetry = MutableStateFlow(StreamTelemetry())
+    override val telemetry = mutableTelemetry.asStateFlow()
+
+    // Serialize frame receipt, publication and invalidation so a drained batch cannot outlive its stream.
+    private val frameLock = Any()
+    private val coalescer = MarketFrameCoalescer()
+    private var flushJob: Job? = null
+    private var bufferedStream: StreamLifetime? = null
+    private var telemetryJob: Job? = null
+    private var lastSampledIncoming = 0L
+    private var publishedSinceSample = 0
     private val topics = MutableStateFlow<Set<String>>(emptySet())
     private val quoteWrites = cache?.let { Channel<Quote>(64, BufferOverflow.DROP_OLDEST) }
     private var networkSeedLoaded = false
 
     init {
+        require(coalescingWindowMs > 0)
         if (cache != null) {
             scope.launch {
-                foreground.first { it }
+                foreground.first { it.active }
                 cacheAccess("Read public market cache") {
                     cache.loadMarketSeed()?.let { seed ->
                         mutableState.update {
@@ -110,30 +133,46 @@ class PublicMarketStore internal constructor(
             scope.launch { runPublicMarket(api) }
             scope.launch {
                 val selection = state.map { it.selection }.distinctUntilChanged()
-                combine(foreground, selection, retry) { active, chart, _ -> chart.takeIf { active } }
+                combine(foreground, selection, retry) { visibility, chart, _ -> chart.takeIf { visibility.active } }
                     .collectLatest { chart -> chart?.let { loadChart(api, it) } }
             }
             scope.launch {
                 val instruments = state.map { it.watchlist }.distinctUntilChanged()
-                combine(foreground, instruments, retry) { active, watchlist, _ ->
-                    if (active) watchlist else emptyList()
+                combine(foreground, instruments, retry) { visibility, watchlist, _ ->
+                    if (visibility.active) watchlist else emptyList()
                 }.collectLatest { watchlist -> loadSparklines(api, watchlist.map { it.id }) }
             }
         }
     }
 
     fun setForeground(active: Boolean) {
-        foreground.value = active
+        synchronized(frameLock) {
+            if (foreground.value.active == active) return
+            if (!active) clearBufferedFrames()
+            foreground.value = Foreground(active)
+        }
+    }
+
+    override fun setCoalescingEnabled(enabled: Boolean) {
+        synchronized(frameLock) {
+            if (mutableTelemetry.value.coalescingEnabled == enabled) return
+            if (!enabled) flushBufferedFrames()
+            mutableTelemetry.value = mutableTelemetry.value.copy(coalescingEnabled = enabled)
+        }
     }
 
     override fun selectChart(selection: ChartSelection?) {
-        mutableState.update { current ->
-            if (current.selection == selection) current else current.copy(
-                selection = selection,
-                chart = null,
-                chartFailed = false,
-                liveTopics = current.liveTopics - listOfNotNull(current.selection?.topic),
-            )
+        synchronized(frameLock) {
+            if (state.value.selection == selection) return
+            coalescer.discardChart()
+            mutableState.update { current ->
+                current.copy(
+                    selection = selection,
+                    chart = null,
+                    chartFailed = false,
+                    liveTopics = current.selection?.let { current.liveTopics - it.topic } ?: current.liveTopics,
+                )
+            }
         }
     }
 
@@ -151,8 +190,8 @@ class PublicMarketStore internal constructor(
 
     private suspend fun runPublicMarket(api: MarketDataSource) {
         var lastSuccessfulSummaryRequest: Int? = null
-        foreground.collectLatest { active ->
-            if (!active) {
+        foreground.collectLatest { visibility ->
+            if (!visibility.active) {
                 updateStatus(StreamStatus.PAUSED)
                 return@collectLatest
             }
@@ -178,7 +217,7 @@ class PublicMarketStore internal constructor(
                         launch {
                             val activeSession = sessions?.activeSession ?: flowOf(null)
                             combine(retry, activeSession) { _, session -> session }
-                                .collectLatest { session -> connectForSession(socket, handle, session) }
+                                .collectLatest { session -> connectForSession(socket, handle, session, visibility) }
                         }
                     }
                 }
@@ -243,14 +282,17 @@ class PublicMarketStore internal constructor(
         }
     }
 
-    private suspend fun connectForSession(stream: MarketConnection, route: Long, session: SessionContainer?) {
+    private suspend fun connectForSession(
+        stream: MarketConnection, route: Long, session: SessionContainer?, visibility: Foreground,
+    ) {
+        val owner = currentCoroutineContext().job
         if (session == null) {
             state.first { it.watchlistLoaded }
-            connect(stream, route, null)
+            connect(stream, route, null, visibility, owner)
             return
         }
         val manager = checkNotNull(sessions)
-        val socket = session.sessionScope.launch { connect(stream, route, session) }
+        val socket = session.sessionScope.launch { connect(stream, route, session, visibility, owner) }
         try {
             socket.join()
         } finally {
@@ -261,27 +303,40 @@ class PublicMarketStore internal constructor(
         }
     }
 
-    private suspend fun connect(stream: MarketConnection, route: Long, session: SessionContainer?) {
+    private suspend fun connect(
+        stream: MarketConnection, route: Long, session: SessionContainer?, visibility: Foreground, owner: Job,
+    ) {
+        val lifetime = StreamLifetime(visibility, owner, currentCoroutineContext().job)
         var backoff = 1_000L
         val requiredPrivateTopics = if (tradeManager == null) PRIVATE_TOPICS - ORDERS_TOPIC else PRIVATE_TOPICS
         updateStatus(StreamStatus.CONNECTING)
-        while (currentCoroutineContext().isActive) {
+        while (lifetime.isActive()) {
             var socketToken: String? = null
             val privateSnapshots = mutableSetOf<String>()
             val tokenProvider: (suspend () -> String)? = session?.let { captured ->
                 { checkNotNull(sessions).accessToken(captured).also { socketToken = it } }
             }
-            try {
+            val interruption = try {
                 stream.receive(
                     route,
                     topics,
                     tokenProvider,
-                    onHello = { epoch -> mutableState.update { it.copy(epoch = epoch) } },
+                    onHello = { epoch ->
+                        synchronized(frameLock) {
+                            if (lifetime.isActive()) mutableState.update { it.copy(epoch = epoch) }
+                        }
+                    },
                     onSubscriptionsRemoved = { removed ->
-                        mutableState.update { it.copy(liveTopics = it.liveTopics - removed) }
+                        synchronized(frameLock) {
+                            if (lifetime.isActive()) {
+                                coalescer.discardTopics(removed)
+                                mutableState.update { it.copy(liveTopics = it.liveTopics - removed) }
+                            }
+                        }
                     },
                 ) { frame, isSnapshot ->
                     currentCoroutineContext().ensureActive()
+                    if (!lifetime.isActive()) return@receive
                     when (frame) {
                         is MarketFrame.Watchlist -> if (session != null) {
                             sessions?.acceptWatchlist(session.sessionId, frame.value)
@@ -295,7 +350,7 @@ class PublicMarketStore internal constructor(
                             tradeManager?.acceptOrders(session.sessionId, frame.value)
                             if (isSnapshot) privateSnapshots.add(ORDERS_TOPIC)
                         }
-                        else -> applyFrame(frame)
+                        is MarketFrame.Public -> if (!acceptPublicFrame(frame, isSnapshot, lifetime)) return@receive
                     }
                     val privateReady = session == null || privateSnapshots.containsAll(requiredPrivateTopics)
                     if (session != null && privateReady && isSnapshot) {
@@ -307,15 +362,21 @@ class PublicMarketStore internal constructor(
                     }
                     if (privateReady && state.value.liveTopics.containsAll(topics.value)) backoff = 1_000L
                 }
+                null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                onDiagnostic("WebSocket interrupted", error)
+                error
+            } finally {
+                synchronized(frameLock) { clearBufferedFrames() }
+            }
+            if (interruption != null && lifetime.isActive()) {
+                onDiagnostic("WebSocket interrupted", interruption)
                 updateStatus(StreamStatus.RETRYING)
                 if (session != null) {
                     sessions?.markPrivateStale(session.sessionId, true)
                     val rejectedToken = socketToken
-                    if (error is StreamAuthenticationExpired && rejectedToken != null) {
+                    if (interruption is StreamAuthenticationExpired && rejectedToken != null) {
                         sessions?.refreshStreamToken(session, rejectedToken)
                     }
                 }
@@ -325,6 +386,9 @@ class PublicMarketStore internal constructor(
             }
         }
     }
+
+    private fun StreamLifetime.isActive(): Boolean =
+        visibility === foreground.value && owner.isActive && socket.isActive
 
     private fun retryDelay(backoff: Long): Long =
         backoff + Random.nextLong(0, minOf(backoff / 3, 2_000L))
@@ -365,45 +429,123 @@ class PublicMarketStore internal constructor(
         }
     }
 
-    private fun applyFrame(frame: MarketFrame) {
-        mutableState.update { current ->
-            when (frame) {
-                is MarketFrame.Price -> {
-                    val quote = frame.value
-                    val changed = current.quotes[quote.instrumentId] != quote
-                    current.copy(
-                        quotes = if (changed) current.quotes + (quote.instrumentId to quote) else current.quotes,
-                        liveTopics = current.liveTopics + quoteTopic(quote.instrumentId),
-                        status = StreamStatus.CONNECTED,
-                    )
+    private fun acceptPublicFrame(frame: MarketFrame.Public, isSnapshot: Boolean, lifetime: StreamLifetime): Boolean =
+        synchronized(frameLock) {
+            if (!lifetime.isActive()) return@synchronized false
+            val shouldBuffer = !isSnapshot && mutableTelemetry.value.coalescingEnabled
+            val buffered = coalescer.record(frame, state.value.selection, buffer = shouldBuffer)
+            when {
+                isSnapshot -> {
+                    coalescer.discardSnapshotTopic(frame)
+                    publishFrame(frame)
                 }
-                is MarketFrame.Summary -> {
-                    val summary = frame.value
-                    val mainIndex = summary.indices.firstOrNull()?.value?.toFloatOrNull()
-                    val trend = when {
-                        mainIndex == null || mainIndex == current.indexTrend.lastOrNull() -> current.indexTrend
-                        else -> (current.indexTrend + mainIndex).takeLast(22)
-                    }
-                    current.copy(
-                        summary = summary,
-                        indexTrend = trend,
-                        liveTopics = current.liveTopics + MARKET_TOPIC,
-                        status = StreamStatus.CONNECTED,
-                    )
-                }
-                is MarketFrame.Chart -> {
-                    val series = frame.value
-                    if (current.selection != series.selection) current else {
-                        current.copy(
-                            chart = series,
-                            chartFailed = false,
-                            liveTopics = current.liveTopics + series.selection.topic,
-                            status = StreamStatus.CONNECTED,
-                        )
-                    }
-                }
-                is MarketFrame.Watchlist, is MarketFrame.Account, is MarketFrame.Orders -> current
+                !shouldBuffer -> publishFrame(frame)
+                buffered -> scheduleFlush(lifetime)
             }
+            val coalesced = coalescer.coalescedFrames
+            if (coalesced != mutableTelemetry.value.coalescedFrames) {
+                mutableTelemetry.value = mutableTelemetry.value.copy(coalescedFrames = coalesced)
+            }
+            scheduleTelemetry()
+            true
+        }
+
+    private fun scheduleFlush(lifetime: StreamLifetime) {
+        if (flushJob != null) return
+        bufferedStream = lifetime
+        flushJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            delay(coalescingWindowMs)
+            val scheduled = currentCoroutineContext().job
+            synchronized(frameLock) {
+                if (flushJob === scheduled) {
+                    flushJob = null
+                    flushBufferedFrames()
+                }
+            }
+        }
+    }
+
+    private fun flushBufferedFrames() {
+        val batch = if (bufferedStream?.isActive() == true) coalescer.drain() else null
+        clearBufferedFrames()
+        if (batch != null) publishPublicFrames(batch.quotes.values, batch.summary, batch.chart)
+    }
+
+    private fun clearBufferedFrames() {
+        flushJob?.cancel()
+        flushJob = null
+        bufferedStream = null
+        coalescer.clear()
+    }
+
+    private fun scheduleTelemetry() {
+        if (telemetryJob != null) return
+        telemetryJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            while (true) {
+                delay(1_000)
+                val idle = synchronized(frameLock) {
+                    val incoming = coalescer.incomingFrames
+                    val sampled = mutableTelemetry.value.copy(
+                        incomingEventsPerSec = (incoming - lastSampledIncoming).toInt(),
+                        publishedBatchesPerSec = publishedSinceSample,
+                    )
+                    lastSampledIncoming = incoming
+                    publishedSinceSample = 0
+                    val noActivity = sampled.incomingEventsPerSec == 0 && sampled.publishedBatchesPerSec == 0
+                    if (noActivity) telemetryJob = null
+                    mutableTelemetry.value = sampled
+                    noActivity
+                }
+                if (idle) break
+            }
+        }
+    }
+
+    private fun publishFrame(frame: MarketFrame.Public) = when (frame) {
+        is MarketFrame.Price -> publishPublicFrames(quotes = listOf(frame.value))
+        is MarketFrame.Summary -> publishPublicFrames(summary = frame.value)
+        is MarketFrame.Chart -> publishPublicFrames(chart = frame.value)
+    }
+
+    private fun publishPublicFrames(
+        quotes: Collection<Quote> = emptyList(),
+        summary: MarketSummary? = null,
+        chart: CandleSeries? = null,
+    ) {
+        var changed = false
+        mutableState.update { current ->
+            val selectedChart = chart?.takeIf { it.selection == current.selection }
+            if (quotes.isEmpty() && summary == null && selectedChart == null) return@update current
+            val latestQuotes = if (quotes.any { current.quotes[it.instrumentId] != it }) {
+                current.quotes.toMutableMap().apply {
+                    for (quote in quotes) put(quote.instrumentId, quote)
+                }
+            } else current.quotes
+            val mainIndex = summary?.indices?.firstOrNull()?.value?.toFloatOrNull()
+            val trend = if (mainIndex == null || mainIndex == current.indexTrend.lastOrNull()) {
+                current.indexTrend
+            } else (current.indexTrend + mainIndex).takeLast(22)
+            val liveTopics = buildSet {
+                addAll(current.liveTopics)
+                for (quote in quotes) add(quoteTopic(quote.instrumentId))
+                if (summary != null) add(MARKET_TOPIC)
+                if (selectedChart != null) add(selectedChart.selection.topic)
+            }
+            val next = current.copy(
+                quotes = latestQuotes,
+                summary = summary ?: current.summary,
+                indexTrend = trend,
+                chart = selectedChart ?: current.chart,
+                chartFailed = selectedChart == null && current.chartFailed,
+                liveTopics = liveTopics,
+                status = StreamStatus.CONNECTED,
+            )
+            changed = next != current
+            next
+        }
+        if (changed) {
+            publishedSinceSample++
+            scheduleTelemetry()
         }
     }
 

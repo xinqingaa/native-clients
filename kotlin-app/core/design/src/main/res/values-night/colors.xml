@@ -9,6 +9,8 @@
     <color name="rise">#E07E73</color>
     <color name="fall">#5DBA97</color>
     <color name="chart_grid">#373A40</color>
+    <color name="chart_indicator_gold">#E1B563</color>
+    <color name="chart_indicator_violet">#C9A4E6</color>
     <color name="touch_feedback">#308DB0DA</color>
     <color name="dock_selected">#3A3C41</color>
     <color name="ink_muted">#94979E</color>

@@ -36,9 +36,11 @@ import java.net.InetAddress
 import kotlin.time.TimeSource
 
 internal sealed interface MarketFrame {
-    data class Price(val value: Quote) : MarketFrame
-    data class Chart(val value: CandleSeries) : MarketFrame
-    data class Summary(val value: MarketSummary) : MarketFrame
+    sealed interface Public : MarketFrame
+
+    data class Price(val value: Quote) : Public
+    data class Chart(val value: CandleSeries) : Public
+    data class Summary(val value: MarketSummary) : Public
     data class Watchlist(val value: WatchlistSnapshot) : MarketFrame
     data class Account(val value: AccountSnapshot) : MarketFrame
     data class Orders(val value: OrdersSnapshot) : MarketFrame

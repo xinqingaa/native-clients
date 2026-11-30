@@ -2,7 +2,7 @@
     <string name="developer_options">开发者选项</string>
     <string name="startup_title">启动节点（距 appCreate，ms）</string>
     <string name="startup_metrics">appCreate %1$d · activityCreate %2$s\nTTID %3$s · TTFD %4$s · FreshQuote %5$s</string>
-    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s\n%4$s · NET#%5$d</string>
+    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s\n%4$s · NET#%5$d\nIN %6$d/s · PUB %7$d/s · JANK %8$d%%</string>
     <string name="session_guest">GUEST</string>
     <string name="session_id">SESS#%1$d</string>
     <string name="session_details">%1$s · %2$s · privateStale=%3$s</string>
@@ -10,6 +10,11 @@
     <string name="stream_metrics">WS %1$s · epoch %2$s · 活跃订阅 %3$d</string>
     <string name="mock_origin">baseUrl %1$s</string>
     <string name="debug_hud_enabled">显示顶部调试状态条</string>
+    <string name="s6_title">高频背压与帧率观测（S6）</string>
+    <string name="s6_stream_metrics">incoming %1$d/s · published %2$d/s · coalesced %3$d</string>
+    <string name="s6_frame_metrics">FrameMetrics 慢帧 %1$.1f%% · P95 %2$.1f ms\n慢帧 %3$d / %4$d · 冻结帧 %5$d</string>
+    <string name="s6_coalescing_enabled">行情合批背压</string>
+    <string name="s6_reset_frame_metrics">重置帧率统计</string>
     <string name="faults_title">远程 mock 故障</string>
     <string name="faults_refresh">读取当前配置</string>
     <string name="faults_market_slow">市场概览延迟 5 秒</string>

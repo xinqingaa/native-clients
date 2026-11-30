@@ -11,6 +11,8 @@ interface AppDependencies {
 
 interface MarketStore {
     val state: StateFlow<MarketState>
+    val telemetry: StateFlow<StreamTelemetry>
+    fun setCoalescingEnabled(enabled: Boolean)
     fun selectChart(selection: ChartSelection?)
     suspend fun loadFunds(id: String, range: String): Funds
     fun retry()

@@ -2,7 +2,7 @@
 
 本文件回答两个核心问题：**不用逐行通读所有代码，怎么快速看懂整个工程？AI 改完代码后，怎么高效做架构级 Code Review？**
 
-> **状态提示**：**Phase 1–3（10 核心模块骨架 + Room/DataStore/Keystore 持久化 + `SessionContainer` 切号隔离 S2 + 切网恢复 S5 + 纯整数分交易闭环/504 丢回执查单恢复 S4 + Compose 混合架构 S8 + `SavedStateHandle` 进程重建 S3 + Debug 开发者选项）均已落地并通过构建、16 项单测与 Release 零残留审计**。下方地图直接对应当前真实源码路径。
+> **状态提示**：**Phase 1–4（金融主线 S1–S8 全部闭环：10 核心模块 + Room/DataStore/Keystore + 切号隔离 S2 + 切网恢复 S5 + 纯整数分交易/504 丢回执恢复 S4 + Compose 混合栈 S8 + 进程重建 S3 + 高频背压合批/Payload/FrameMetrics S6 + 专业 Canvas K 线/指标/手势/零 GC S7）均已落地并通过离线构建、31 项单测与 Release 零残留审计**。下方地图直接对应当前真实源码路径。
 
 ---
 
@@ -25,20 +25,20 @@
 
 ---
 
-## 2. 当前真实 10 模块代码地图（Phase 3 已落地）
+## 2. 当前真实 10 模块代码地图（Phase 4 已落地）
 
 | 模块 | 当前真实职责 | 读什么文件最快上手 |
 | --- | --- | --- |
 | `:app` | 进程入口、`AppContainer`、`StartupGraph`、5-Tab `MainActivity`（交易角标、跨旋转 `PendingAction`、`openTrade`/`openOrderDetail`）、`debug`/`release` 变体 `DevToolsEntry` | `HarborApplication.kt`、`AppContainer.kt`、`StartupGraph.kt`、`MainActivity.kt` |
-| `:core:model` | 纯 Kotlin JVM 领域模型（零 Android 依赖）、纯整数分 `MoneyMath`、`TradeData`/`TradeStore`、`SessionState`、`TopicSequences` 与路由契约 | `MarketData.kt`、`SessionData.kt`、`TradeData.kt`、`MoneyMath.kt`、`AppDependencies.kt` |
-| `:core:design` | 共享 XML 色板 Token、Compose 主题桥接 `HarborTheme`（S8）、强制 `DisposeOnViewTreeLifecycleDestroyed` 的 `HarborComposeView`、`TradeDisplay` 与 `HarborHost` | `HarborTheme.kt`、`HarborComposeView.kt`、`HarborHost.kt`、`res/values/colors.xml` |
-| `:core:network` | `AuthApi`/`PrivateApi`/`TradeApi`、`SessionContainer`/`SessionManager`（S2）、`TradeManager`（S4 幂等恢复）、`PublicMarketStore`/`MarketStream`（S1/S5/WS `orders`）、debug `FaultsApi` | `SessionManager.kt`、`TradeManager.kt`、`TradeSessionState.kt`、`PublicMarketStore.kt`、`MarketStream.kt` |
+| `:core:model` | 纯 Kotlin JVM 领域模型（零 Android 依赖）、纯整数分 `MoneyMath`、`ChartIndicators`（`VWAP/MA/BOLL/MACD/RSI`）、`ChartViewport`（S7 视口锁定）、`StreamTelemetry`、`TradeData`/`SessionState` 与路由契约 | `MarketData.kt`、`TradeData.kt`、`MoneyMath.kt`、`ChartIndicators.kt`、`ChartViewport.kt` |
+| `:core:design` | 共享 XML 色板 Token（含指标三色日夜配置）、Compose 主题桥接 `HarborTheme`（S8）、强制 `DisposeOnViewTreeLifecycleDestroyed` 的 `HarborComposeView`、`TradeDisplay` 与 `HarborHost` | `HarborTheme.kt`、`HarborComposeView.kt`、`HarborHost.kt`、`res/values/colors.xml` |
+| `:core:network` | `AuthApi`/`PrivateApi`/`TradeApi`、`SessionContainer`/`SessionManager`（S2）、`TradeManager`（S4 幂等恢复）、`PublicMarketStore` + `MarketFrameCoalescer`（S1/S5/S6 合批背压）+ `MarketStream`、debug `FaultsApi` | `SessionManager.kt`、`TradeManager.kt`、`PublicMarketStore.kt`、`MarketFrameCoalescer.kt`、`MarketStream.kt` |
 | `:core:storage` | Room `HarborDatabase`（5 表，含 `pending_orders`，schema `1.json`）、`RoomLocalCacheStore`、Keystore `EncryptedCredentialStore`、DataStore `AppPreferences` | `HarborDatabase.kt`、`EncryptedCredentialStore.kt`、`AppPreferences.kt` |
-| `:feature:market` | 游客/登录态自选与持仓标记、`ManageWatchlistFragment`（拖拽重排 + 409 冲突）、市场、搜索、详情 + 持仓 + `DetailTradePanel` 买卖/撤单/查单联动 + `CandleChartView` | `WatchlistFragment.kt`、`ManageWatchlistFragment.kt`、`DetailFragment.kt`、`DetailTradePanel.kt` |
+| `:feature:market` | 游客/登录态自选与持仓标记、整数位掩码 Payload `QuoteListAdapter` + 零分配 `SparklineView`（S6）、`ManageWatchlistFragment`、详情 + `DetailTradePanel` + 零分配多手势 `CandleChartView` / `ChartScrollView`（S7） | `QuoteListAdapter.kt`、`SparklineView.kt`、`DetailFragment.kt`、`CandleChartView.kt`、`ChartScrollView.kt` |
 | `:feature:community` | Phase 1 占位入口（动态广场/路演视频分段骨架，Phase 5 落地大图与 Media3 视频） | `CommunityFragment.kt` |
 | `:feature:trade` | **Compose 交易台与 15s 核对弹窗**：`TradeDeskViewModel`（`SavedStateHandle` S3）、五档填价、整数分估算、待确认查单恢复区（S4 UI）、撤单与成交 | `TradeDeskViewModel.kt`、`TradeDeskSavedState.kt`、`TradeDeskFragment.kt`、`TradeConfirmSheetFragment.kt` |
 | `:feature:account` | `AuthFragment`（登录/注册/演示登录）、`AccountFragment`（持仓/委托/成交三段联动）、**Compose `OrderDetailFragment`**（状态时间线）、**Compose `SettingsFragment`**（S8 主题/涨跌色/退出/Debug 入口） | `AuthFragment.kt`、`AccountFragment.kt`、`OrderDetailFragment.kt`、`SettingsFragment.kt` |
-| `:feature:devtools` | **仅 `debugImplementation` 编译**（Release 变体已关闭）：启动/WS/Session/NET 指标、HUD 开关、远程 `/api/v1/dev/faults` 注入 | `DevToolsFragment.kt`、`DebugStatus.kt` |
+| `:feature:devtools` | **仅 `debugImplementation` 编译**（Release 变体已关闭）：启动/WS/Session/NET 指标、`FrameMetricsTracker` 慢帧/P95 观测与 S6 合批 A/B 开关、HUD 与远程 `/api/v1/dev/faults` 注入 | `DevToolsFragment.kt`、`DebugStatus.kt`、`FrameMetricsTracker.kt` |
 
 ---
 

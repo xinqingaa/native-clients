@@ -14,6 +14,9 @@ import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.feature.market.databinding.RowQuoteBinding
 import dev.nativeclients.harbor.core.design.R as DesignR
 
+private const val PAYLOAD_PRICE = 1
+private const val PAYLOAD_SPARK = 2
+
 internal data class QuoteRow(
     val instrument: Instrument,
     val metadata: String,
@@ -25,8 +28,17 @@ internal data class QuoteRow(
     val scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP,
     val starred: Boolean = false,
 ) {
-    constructor(instrument: Instrument, metadata: String, quote: Quote?, points: List<Float>? = null, rank: Int? = null) :
-        this(instrument, metadata, quote?.price, quote?.changePercent, quote?.direction ?: 0, points, rank)
+    val priceFloat: Float? = price?.toFloatOrNull()
+
+    constructor(
+        instrument: Instrument,
+        metadata: String,
+        quote: Quote?,
+        points: List<Float>? = null,
+        rank: Int? = null,
+        scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP,
+        starred: Boolean = false,
+    ) : this(instrument, metadata, quote?.price, quote?.changePercent, quote?.direction ?: 0, points, rank, scheme, starred)
 }
 
 internal class QuoteListAdapter(
@@ -38,13 +50,18 @@ internal class QuoteListAdapter(
     }
 
     class Holder(val binding: RowQuoteBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bindMarket(row: QuoteRow) = with(binding) {
+        fun bindPrice(row: QuoteRow) = with(binding) {
             val context = root.context
             price.text = row.price ?: context.getText(DesignR.string.dash)
             change.text = row.percent?.let { context.getString(R.string.percent, signed(it)) }
                 ?: context.getText(DesignR.string.dash)
             change.setTextColor(context.changeColor(row.direction, row.scheme))
-            spark.show(row.points.orEmpty(), row.price?.toFloatOrNull(), row.direction, row.scheme)
+        }
+
+        fun bindSpark(row: QuoteRow) = with(binding) {
+            val config = root.resources.configuration
+            spark.isVisible = row.points != null && config.screenWidthDp >= 360 && config.fontScale <= 1.3f
+            spark.show(row.points.orEmpty(), row.priceFloat, row.direction, row.scheme)
         }
     }
 
@@ -58,19 +75,25 @@ internal class QuoteListAdapter(
             symbol.text = row.metadata
             rank.isVisible = row.rank != null
             rank.text = row.rank?.let { root.context.getString(R.string.rank_number, it) }
-            val config = root.resources.configuration
-            spark.isVisible = row.points != null && config.screenWidthDp >= 360 && config.fontScale <= 1.3f
             root.setOnClickListener { open(row.instrument) }
             star.isVisible = onStar != null
             star.showWatchlistStar(row.starred)
             star.setOnClickListener { onStar?.invoke(row) }
         }
-        holder.bindMarket(row)
+        holder.bindPrice(row)
+        holder.bindSpark(row)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.isEmpty()) super.onBindViewHolder(holder, position, payloads)
-        else holder.bindMarket(getItem(position))
+        var mask = 0
+        for (index in payloads.indices) {
+            val payload = payloads[index] as? Int ?: return onBindViewHolder(holder, position)
+            mask = mask or payload
+        }
+        if (mask == 0) return onBindViewHolder(holder, position)
+        val row = getItem(position)
+        if (mask and PAYLOAD_PRICE != 0) holder.bindPrice(row)
+        if (mask and PAYLOAD_SPARK != 0) holder.bindSpark(row)
     }
 
     private object Diff : DiffUtil.ItemCallback<QuoteRow>() {
@@ -79,11 +102,17 @@ internal class QuoteListAdapter(
 
         override fun areContentsTheSame(oldItem: QuoteRow, newItem: QuoteRow) = oldItem == newItem
 
-        override fun getChangePayload(oldItem: QuoteRow, newItem: QuoteRow): Any? =
-            if (
-                oldItem.instrument == newItem.instrument && oldItem.metadata == newItem.metadata &&
-                oldItem.rank == newItem.rank && oldItem.starred == newItem.starred &&
-                (oldItem.points == null) == (newItem.points == null)
-            ) Unit else null
+        override fun getChangePayload(oldItem: QuoteRow, newItem: QuoteRow): Int? {
+            if (oldItem.instrument != newItem.instrument || oldItem.metadata != newItem.metadata ||
+                oldItem.rank != newItem.rank || oldItem.starred != newItem.starred
+            ) return null
+
+            val commonChange = oldItem.price != newItem.price || oldItem.direction != newItem.direction ||
+                oldItem.scheme != newItem.scheme
+            var mask = 0
+            if (commonChange || oldItem.percent != newItem.percent) mask = mask or PAYLOAD_PRICE
+            if (commonChange || oldItem.points != newItem.points) mask = mask or PAYLOAD_SPARK
+            return mask
+        }
     }
 }

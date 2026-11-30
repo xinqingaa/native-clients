@@ -68,7 +68,8 @@ class WatchlistFragment : Fragment(R.layout.fragment_watchlist) {
                         val label = if (instrument.id in held) getString(R.string.held_symbol, instrument.symbol) else instrument.symbol
                         QuoteRow(
                             instrument, label, state.quotes[instrument.id], state.sparklines[instrument.id].orEmpty(),
-                        ).copy(scheme = scheme)
+                            scheme = scheme,
+                        )
                     }
                     val ready = state.watchlistLoaded && (guest || personal != null)
                     WatchlistViewState(state, guest, ready, rows)

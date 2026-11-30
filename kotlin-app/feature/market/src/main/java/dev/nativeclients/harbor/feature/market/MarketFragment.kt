@@ -79,8 +79,10 @@ class MarketFragment : Fragment(R.layout.fragment_market) {
                         .sortedBy { (_, quote) -> if (up) quote.percent.negate() else quote.percent }
                         .take(5)
                         .mapIndexed { index, (item, quote) ->
-                            QuoteRow(item, getString(R.string.market_row_meta, item.symbol, item.sector), quote, rank = index + 1)
-                                .copy(scheme = scheme)
+                            QuoteRow(
+                                item, getString(R.string.market_row_meta, item.symbol, item.sector), quote,
+                                rank = index + 1, scheme = scheme,
+                            )
                         }
                     if (rows != rendered) {
                         rendered = rows

@@ -2,7 +2,7 @@
 
 本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
 
-> **演进提示**：本手册中的模块路径已对应 **Phase 3 已落地的 10 核心模块与 Compose 互操作边界**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-3-已落地)）。后续 Phase 4–6 新增类会同步补齐。
+> **演进提示**：本手册中的模块路径已对应 **Phase 4 已落地的 10 核心模块（金融主线 S1–S8 全闭环）**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-4-已落地)）。后续 Phase 5–6 新增类会同步补齐。
 
 ---
 
@@ -15,7 +15,7 @@
 | **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
 | **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `DialogFragment` 统一调用 `:core:design` 的 `composeContent(...)`（自动配置 `DisposeOnViewTreeLifecycleDestroyed` 与 `HarborTheme`）<br>2. 对应 `ViewModel` 用 `SavedStateHandle` 保存草稿并暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `HarborTheme.colors`，严禁硬编码色板） | 仅 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose；不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
 | **调整冷启动顺序或新增初始化项** | 1. `:app` 的 `StartupGraph` / `HarborApplication` / `AppContainer`<br>2. 明确归类为同步 / 异步并发 / 懒加载 | 对照修改前后 TTID/TTFD 打点，严禁在主线程引入磁盘/网络阻塞 |
-| **修改行情频率处理或 K 线绘制/手势** | 1. 协议接收与合并节流：`:core:network` / 仓库层<br>2. 绘制与触摸拦截：`:feature:market` 的 `CandleChartView` | 检查 `onDraw` 零临时对象分配、历史视口不被新 tick 重置、手势不与父 ScrollView 冲突 |
+| **修改行情频率处理或 K 线绘制/手势** | 1. 合批背压与统计：`:core:network` 的 `MarketFrameCoalescer` / `PublicMarketStore`<br>2. 指标与视口状态机：`:core:model` 的 `ChartIndicators` / `ChartViewport`<br>3. 绘制与手势拦截：`:feature:market` 的 `CandleChartView` / `ChartScrollView` | 检查 `onDraw` 零临时对象分配、`pinnedToLatest == false` 时不被新 tick 拉回、手势不与父 `ChartScrollView` 冲突 |
 
 ---
 
@@ -39,7 +39,7 @@
 | **切换账号后闪现旧账号数据** | 检查 `SessionContainer` 重建日志与请求的 `sessionId` 标记 | 断点打在 `SessionManager.switchSession()` 与仓库写回边界，验证旧 `sessionId` 响应是否被丢弃 |
 | **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `TradeDeskViewModel.restore()` / `TradeDeskSavedState` 读取 `SavedStateHandle` 处，以及 `TradeManager` 初始化扫描 Room `pending_orders` 处 |
 | **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关（`dropNextOrderCommitResponse: true`）复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在 `TradeManager.submitOrder()` 提交前 `savePending` 落盘处与 `TradeManager.recoverPendingOrder()` 的 `findOrder` / 重试分支 |
-| **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 开启 mock 高频压测模式<br>2. 打开 Android Studio Profiler（CPU + Memory Allocation）与 `FrameMetrics` 慢帧日志<br>3. 查 Debug `StrictMode` 违规日志 | 检查 `QuoteListAdapter` 是否走了 `payloads` 分支；检查 `CandleChartView.onDraw` 是否有频繁内存分配或主线程阻塞 |
+| **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 在「开发者选项」开启 20Hz 高频并切换「行情合批背压」做 A/B 对照<br>2. 观察顶部 HUD 与 `FrameMetricsTracker` 的 `IN/s · PUB/s · JANK% · P95`<br>3. 打开 Android Studio Profiler（CPU + Memory Allocation）检查 `onDraw` 分配 | 检查 `QuoteListAdapter` 整数位掩码 Payload 分支、`PublicMarketStore` 合批窗口、`ChartScrollView.onInterceptTouchEvent` 与 `CandleChartView.onDraw` 零临时分配 |
 | **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 `@Serializable` 模型、Retrofit 接口与 Keep 规则是否被 R8 误裁剪 |
 
 ### 2.3 配合共享 Mock 与开发者选项复现高阶故障（已可用）

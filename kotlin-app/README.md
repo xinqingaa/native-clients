@@ -2,12 +2,13 @@
 
 本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
 
-> **当前真实状态（Phase 1–3 已落地）**
+> **当前真实状态（Phase 1–4 金融主线 S1–S8 已全部落地）**
 >
-> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**、**Phase 2 会话/持久化闭环**与 **Phase 3 交易闭环 + Compose 混合架构**：
+> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**与完整港股行情/账户/交易/渲染闭环（**S1–S8**）：
 > - **持久化**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
-> - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 在 `POST /orders` 前先落盘 `pending_orders`，遇断连/504 丢回执保留意图并按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
-> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一通过 `HarborComposeView` 强制 `DisposeOnViewTreeLifecycleDestroyed` 并经 `HarborTheme` 桥接唯一 XML 色板（S8）；已落地 5-Tab（含交易活跃/待确认角标）、完整交易台 + 15 秒倒计时核对弹窗 + 待确认查单恢复区、委托状态时间线详情、Compose 设置页、账户持仓/委托/成交三段联动、个股详情活动委托/买卖联动，以及 `debugImplementation` 隔离的 `:feature:devtools`（Release 零残留）。高频背压与专业 K 线（Phase 4）、社区多媒体（Phase 5）与性能/JNI/R8/Migration（Phase 6）按路线推进。
+> - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 提交前落盘 `pending_orders`、504 丢回执按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
+> - **高频渲染背压与专业 Canvas K 线（S6 / S7）**：`MarketFrameCoalescer` 160ms 最新值合批（快照与私有帧直通）、整数位掩码 DiffUtil Payload 局部刷新、零临时列表分配 `SparklineView`、Debug 专属 `FrameMetricsTracker` 120 帧慢帧/P95 观测与合批 A/B 开关（S6）；纯 Kotlin 原始 `FloatArray` 指标引擎 `ChartIndicators`（`VWAP`/`MA5·10·20`/`BOLL(20,2)`/`MACD(12,26,9)`/`RSI(6,12,24)`）、`ChartViewport` 历史视口时间锚定、`ChartScrollView` 无冲突横滑/双指缩放/十字线交互与严格零分配 `CandleChartView.onDraw`（S7）。
+> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板（S8）；`:feature:devtools` 严格 `debugImplementation` 隔离（Release 零残留）。下一阶段推进社区图文与路演短视频（Phase 5，S13–S14）与底层治理专项（Phase 6，S9–S12）。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -90,16 +91,26 @@ Debug 默认连接设备侧 `http://127.0.0.1:4317`，仅对该回环地址放�
 
 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `dev.nativeclients.harbor.debug`）与 `app/build/outputs/apk/release/app-release-unsigned.apk`。若 macOS 终端走系统 HTTP 代理拉取依赖，可在 `./gradlew` 后附加 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port> -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=<port>`。
 
-## 验收行情链路
+## S1–S8 真机十分钟一趟过验收清单
 
-1. 打开自选。首屏应出现示例关注和六只证券，分时数据到达后显示行内小图，报价持续更新。
-2. 进入腾讯详情，切换分时、日 K、周 K 和月 K。拖动图面应吸附历史读数，推送时保持所选时间，点击「回到最新」结束读数。下滑查看盘口和资金分析。
-3. 保持页面可见并停止 mock。页面应保留已有报价和图表，显示连接中断或正在恢复。启动 mock，自动重连完成后提示消失，价格和图表继续更新。也可在等待期间点「重试」。
-4. 在详情切到市场，查看指数并切换涨跌榜，再切回自选检查原详情与周期。账户页显示游客欢迎内容，账户操作提示登录接入状态。
-5. 回到桌面后重新打开 App，检查行情恢复。
+接上真机后在仓库根目录运行一次 `./kotlin-app/run-debug.sh`，按以下 6 步即可把 Phase 1–4 全部核心场景（S1–S8）一次验完：
+
+1. **S1 冷启动首屏隔离 + S8 主题/涨跌色**：先在「账户 → 设置（Compose 页）」切深浅色与红涨绿跌/绿涨红跌，确认返回自选/市场（View 页）后配色完全一致；再进「开发者选项」打开顶部调试 HUD，点「`/market` 慢响应 5s」并 `./kotlin-app/run-debug.sh --restart`，观察自选首屏秒开而切到市场 Tab 时独立等待；最后点「一键复位」。
+2. **S2 登录续接与切号硬隔离**：游客态点进腾讯详情点击「买入」，完成「演示账户」登录后自动带入腾讯买入草稿；在「自选 → 管理」拖拽排序验证生效。
+3. **S3 进程重建恢复 + S4 504 丢回执幂等恢复**：
+   - 在交易台输入价格与数量点「核对委托」弹出 15 秒倒计时，切后台并执行 `adb shell am kill dev.nativeclients.harbor.debug` 后重新点开 App，确认草稿保留、未过期沿用同一 `clientOrderId` / 已过期回到草稿不重发；
+   - 到「开发者选项」点「丢弃下次下单回执（504）」，回交易台下单确认看到「待确认委托」卡片 → 再次杀进程重启 → 点击「立即查单恢复」找回唯一委托，点进委托详情查看状态时间线与撤单。
+4. **S6 高频背压 A/B 对照**：在「开发者选项」点「20Hz 高频」并观察顶部 HUD 与面板内 `IN/s · PUB/s · JANK%`，切换「行情合批背压（开启 vs 关闭）」并滚动自选列表，对照开启合批时 `PUB/s` 骤降至 ~6/s 且列表无闪烁。
+5. **S7 专业 Canvas K 线交互**：在 20Hz 高频推送下进入腾讯详情，切日 K，切换 `MA / BOLL` 与 `VOL / MACD / RSI`，左滑看历史 K 线并双指缩放，观察**高频推送期间历史视口不被拉回最新**、纵滑外层页面不打架、长按/点选十字线联动指标读数，点「回到最新」恢复跟随；切分时确认 VWAP 线与昨收虚线。
+6. **S5 弱网/心跳恢复**：在「开发者选项」点「心跳静默」或停止本地 mock 再启动，观察旧报价保留并标陈旧，恢复后自动重连并同步最新快照；结束后点「一键复位」。
 
 ## 当前验证
 
+- **2026-11-30（Phase 4：高频背压合批/Payload/FrameMetrics S6 + 专业 Canvas K 线/指标/手势/零 GC S7）**：
+  - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（**51s `BUILD SUCCESSFUL`**，零新增外网依赖）。
+  - 单元测试 **31/31 通过（0 失败）**：`:core:model` 15 项（`MarketRecoveryTest` 3 + `MoneyMathTest` 3 + `ChartIndicatorsTest` 4 + `ChartViewportTest` S7 5）、`:core:network` 13 项（`PublicMarketStoreTest` S1 1 + `SessionIsolationTest` S2 2 + `NetworkHandoffRecoveryTest` S5 1 + `OrderRecoveryTest` S4 3 + `BackpressureCoalescingTest` S6 6）、`:feature:trade` 3 项（`TradeDraftSavedStateTest` S3 3）。
+  - **APK 二进制产物审计**：`app-debug.apk`（13.07 MB）包含 `fragment_dev_tools.xml`、`:feature:devtools`、`FrameMetricsTracker` 与 `FaultsApi`；`app-release-unsigned.apk`（9.21 MB）中 `:feature:devtools`、`FrameMetricsTracker`、`FaultsApi` 与 `fragment_dev_tools.xml` 均为 **0 残留**。
+  - 待真机实测项：按上方「S1–S8 真机十分钟一趟过验收清单」集中实测（含 20Hz 合批开关前后 `FrameMetrics` 慢帧率对照、K 线多手势与 Profiler 内存分配观测）。
 - **2026-11-30（Phase 3：交易闭环 + 幂等查单恢复 S4 + Compose 互操作 S8 + 进程重建 S3）**：
   - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --max-workers=2 :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug`（经本地代理首次拉取 `androidx.compose:compose-bom:2025.05.00` 与 `lifecycle-runtime-compose:2.9.4`）全部通过（**3m 16s `BUILD SUCCESSFUL`**）。
   - 单元测试 **16/16 通过**：`:core:model` 6 项（`MarketRecoveryTest` 3 + `MoneyMathTest` 3）、`:core:network` 7 项（`PublicMarketStoreTest` S1 1 + `SessionIsolationTest` S2 2 + `NetworkHandoffRecoveryTest` S5 1 + `OrderRecoveryTest` S4 504 丢回执重启查单/过期清理/部分成交撤单 3）、`:feature:trade` 3 项（`TradeDraftSavedStateTest` S3 有效预览复用 `clientOrderId`/过期回草稿/改价清预览 3）。
@@ -123,13 +134,15 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 | [SessionContainer](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionContainer.kt) · [SessionManager](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionManager.kt) | 登录会话作用域容器、切号取消与 `sessionId` 写回屏障（S2）、并发 401 单飞刷新 |
 | [HarborDatabase](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/HarborDatabase.kt) · [EncryptedCredentialStore](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/EncryptedCredentialStore.kt) · [AppPreferences](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/AppPreferences.kt) | Room 5 张表（含 `userId` 隔离与导出 schema）、Keystore AES-GCM 加密凭据、DataStore 偏好 |
 | [StartupGraph](app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker](app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt) | 冷启动依赖编排（首帧后并发恢复偏好与加密会话）与启动耗时打点 |
-| [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) | S1 自选/市场解耦、S5 网络句柄切换重建与私有主题 WS 认证（含 4001 刷新重连） |
+| [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketFrameCoalescer](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketFrameCoalescer.kt) · [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) | S1 首屏解耦、S5 切网重建与私有 WS 认证、S6 160ms 高频背压合批与 `StreamTelemetry` |
+| [ChartIndicators](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartIndicators.kt) · [ChartViewport](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartViewport.kt) · [CandleChartView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) · [ChartScrollView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ChartScrollView.kt) | S7 纯 Kotlin 原始数组指标引擎（`VWAP/MA/BOLL/MACD/RSI`）、历史视口锁定、无冲突手势与零分配 Canvas 绘制 |
+| [QuoteListAdapter](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/QuoteListAdapter.kt) · [SparklineView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/SparklineView.kt) | 整数位掩码 DiffUtil Payload 局部刷新与零临时列表分配分时小图（S6） |
 | [MainActivity](app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt) | 5-Tab 底部导航宿主、跨旋转 `PendingAction` 续接、主题同步与 Debug HUD |
 | [WatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/WatchlistFragment.kt) · [ManageWatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ManageWatchlistFragment.kt) | 游客/登录态自选与持仓标记、`ItemTouchHelper` 拖拽排序与 409 版本冲突恢复 |
 | [TradeApi](core/network/src/main/java/dev/nativeclients/harbor/core/network/TradeApi.kt) · [TradeManager](core/network/src/main/java/dev/nativeclients/harbor/core/network/TradeManager.kt) · [MoneyMath](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/MoneyMath.kt) | 6 个交易接口、纯整数分金额计算、提交前 `pending_orders` 落盘与 `504` 丢回执查单恢复（S4） |
 | [HarborTheme](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborTheme.kt) · [HarborComposeView](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborComposeView.kt) | Compose 与 XML 共享唯一色板 Token、动态涨跌色与强制 `DisposeOnViewTreeLifecycleDestroyed` 宿主封装（S8） |
 | [TradeDeskFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskFragment.kt) · [TradeDeskViewModel](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskViewModel.kt) · [TradeConfirmSheetFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeConfirmSheetFragment.kt) | Compose 交易台、五档填价、15 秒倒计时确认弹窗、待确认查单恢复区与 `SavedStateHandle` 进程重建恢复（S3） |
 | [AuthFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AuthFragment.kt) · [AccountFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AccountFragment.kt) · [OrderDetailFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/OrderDetailFragment.kt) · [SettingsFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/SettingsFragment.kt) | 登录/注册/演示登录、持仓/委托/成交联动、Compose 委托状态时间线详情、Compose 设置页与 Debug 入口 |
-| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（启动/WS/Session/NET 指标、HUD 开关与远程故障注入） |
+| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [FrameMetricsTracker](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/FrameMetricsTracker.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（启动/WS/Session/NET 指标、`FrameMetrics` 慢帧与合批 A/B 开关、HUD 与故障注入） |
 
 行情与交易的数据契约见[共享接口说明](../shared/services/docs/api.md)。

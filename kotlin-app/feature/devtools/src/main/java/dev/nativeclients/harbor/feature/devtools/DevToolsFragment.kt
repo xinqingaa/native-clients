@@ -19,8 +19,10 @@ import dev.nativeclients.harbor.core.design.R as DesignR
 class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentDevToolsBinding.bind(view)
-        val host = requireActivity() as HarborHost
+        val activity = requireActivity()
+        val host = activity as HarborHost
         val dependencies = host.devToolsEntry as DevToolsDependencies
+        val frameMetrics = activity.window.frameMetricsTracker(activity)
         val dash = getString(DesignR.string.dash)
         binding.back.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.origin.text = getString(R.string.mock_origin, dependencies.baseUrl ?: dash)
@@ -29,6 +31,11 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             val enabled = binding.hudEnabled.isChecked
             viewLifecycleOwner.lifecycleScope.launch { dependencies.preferences.setDebugHudEnabled(enabled) }
         }
+        binding.coalescingEnabled.isChecked = dependencies.market.telemetry.value.coalescingEnabled
+        binding.coalescingEnabled.setOnClickListener {
+            dependencies.market.setCoalescingEnabled(binding.coalescingEnabled.isChecked)
+        }
+        binding.resetFrameMetrics.setOnClickListener { frameMetrics.reset() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -62,6 +69,25 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                 }
                 launch {
                     dependencies.preferences.debugHudEnabled.collect { binding.hudEnabled.isChecked = it }
+                }
+                launch {
+                    dependencies.market.telemetry.collect { telemetry ->
+                        binding.streamTelemetry.text = getString(
+                            R.string.s6_stream_metrics,
+                            telemetry.incomingEventsPerSec,
+                            telemetry.publishedBatchesPerSec,
+                            telemetry.coalescedFrames,
+                        )
+                        binding.coalescingEnabled.isChecked = telemetry.coalescingEnabled
+                    }
+                }
+                launch {
+                    frameMetrics.snapshot.collect { frames ->
+                        binding.frameMetrics.text = getString(
+                            R.string.s6_frame_metrics,
+                            frames.slowPercent, frames.p95Ms, frames.slowFrames, frames.totalFrames, frames.frozenFrames,
+                        )
+                    }
                 }
             }
         }

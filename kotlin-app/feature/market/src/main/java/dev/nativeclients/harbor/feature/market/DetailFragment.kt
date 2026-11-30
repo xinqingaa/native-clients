@@ -14,12 +14,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.changeColor
 import dev.nativeclients.harbor.core.design.signed
-import dev.nativeclients.harbor.core.model.Candle
-import dev.nativeclients.harbor.core.model.CandleSeries
+import dev.nativeclients.harbor.core.model.ChartIndicators
+import dev.nativeclients.harbor.core.model.ChartOverlay
 import dev.nativeclients.harbor.core.model.ChartPeriod
 import dev.nativeclients.harbor.core.model.ChartSelection
+import dev.nativeclients.harbor.core.model.ChartSubIndicator
 import dev.nativeclients.harbor.core.model.Funds
 import dev.nativeclients.harbor.core.model.Instrument
+import dev.nativeclients.harbor.core.model.MarketState
 import dev.nativeclients.harbor.core.model.Position
 import dev.nativeclients.harbor.core.model.PriceColorScheme
 import dev.nativeclients.harbor.core.model.Quote
@@ -29,22 +31,31 @@ import dev.nativeclients.harbor.core.model.quoteTopic
 import dev.nativeclients.harbor.feature.market.databinding.FragmentDetailBinding
 import dev.nativeclients.harbor.feature.market.databinding.FragmentFundsPanelBinding
 import java.math.BigDecimal
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.nativeclients.harbor.core.design.R as DesignR
 
 class DetailFragment : Fragment(R.layout.fragment_detail) {
     private val market get() = (requireActivity() as HarborHost).dependencies.market
     private var period = ChartPeriod.DAY
+    private var chartOverlay = ChartOverlay.MA
+    private var chartSubIndicator = ChartSubIndicator.VOL
     private var fundsExpanded = false
     private var fundsRange = R.id.funds_day
 
@@ -54,12 +65,16 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         period = savedInstanceState?.getString(PERIOD)?.let(ChartPeriod::valueOf) ?: ChartPeriod.DAY
+        chartOverlay = savedInstanceState?.getString(OVERLAY)?.let(ChartOverlay::valueOf) ?: ChartOverlay.MA
+        chartSubIndicator = savedInstanceState?.getString(SUB_INDICATOR)?.let(ChartSubIndicator::valueOf) ?: ChartSubIndicator.VOL
         fundsExpanded = savedInstanceState?.getBoolean(FUNDS_EXPANDED) ?: false
         fundsRange = savedInstanceState?.getInt(FUNDS_RANGE, R.id.funds_day) ?: R.id.funds_day
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(PERIOD, period.name)
+        outState.putString(OVERLAY, chartOverlay.name)
+        outState.putString(SUB_INDICATOR, chartSubIndicator.name)
         outState.putBoolean(FUNDS_EXPANDED, fundsExpanded)
         outState.putInt(FUNDS_RANGE, fundsRange)
         super.onSaveInstanceState(outState)
@@ -83,24 +98,10 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
             actions.setMembership(host, requireContext(), id, !binding.star.isSelected)
         }
         binding.status.setOnRetryClick { market.retry() }
-        binding.periods.check(PERIODS.entries.first { it.value == period }.key)
-        binding.periods.setOnCheckedChangeListener { _, checked ->
-            if (isResumed) {
-                val next = PERIODS[checked]
-                if (next != null && next != period) {
-                    period = next
-                    market.selectChart(selection)
-                }
-            }
-        }
-        binding.latest.setOnClickListener { binding.chart.clearReading() }
-        binding.chart.onReadingChanged = { selected, latest, chartPeriod ->
-            binding.showReading(selected, latest, chartPeriod)
-        }
+        bindChart(binding, id)
         bindFunds(binding, id, colorScheme)
 
         var displayedQuote: Quote? = null
-        var displayedSeries: CandleSeries? = null
         var displayedScheme = colorScheme.value
         binding.showQuote(null, displayedScheme)
         viewLifecycleOwner.lifecycleScope.launch {
@@ -120,7 +121,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
                 }
                 launch {
                     combine(market.state, colorScheme, ::Pair).collect { (state, scheme) ->
-                        val chartSelection = state.selection?.takeIf { it.instrumentId == id } ?: return@collect
+                        val chartSelection = state.selection?.takeIf { it.instrumentId == id && it.period == period } ?: return@collect
                         val quote = state.quotes[id]
                         if (quote != displayedQuote || scheme != displayedScheme) {
                             displayedQuote = quote
@@ -131,30 +132,76 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
                         val live = state.status == StreamStatus.CONNECTED &&
                             quoteTopic(id) in state.liveTopics && chartSelection.topic in state.liveTopics
                         binding.status.render(state.status, live, quote != null)
+                    }
+                }
+            }
+        }
+    }
 
-                        val series = state.chart?.takeIf { it.selection == chartSelection }
-                        val showChart = !series?.candles.isNullOrEmpty()
-                        binding.chart.isVisible = showChart
-                        binding.chartDates.isVisible = showChart
-                        binding.chartStatus.isVisible = !showChart
-                        if (!showChart) {
-                            val message = when {
-                                series != null -> R.string.chart_empty
-                                state.chartFailed || state.status == StreamStatus.UNCONFIGURED -> R.string.chart_unavailable
-                                else -> R.string.chart_loading
-                            }
-                            val text = getText(message)
-                            if (binding.chartStatus.text != text) binding.chartStatus.text = text
+    private fun bindChart(binding: FragmentDetailBinding, id: String) {
+        binding.scroll.chart = binding.chart
+        binding.periods.check(PERIODS.entries.first { it.value == period }.key)
+        binding.chartOverlays.check(OVERLAYS.entries.first { it.value == chartOverlay }.key)
+        binding.chartSubIndicators.check(SUB_INDICATORS.entries.first { it.value == chartSubIndicator }.key)
+        binding.chartOverlays.isVisible = period != ChartPeriod.MINUTE
+        binding.chart.overlay = chartOverlay
+        binding.chart.subIndicator = chartSubIndicator
+        binding.chartOverlays.setOnCheckedChangeListener { _, checked ->
+            val next = OVERLAYS[checked] ?: return@setOnCheckedChangeListener
+            chartOverlay = next
+            binding.chart.overlay = next
+        }
+        binding.chartSubIndicators.setOnCheckedChangeListener { _, checked ->
+            val next = SUB_INDICATORS[checked] ?: return@setOnCheckedChangeListener
+            chartSubIndicator = next
+            binding.chart.subIndicator = next
+        }
+        binding.latest.setOnClickListener { binding.chart.jumpToLatest() }
+        var reading: ChartReadingState? = null
+        binding.chart.onChartStateChanged = { state ->
+            binding.showReading(state, reading)
+            reading = state
+        }
+
+        val store = market
+        var activeSelection = selection
+        var selectionVersion = 0
+        var previousClose: String? = null
+        binding.periods.setOnCheckedChangeListener { _, checked ->
+            val next = PERIODS[checked] ?: return@setOnCheckedChangeListener
+            if (isResumed && next != period) {
+                period = next
+                activeSelection = selection
+                selectionVersion++
+                binding.chartOverlays.isVisible = period != ChartPeriod.MINUTE
+                binding.chart.submitSeries(null, null)
+                store.selectChart(activeSelection)
+                binding.showChartStatus(store.state.value)
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    store.state.collect { state ->
+                        if (state.selection != activeSelection) return@collect
+                        val reference = if (period == ChartPeriod.MINUTE) state.quotes[id]?.previousClose else null
+                        if (previousClose != reference) {
+                            previousClose = reference
+                            binding.chart.previousClose = reference?.toFloatOrNull()
                         }
-                        if (displayedSeries != series) {
-                            displayedSeries = series
-                            val visible = series?.let { it.copy(candles = it.candles.takeLast(32)) }
-                            binding.chart.submitSeries(visible)
-                            visible?.candles?.takeIf { it.isNotEmpty() }?.let { candles ->
-                                val formatter = chartFormatter(visible.selection.period)
-                                binding.startDate.text = formatter.format(Instant.ofEpochMilli(candles.first().time))
-                                binding.endDate.text = formatter.format(Instant.ofEpochMilli(candles.last().time))
-                            }
+                        binding.showChartStatus(state)
+                    }
+                }
+                launch {
+                    store.state.map { it.chart }.distinctUntilChanged().conflate().collect { series ->
+                        if (series == null || series.selection != activeSelection) return@collect
+                        val version = selectionVersion
+                        val indicators = withContext(Dispatchers.Default) { ChartIndicators.compute(series.candles) }
+                        val state = store.state.value
+                        if (version == selectionVersion && state.selection == series.selection) {
+                            binding.chart.submitSeries(series, indicators)
+                            binding.showChartStatus(state)
                         }
                     }
                 }
@@ -270,21 +317,71 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         ask.text = quote?.ask ?: dash
     }
 
-    private fun FragmentDetailBinding.showReading(selected: Candle?, last: Candle?, period: ChartPeriod?) {
-        latest.isVisible = selected != null
-        chartReading.isVisible = last != null
-        val formatter = chartFormatter(period)
-        val text = when {
-            selected != null -> getString(
-                R.string.chart_reading,
-                formatter.format(Instant.ofEpochMilli(selected.time)),
-                selected.open.priceLabel(), selected.high.priceLabel(), selected.low.priceLabel(), selected.close.priceLabel(),
+    private fun FragmentDetailBinding.showChartStatus(state: MarketState) {
+        chartStatus.isVisible = !chart.isVisible
+        if (!chartStatus.isVisible) return
+        val message = when {
+            state.chart?.candles?.isEmpty() == true -> R.string.chart_empty
+            state.chartFailed || state.status == StreamStatus.UNCONFIGURED -> R.string.chart_unavailable
+            else -> R.string.chart_loading
+        }
+        val text = getText(message)
+        if (chartStatus.text != text) chartStatus.text = text
+    }
+
+    private fun FragmentDetailBinding.showReading(state: ChartReadingState, previous: ChartReadingState?) {
+        val candle = state.selectedCandle ?: state.latestCandle
+        latest.isVisible = state.selectedCandle != null || !state.pinnedToLatest
+        chart.isVisible = candle != null
+        chartDates.isVisible = candle != null
+        chartReading.isVisible = candle != null
+        val formatter = chartFormatter(state.period)
+        if (state.period != previous?.period || candle != (previous?.selectedCandle ?: previous?.latestCandle)) {
+            chartReading.text = candle?.let {
+                getString(
+                    R.string.chart_reading,
+                    formatter.format(Instant.ofEpochMilli(it.time)),
+                    it.open.priceLabel(), it.high.priceLabel(), it.low.priceLabel(), it.close.priceLabel(),
+                )
+            }
+        }
+        if (state.period != previous?.period || state.visibleStartTime != previous?.visibleStartTime) {
+            startDate.text = state.visibleStartTime?.let { formatter.format(Instant.ofEpochMilli(it)) }
+        }
+        if (state.period != previous?.period || state.visibleEndTime != previous?.visibleEndTime) {
+            endDate.text = state.visibleEndTime?.let { formatter.format(Instant.ofEpochMilli(it)) }
+        }
+
+        val values = state.indicators
+        val overlayText = when {
+            values == null -> null
+            state.period == ChartPeriod.MINUTE -> getString(R.string.chart_reading_vwap, values.vwap.priceLabel())
+            chartOverlay == ChartOverlay.MA -> getString(
+                R.string.chart_reading_ma, values.ma5.priceLabel(), values.ma10.priceLabel(), values.ma20.priceLabel(),
             )
-            last != null -> getString(R.string.chart_summary, formatter.format(Instant.ofEpochMilli(last.time)), last.close.priceLabel())
+            chartOverlay == ChartOverlay.BOLL -> getString(
+                R.string.chart_reading_boll, values.bollUpper.priceLabel(), values.bollMid.priceLabel(), values.bollLower.priceLabel(),
+            )
             else -> null
         }
-        if (chartReading.text != text) chartReading.text = text
+        val subText = if (values == null || candle == null) null else when (chartSubIndicator) {
+            ChartSubIndicator.VOL -> getString(R.string.chart_reading_vol, compactQuantity(candle.volume.toBigDecimal()))
+            ChartSubIndicator.MACD -> getString(
+                R.string.chart_reading_macd,
+                values.macdDif.priceLabel(MACD_VALUE), values.macdDea.priceLabel(MACD_VALUE), values.macdHist.priceLabel(MACD_VALUE),
+            )
+            ChartSubIndicator.RSI -> getString(
+                R.string.chart_reading_rsi, values.rsi6.priceLabel(), values.rsi12.priceLabel(), values.rsi24.priceLabel(),
+            )
+        }
+        chartOverlayReading.isVisible = overlayText != null
+        chartSubReading.isVisible = subText != null
+        if (chartOverlayReading.text.toString() != overlayText.orEmpty()) chartOverlayReading.text = overlayText
+        if (chartSubReading.text.toString() != subText.orEmpty()) chartSubReading.text = subText
     }
+
+    private fun Float.priceLabel(format: NumberFormat = PRICE_VALUE): String =
+        if (isFinite()) format.format(toDouble()) else getString(DesignR.string.dash)
 
     private fun compactQuantity(amount: BigDecimal): String = when {
         amount >= BigDecimal(100_000_000) -> getString(R.string.units_hundred_million, COMPACT.format(amount.movePointLeft(8)))
@@ -298,12 +395,16 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         private const val ARG_SYMBOL = "instrumentSymbol"
         private const val ARG_LOT = "lotSize"
         private const val PERIOD = "period"
+        private const val OVERLAY = "chartOverlay"
+        private const val SUB_INDICATOR = "chartSubIndicator"
         private const val FUNDS_EXPANDED = "fundsExpanded"
         private const val FUNDS_RANGE = "fundsRange"
         private val HK = ZoneId.of("Asia/Hong_Kong")
         private val CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT).withZone(HK)
         private val MINUTE = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).withZone(HK)
-        private val DATE = DateTimeFormatter.ofPattern("MM/dd", Locale.ROOT).withZone(HK)
+        private val DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale.ROOT).withZone(HK)
+        private val PRICE_VALUE = DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.ROOT))
+        private val MACD_VALUE = DecimalFormat("0.000", DecimalFormatSymbols.getInstance(Locale.ROOT))
         private val MONEY = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-HK")).apply {
             minimumFractionDigits = 2
             maximumFractionDigits = 2
@@ -312,6 +413,10 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         private val PERIODS = mapOf(
             R.id.minute to ChartPeriod.MINUTE, R.id.day to ChartPeriod.DAY,
             R.id.week to ChartPeriod.WEEK, R.id.month to ChartPeriod.MONTH,
+        )
+        private val OVERLAYS = mapOf(R.id.chart_ma to ChartOverlay.MA, R.id.chart_boll to ChartOverlay.BOLL, R.id.chart_none to ChartOverlay.NONE)
+        private val SUB_INDICATORS = mapOf(
+            R.id.chart_vol to ChartSubIndicator.VOL, R.id.chart_macd to ChartSubIndicator.MACD, R.id.chart_rsi to ChartSubIndicator.RSI,
         )
         private val RANGES = mapOf(R.id.funds_day to "1d", R.id.funds_five to "5d", R.id.funds_twenty to "20d")
 
@@ -324,5 +429,3 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         }
     }
 }
-
-private fun Float.priceLabel(): String = String.format(Locale.ROOT, "%.2f", this)

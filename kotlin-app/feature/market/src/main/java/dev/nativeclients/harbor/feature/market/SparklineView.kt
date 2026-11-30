@@ -45,11 +45,19 @@ class SparklineView(context: Context, attrs: AttributeSet? = null) : View(contex
         paint.alpha = 185
         line.rewind()
         if (series.size >= 2 && width > 0 && height > 0) {
-            val values = if (latest == null) series else series.dropLast(1) + requireNotNull(latest)
-            val low = values.min()
-            val span = (values.max() - low).coerceAtLeast(0.01f)
-            values.forEachIndexed { index, value ->
-                val x = 1f + (width - 2f) * index / values.lastIndex
+            val lastIndex = series.lastIndex
+            val lastValue = latest ?: series[lastIndex]
+            var low = lastValue
+            var high = lastValue
+            for (index in 0 until lastIndex) {
+                val value = series[index]
+                low = minOf(low, value)
+                high = maxOf(high, value)
+            }
+            val span = (high - low).coerceAtLeast(0.01f)
+            for (index in 0..lastIndex) {
+                val value = if (index == lastIndex) lastValue else series[index]
+                val x = 1f + (width - 2f) * index / lastIndex
                 val y = height * (0.70f - 0.4f * (value - low) / span)
                 if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
             }
