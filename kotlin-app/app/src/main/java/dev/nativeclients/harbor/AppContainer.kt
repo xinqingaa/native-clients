@@ -3,12 +3,15 @@ package dev.nativeclients.harbor
 import android.app.Application
 import dev.nativeclients.harbor.core.model.AppDependencies
 import dev.nativeclients.harbor.core.model.SessionStore
+import dev.nativeclients.harbor.core.model.TradeStore
 import dev.nativeclients.harbor.core.network.AuthApi
 import dev.nativeclients.harbor.core.network.MarketApi
 import dev.nativeclients.harbor.core.network.MarketStream
 import dev.nativeclients.harbor.core.network.PrivateApi
 import dev.nativeclients.harbor.core.network.PublicMarketStore
 import dev.nativeclients.harbor.core.network.SessionManager
+import dev.nativeclients.harbor.core.network.TradeApi
+import dev.nativeclients.harbor.core.network.TradeManager
 import dev.nativeclients.harbor.core.network.defaultNetworkRoutes
 import dev.nativeclients.harbor.core.storage.AppPreferences
 import dev.nativeclients.harbor.core.storage.EncryptedCredentialStore
@@ -40,10 +43,13 @@ class AppContainer internal constructor(
     private val marketStream by lazy { origin?.let { MarketStream(it, ::http) } }
     private val authApi by lazy { origin?.let { AuthApi(it, ::http) } }
     private val privateApi by lazy { origin?.let { PrivateApi(it, ::http) } }
+    private val tradeApi by lazy { origin?.let { TradeApi(it, ::http) } }
     private val sessionManager by lazy {
         SessionManager(authApi, privateApi, credentials, cache, startupTracker::recordTask)
     }
     override val session: SessionStore get() = sessionManager
+    private val tradeManager by lazy { TradeManager(tradeApi, sessionManager, cache, scope, startupTracker::recordTask) }
+    override val trade: TradeStore get() = tradeManager
     override val preferences by lazy { AppPreferences(application) }
 
     override val market: PublicMarketStore by lazy {
@@ -54,6 +60,7 @@ class AppContainer internal constructor(
             scope = scope,
             cache = cache,
             sessions = sessionManager,
+            tradeManager = tradeManager,
             onFreshQuote = startupTracker::markFreshQuote,
             onDiagnostic = startupTracker::recordTask,
         )

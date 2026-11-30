@@ -6,6 +6,8 @@ import dev.nativeclients.harbor.core.model.CandleSeries
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketSummary
 import dev.nativeclients.harbor.core.model.NetworkRoute
+import dev.nativeclients.harbor.core.model.ORDERS_TOPIC
+import dev.nativeclients.harbor.core.model.OrdersSnapshot
 import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.core.model.TopicSequences
 import dev.nativeclients.harbor.core.model.WatchlistSnapshot
@@ -39,10 +41,12 @@ internal sealed interface MarketFrame {
     data class Summary(val value: MarketSummary) : MarketFrame
     data class Watchlist(val value: WatchlistSnapshot) : MarketFrame
     data class Account(val value: AccountSnapshot) : MarketFrame
+    data class Orders(val value: OrdersSnapshot) : MarketFrame
 }
 
 internal const val WATCHLIST_TOPIC = "watchlist"
 internal const val ACCOUNT_TOPIC = "account"
+internal val PRIVATE_TOPICS = setOf(WATCHLIST_TOPIC, ACCOUNT_TOPIC, ORDERS_TOPIC)
 
 internal class StreamAuthenticationExpired : IOException("WebSocket session expired")
 
@@ -98,7 +102,7 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
             onHello(epoch)
             val privateTopics = if (accessTokenProvider == null) emptySet() else {
                 socket.authenticate(packets, accessTokenProvider())
-                setOf(WATCHLIST_TOPIC, ACCOUNT_TOPIC)
+                PRIVATE_TOPICS
             }
             launch { topics.collect { changes.send(it + privateTopics) } }
             val heartbeat = hello.getLong("heartbeatInterval").coerceIn(5_000L, 60_000L)
@@ -208,6 +212,7 @@ class MarketStream(origin: HttpUrl, private val client: () -> OkHttpClient) {
         topic == MARKET_TOPIC -> MarketFrame.Summary(toMarketSummary())
         topic == WATCHLIST_TOPIC -> MarketFrame.Watchlist(toWatchlist())
         topic == ACCOUNT_TOPIC -> MarketFrame.Account(toAccount())
+        topic == ORDERS_TOPIC -> MarketFrame.Orders(toOrdersSnapshot())
         topic.startsWith("quote:") -> {
             val quote = toQuote()
             if (quoteTopic(quote.instrumentId) != topic) throw IOException("Quote identity mismatch")

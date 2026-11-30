@@ -10,4 +10,8 @@
         android:layout_width="match_parent" android:layout_height="wrap_content" />
     <TextView android:id="@+id/pnl" style="@style/Harbor.MetricValue"
         android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+    <Button android:id="@+id/sell" style="@style/Harbor.LinkButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/trade_sell" />
 </LinearLayout>

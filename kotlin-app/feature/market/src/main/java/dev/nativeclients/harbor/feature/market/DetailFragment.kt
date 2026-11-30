@@ -78,7 +78,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         binding.symbol.text = getString(R.string.hk_symbol, args.getString(ARG_SYMBOL))
         binding.lotSize.text = getString(R.string.lot_size, args.getInt(ARG_LOT))
         binding.back.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
-        binding.trade.setOnClickListener { host.navigator.showNotice(DesignR.string.trade, DesignR.string.trade_gate) }
+        bindDetailTrade(binding, host, id, viewLifecycleOwner)
         binding.star.setOnClickListener {
             actions.setMembership(host, requireContext(), id, !binding.star.isSelected)
         }

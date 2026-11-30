@@ -35,6 +35,7 @@ class SessionManager(
     private var authAttempt = 0L
     private val active = MutableStateFlow<SessionContainer?>(null)
     internal val activeSession = active.asStateFlow()
+    internal val tradeState = TradeSessionState()
 
     private val state = MutableStateFlow<SessionState>(SessionState.Guest)
     override val sessionState = state.asStateFlow()
@@ -202,6 +203,7 @@ class SessionManager(
         active.value?.close()
         watchlist.value = null
         accountSnapshot.value = null
+        tradeState.clear()
         stale.value = credentials != null
         error.value = null
         val session = credentials?.let { SessionContainer(id, it) }
@@ -246,12 +248,13 @@ class SessionManager(
         launch {
             reportPrivateFailure(session) { fetchWatchlist(session, api) }
         }
-        launch {
-            reportPrivateFailure(session) {
-                val snapshot = withAccessToken(session, api::loadAccount)
-                acceptAccount(session.sessionId, snapshot)
-            }
-        }
+        launch { reportPrivateFailure(session) { refreshAccount(session) } }
+    }
+
+    internal suspend fun refreshAccount(session: SessionContainer) {
+        val api = privateApi ?: return
+        val snapshot = withAccessToken(session, api::loadAccount)
+        acceptAccount(session.sessionId, snapshot)
     }
 
     private suspend fun fetchWatchlist(session: SessionContainer, api: PrivateDataSource): WatchlistSnapshot {
@@ -260,14 +263,14 @@ class SessionManager(
         return snapshot
     }
 
-    private suspend fun <T> inSession(action: suspend (SessionContainer) -> T): T? {
+    internal suspend fun <T> inSession(action: suspend (SessionContainer) -> T): T? {
         val session = active.value ?: return null
         val task = session.sessionScope.async {
             session.initialized.await()
             action(session)
         }
         return try {
-            task.await()
+            task.await().takeIf { active.value === session }
         } catch (_: CancellationException) {
             currentCoroutineContext().ensureActive()
             null
@@ -286,7 +289,7 @@ class SessionManager(
         }
     }
 
-    private suspend fun <T> withAccessToken(session: SessionContainer, call: suspend (String) -> T): T {
+    internal suspend fun <T> withAccessToken(session: SessionContainer, call: suspend (String) -> T): T {
         val token = currentCredentials(session).accessToken
         return try {
             call(token)
@@ -337,13 +340,12 @@ class SessionManager(
         if (currentSessionId != sessionId) throw CancellationException("Session replaced")
     }
 
-    private suspend fun commit(sessionId: Long, write: suspend (SessionContainer) -> Unit) {
+    internal suspend fun <T> commit(sessionId: Long, write: suspend (SessionContainer) -> T): T? =
         sessionLock.withLock {
-            val session = active.value
-            if (session == null || sessionId != currentSessionId) return
+            val session = active.value ?: return@withLock null
+            if (sessionId != currentSessionId) return@withLock null
             write(session)
         }
-    }
 
     private suspend fun <T> cacheAccess(operation: String, access: suspend () -> T): T? =
         try {

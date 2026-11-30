@@ -18,17 +18,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.HarborApplication
 import dev.nativeclients.harbor.R
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.afterNextDraw
 import dev.nativeclients.harbor.core.model.HarborNavigator
 import dev.nativeclients.harbor.core.model.Instrument
+import dev.nativeclients.harbor.core.model.OrderSide
 import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.model.ThemeMode
+import dev.nativeclients.harbor.core.model.TradeDraftRequest
+import dev.nativeclients.harbor.core.model.isActive
 import dev.nativeclients.harbor.databinding.ActivityMainBinding
 import dev.nativeclients.harbor.feature.account.AccountFragment
 import dev.nativeclients.harbor.feature.account.AuthFragment
+import dev.nativeclients.harbor.feature.account.OrderDetailFragment
 import dev.nativeclients.harbor.feature.account.SettingsFragment
 import dev.nativeclients.harbor.feature.community.CommunityFragment
 import dev.nativeclients.harbor.feature.market.DetailFragment
@@ -37,6 +42,7 @@ import dev.nativeclients.harbor.feature.market.MarketFragment
 import dev.nativeclients.harbor.feature.market.SearchFragment
 import dev.nativeclients.harbor.feature.market.WatchlistFragment
 import dev.nativeclients.harbor.feature.trade.TradeDeskFragment
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
@@ -99,6 +105,16 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
                 )
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(dependencies.trade.orders, dependencies.trade.pendingIntents) { orders, pending ->
+                    orders?.items.orEmpty().count { it.status.isActive } + pending.size
+                }.collect { count ->
+                    binding.tradeTab.text = if (count > 0) getString(DesignR.string.trade_tab_count, count)
+                    else getText(DesignR.string.trade)
+                }
+            }
+        }
         binding.root.afterNextDraw {
             if (!isDestroyed) container.startupGraph.onFirstFrame()
         }
@@ -140,6 +156,19 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
         if (dependencies.session.sessionState.value is SessionState.Authenticated) {
             currentHost()?.push(ManageWatchlistFragment())
         }
+    }
+
+    override fun openTrade(instrumentId: String, side: OrderSide, limitPrice: String?) {
+        if (supportFragmentManager.isStateSaved) return
+        if (tab != HarborTab.TRADE) attachTab(HarborTab.TRADE)
+        val host = currentHost()
+        host?.backToRoot()
+        (host?.currentPage as? TradeDeskFragment)?.applyPrefill(TradeDraftRequest(instrumentId, side, limitPrice))
+        renderRoute()
+    }
+
+    override fun openOrderDetail(orderId: String) {
+        currentHost()?.push(OrderDetailFragment.forOrder(orderId))
     }
 
     override fun openDetail(instrument: Instrument) {
@@ -239,6 +268,11 @@ internal class HarborNavigation : ViewModel(), HarborNavigator {
     var activity: MainActivity? = null
     var pendingAuthAction: (() -> Unit)? = null
 
+    override fun openTrade(instrumentId: String, side: OrderSide, limitPrice: String?) {
+        activity?.openTrade(instrumentId, side, limitPrice)
+    }
+
+    override fun openOrderDetail(orderId: String) { activity?.openOrderDetail(orderId) }
     override fun openDetail(instrument: Instrument) { activity?.openDetail(instrument) }
     override fun openSearch(browse: Boolean) { activity?.openSearch(browse) }
     override fun openAuth(onAuthenticated: (() -> Unit)?) { activity?.openAuth(onAuthenticated) }

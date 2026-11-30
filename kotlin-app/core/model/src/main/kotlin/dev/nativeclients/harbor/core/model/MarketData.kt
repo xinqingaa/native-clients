@@ -95,5 +95,6 @@ data class NetworkRoute(val id: Long) {
 }
 
 const val MARKET_TOPIC = "market"
+const val ORDERS_TOPIC = "orders"
 
 fun quoteTopic(instrumentId: String): String = "quote:$instrumentId"

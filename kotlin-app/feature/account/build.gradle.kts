@@ -1,5 +1,6 @@
 plugins {
     id("com.android.library")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -12,9 +13,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures.viewBinding = true
+    buildFeatures.compose = true
 }
 
 dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.05.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation(project(":core:model"))
     implementation(project(":core:design"))
     implementation("androidx.core:core-ktx:1.17.0")

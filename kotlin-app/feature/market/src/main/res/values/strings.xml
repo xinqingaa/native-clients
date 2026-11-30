@@ -73,4 +73,7 @@
     <string name="units_ten_thousand">%1$s 万</string>
     <string name="units_hundred_million">%1$s 亿</string>
     <string name="rank_number">%1$d</string>
+    <string name="detail_current_orders">当前委托</string>
+    <string name="detail_pending_orders">待确认委托</string>
+    <string name="detail_pending_suffix">委托号末段 %1$s · 等待确认</string>
 </resources>

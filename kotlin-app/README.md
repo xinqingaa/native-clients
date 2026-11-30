@@ -2,12 +2,12 @@
 
 本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
 
-> **当前真实状态（Phase 1–2 已落地）**
+> **当前真实状态（Phase 1–3 已落地）**
 >
-> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**与 **Phase 2 完整会话/持久化闭环**：
+> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**、**Phase 2 会话/持久化闭环**与 **Phase 3 交易闭环 + Compose 混合架构**：
 > - **持久化**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
-> - **会话与弱网（S1 / S2 / S5）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切账号取消旧协程树、`sessionId` 写回屏障、并发 401 单飞刷新）、`ConnectivityManager` 网络句柄切换重连与私有 WS 认证（含 4001 刷新重连）、以及冷启动自选首屏隔离（S1）。
-> - **已落地页面**：5-Tab 导航、游客态与登录态自选（含「持」标）、`ItemTouchHelper` 拖拽排序与 409 版本冲突处理、登录/注册/一键演示登录与游客 `PendingAction` 续接、登录态账户资产与持仓页、设置页真实主题/涨跌色/退出登录，以及 `debugImplementation` 隔离的 `:feature:devtools`（Release 零残留）。交易台 Compose 互操作（Phase 3）与社区多媒体（Phase 5）按路线推进。
+> - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 在 `POST /orders` 前先落盘 `pending_orders`，遇断连/504 丢回执保留意图并按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
+> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一通过 `HarborComposeView` 强制 `DisposeOnViewTreeLifecycleDestroyed` 并经 `HarborTheme` 桥接唯一 XML 色板（S8）；已落地 5-Tab（含交易活跃/待确认角标）、完整交易台 + 15 秒倒计时核对弹窗 + 待确认查单恢复区、委托状态时间线详情、Compose 设置页、账户持仓/委托/成交三段联动、个股详情活动委托/买卖联动，以及 `debugImplementation` 隔离的 `:feature:devtools`（Release 零残留）。高频背压与专业 K 线（Phase 4）、社区多媒体（Phase 5）与性能/JNI/R8/Migration（Phase 6）按路线推进。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -85,7 +85,7 @@ Debug 默认连接设备侧 `http://127.0.0.1:4317`，仅对该回环地址放�
 构建要求为 AGP 9.0.1（内置 Kotlin）、Gradle Wrapper 9.1.0、JDK 17–25、Android SDK Platform 36 和 Build-Tools 36.1.0。应用支持 API 26 及以上设备。一键启动还需要 Node.js 22 或更新版本。工具安装和 Gradle JVM 设置见[环境说明](docs/codex-setup.md)。也可在 `kotlin-app/` 手动构建和检查。
 
 ```bash
-./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
+./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 ```
 
 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `dev.nativeclients.harbor.debug`）与 `app/build/outputs/apk/release/app-release-unsigned.apk`。若 macOS 终端走系统 HTTP 代理拉取依赖，可在 `./gradlew` 后附加 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port> -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=<port>`。
@@ -100,6 +100,11 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 
 ## 当前验证
 
+- **2026-11-30（Phase 3：交易闭环 + 幂等查单恢复 S4 + Compose 互操作 S8 + 进程重建 S3）**：
+  - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --max-workers=2 :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug`（经本地代理首次拉取 `androidx.compose:compose-bom:2025.05.00` 与 `lifecycle-runtime-compose:2.9.4`）全部通过（**3m 16s `BUILD SUCCESSFUL`**）。
+  - 单元测试 **16/16 通过**：`:core:model` 6 项（`MarketRecoveryTest` 3 + `MoneyMathTest` 3）、`:core:network` 7 项（`PublicMarketStoreTest` S1 1 + `SessionIsolationTest` S2 2 + `NetworkHandoffRecoveryTest` S5 1 + `OrderRecoveryTest` S4 504 丢回执重启查单/过期清理/部分成交撤单 3）、`:feature:trade` 3 项（`TradeDraftSavedStateTest` S3 有效预览复用 `clientOrderId`/过期回草稿/改价清预览 3）。
+  - **APK 二进制产物审计**：`app-debug.apk`（12.37 MB）含 `fragment_dev_tools.xml` 与 `:feature:devtools`/`FaultsApi`；`app-release-unsigned.apk`（9.17 MB，当前未启用 R8 裁剪，计划在 Phase 6 S11 治理）中 `:feature:devtools`、`fragment_dev_tools.xml` 与 `FaultsApi` 均为 **0 残留**。
+  - 待真机实测项：真机 504 丢回执下单→杀进程恢复查单（S4）、交易弹窗旋转与后台杀进程恢复（S3）、Compose 设置页切换深浅色/涨跌色与 View 页一致性（S8）、以及 Phase 2 既有待真机项。
 - **2026-11-30（Phase 2：Room/DataStore/Keystore + `SessionContainer` 切号隔离 S2 + 切网恢复 S5 + 登录/自选管理/账户 UI）**：
   - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（**50s `BUILD SUCCESSFUL`**，零新增外网请求）。
   - 单元测试 **7/7 通过**：`:core:model` 3 项（序号缺口、快速重订阅、图表身份防覆盖）+ `:core:network` 4 项（`PublicMarketStoreTest` S1 1 项、`SessionIsolationTest` S2 切号屏障 + 401 单飞刷新 2 项、`NetworkHandoffRecoveryTest` S5 Wi-Fi↔蜂窝句柄切换恢复 1 项）。
@@ -121,7 +126,10 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 | [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) | S1 自选/市场解耦、S5 网络句柄切换重建与私有主题 WS 认证（含 4001 刷新重连） |
 | [MainActivity](app/src/main/java/dev/nativeclients/harbor/ui/MainActivity.kt) | 5-Tab 底部导航宿主、跨旋转 `PendingAction` 续接、主题同步与 Debug HUD |
 | [WatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/WatchlistFragment.kt) · [ManageWatchlistFragment](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ManageWatchlistFragment.kt) | 游客/登录态自选与持仓标记、`ItemTouchHelper` 拖拽排序与 409 版本冲突恢复 |
-| [AuthFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AuthFragment.kt) · [AccountFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AccountFragment.kt) · [SettingsFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/SettingsFragment.kt) | 登录/注册/演示登录、资产盈亏与持仓列表、主题/涨跌色/退出登录与 Debug 入口 |
+| [TradeApi](core/network/src/main/java/dev/nativeclients/harbor/core/network/TradeApi.kt) · [TradeManager](core/network/src/main/java/dev/nativeclients/harbor/core/network/TradeManager.kt) · [MoneyMath](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/MoneyMath.kt) | 6 个交易接口、纯整数分金额计算、提交前 `pending_orders` 落盘与 `504` 丢回执查单恢复（S4） |
+| [HarborTheme](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborTheme.kt) · [HarborComposeView](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborComposeView.kt) | Compose 与 XML 共享唯一色板 Token、动态涨跌色与强制 `DisposeOnViewTreeLifecycleDestroyed` 宿主封装（S8） |
+| [TradeDeskFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskFragment.kt) · [TradeDeskViewModel](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskViewModel.kt) · [TradeConfirmSheetFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeConfirmSheetFragment.kt) | Compose 交易台、五档填价、15 秒倒计时确认弹窗、待确认查单恢复区与 `SavedStateHandle` 进程重建恢复（S3） |
+| [AuthFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AuthFragment.kt) · [AccountFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AccountFragment.kt) · [OrderDetailFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/OrderDetailFragment.kt) · [SettingsFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/SettingsFragment.kt) | 登录/注册/演示登录、持仓/委托/成交联动、Compose 委托状态时间线详情、Compose 设置页与 Debug 入口 |
 | [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（启动/WS/Session/NET 指标、HUD 开关与远程故障注入） |
 
 行情与交易的数据契约见[共享接口说明](../shared/services/docs/api.md)。

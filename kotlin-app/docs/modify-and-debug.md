@@ -2,7 +2,7 @@
 
 本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
 
-> **演进提示**：本手册中的模块路径已对应 **Phase 2 已落地的 10 核心模块**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-2-已落地)）。后续 Phase 3–6 新增类会同步补齐。
+> **演进提示**：本手册中的模块路径已对应 **Phase 3 已落地的 10 核心模块与 Compose 互操作边界**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-3-已落地)）。后续 Phase 4–6 新增类会同步补齐。
 
 ---
 
@@ -13,7 +13,7 @@
 | **接口新增或变更字段** | 1. [api.md](../../shared/services/docs/api.md) 与 `shared/services/src/`<br>2. `:core:model` 对应数据类<br>3. `:core:network` DTO 与映射<br>4. 若需缓存：`:core:storage` Entity + Room `Migration`<br>5. 对应 `:feature:*` 的 `UiState` 与 UI 绑定 | 检查 `@Serializable` 默认值与向前/向后兼容；跑 mock 测试与 `:core:model` 单测 |
 | **调整业务规则**（如手数、佣金、15s 核对） | 1. [product.md](../../docs/product.md)<br>2. `shared/services/src/domain.js`（账本权威）<br>3. 客户端仅同步校验提示与展示格式（`:core:model` / `:feature:trade`） | 客户端不自行裁决成交与账本，金额计算严禁用 `Double` |
 | **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
-| **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `BottomSheetDialogFragment`（配置 `DisposeOnViewTreeLifecycleDestroyed`）<br>2. 对应 `ViewModel` 暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `:core:design` 的 `HarborTheme`） | 不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
+| **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `DialogFragment` 统一调用 `:core:design` 的 `composeContent(...)`（自动配置 `DisposeOnViewTreeLifecycleDestroyed` 与 `HarborTheme`）<br>2. 对应 `ViewModel` 用 `SavedStateHandle` 保存草稿并暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `HarborTheme.colors`，严禁硬编码色板） | 仅 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose；不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
 | **调整冷启动顺序或新增初始化项** | 1. `:app` 的 `StartupGraph` / `HarborApplication` / `AppContainer`<br>2. 明确归类为同步 / 异步并发 / 懒加载 | 对照修改前后 TTID/TTFD 打点，严禁在主线程引入磁盘/网络阻塞 |
 | **修改行情频率处理或 K 线绘制/手势** | 1. 协议接收与合并节流：`:core:network` / 仓库层<br>2. 绘制与触摸拦截：`:feature:market` 的 `CandleChartView` | 检查 `onDraw` 零临时对象分配、历史视口不被新 tick 重置、手势不与父 ScrollView 冲突 |
 
@@ -37,8 +37,8 @@
 | **首屏白屏慢、断线提示不消或接口连不上** | 1. 宿主机执行 `curl http://127.0.0.1:4317/api/v1/health`<br>2. 检查 `adb reverse --list` 是否有 `tcp:4317`<br>3. 查看 Logcat 网络与启动日志 | 断点打在冷启动入口（`MainActivity.onCreate` / `StartupGraph`）与首屏仓库请求处，确认是否被非首页接口拖住 |
 | **报价不更新、切网后卡死或显示旧数据** | 查看 WebSocket 状态机日志（连接、`hello`、`ping/pong`、`epoch`、`sequence` 缺口与 `snapshot`） | 断点打在 `MarketStream` 的心跳超时回调、`ConnectivityMonitor` 网络变更回调与 `TopicSequences` 校验处 |
 | **切换账号后闪现旧账号数据** | 检查 `SessionContainer` 重建日志与请求的 `sessionId` 标记 | 断点打在 `SessionManager.switchSession()` 与仓库写回边界，验证旧 `sessionId` 响应是否被丢弃 |
-| **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `ViewModel` 读取 `SavedStateHandle` 处，以及 `OrderRecoveryCoordinator` 扫描 Room `pending_orders` 处 |
-| **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在提交前 `pending_orders` 落盘处与异常捕获后的恢复分支 |
+| **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `TradeDeskViewModel.restore()` / `TradeDeskSavedState` 读取 `SavedStateHandle` 处，以及 `TradeManager` 初始化扫描 Room `pending_orders` 处 |
+| **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关（`dropNextOrderCommitResponse: true`）复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在 `TradeManager.submitOrder()` 提交前 `savePending` 落盘处与 `TradeManager.recoverPendingOrder()` 的 `findOrder` / 重试分支 |
 | **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 开启 mock 高频压测模式<br>2. 打开 Android Studio Profiler（CPU + Memory Allocation）与 `FrameMetrics` 慢帧日志<br>3. 查 Debug `StrictMode` 违规日志 | 检查 `QuoteListAdapter` 是否走了 `payloads` 分支；检查 `CandleChartView.onDraw` 是否有频繁内存分配或主线程阻塞 |
 | **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 `@Serializable` 模型、Retrofit 接口与 Keep 规则是否被 R8 误裁剪 |
 

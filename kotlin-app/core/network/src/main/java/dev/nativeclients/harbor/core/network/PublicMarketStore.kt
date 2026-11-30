@@ -8,6 +8,7 @@ import dev.nativeclients.harbor.core.model.LocalCacheStore
 import dev.nativeclients.harbor.core.model.MARKET_TOPIC
 import dev.nativeclients.harbor.core.model.MarketState
 import dev.nativeclients.harbor.core.model.MarketStore
+import dev.nativeclients.harbor.core.model.ORDERS_TOPIC
 import dev.nativeclients.harbor.core.model.Quote
 import dev.nativeclients.harbor.core.model.StreamStatus
 import dev.nativeclients.harbor.core.model.quoteTopic
@@ -47,6 +48,7 @@ class PublicMarketStore internal constructor(
     private val sessions: SessionManager? = null,
     private val onFreshQuote: () -> Unit = {},
     private val onDiagnostic: (String, Throwable?) -> Unit = { _, _ -> },
+    private val tradeManager: TradeManager? = null,
 ) : MarketStore {
     constructor(
         api: MarketDataSource?,
@@ -57,7 +59,11 @@ class PublicMarketStore internal constructor(
         sessions: SessionManager? = null,
         onFreshQuote: () -> Unit = {},
         onDiagnostic: (String, Throwable?) -> Unit = { _, _ -> },
-    ) : this(api, stream?.let { MarketConnection(it::receive) }, routes, scope, cache, sessions, onFreshQuote, onDiagnostic)
+        tradeManager: TradeManager? = null,
+    ) : this(
+        api, stream?.let { MarketConnection(it::receive) }, routes, scope, cache, sessions,
+        onFreshQuote, onDiagnostic, tradeManager,
+    )
 
     private val foreground = MutableStateFlow(false)
     private val retry = MutableStateFlow(0)
@@ -257,6 +263,7 @@ class PublicMarketStore internal constructor(
 
     private suspend fun connect(stream: MarketConnection, route: Long, session: SessionContainer?) {
         var backoff = 1_000L
+        val requiredPrivateTopics = if (tradeManager == null) PRIVATE_TOPICS - ORDERS_TOPIC else PRIVATE_TOPICS
         updateStatus(StreamStatus.CONNECTING)
         while (currentCoroutineContext().isActive) {
             var socketToken: String? = null
@@ -284,18 +291,21 @@ class PublicMarketStore internal constructor(
                             sessions?.acceptAccount(session.sessionId, frame.value)
                             if (isSnapshot) privateSnapshots.add(ACCOUNT_TOPIC)
                         }
+                        is MarketFrame.Orders -> if (session != null) {
+                            tradeManager?.acceptOrders(session.sessionId, frame.value)
+                            if (isSnapshot) privateSnapshots.add(ORDERS_TOPIC)
+                        }
                         else -> applyFrame(frame)
                     }
-                    if (session != null && privateSnapshots.size == 2 && isSnapshot) {
+                    val privateReady = session == null || privateSnapshots.containsAll(requiredPrivateTopics)
+                    if (session != null && privateReady && isSnapshot) {
                         sessions?.markPrivateStale(session.sessionId, false)
                     }
                     if (isSnapshot && frame is MarketFrame.Price) {
                         quoteWrites?.trySend(frame.value)
                         if (state.value.watchlist.any { it.id == frame.value.instrumentId }) onFreshQuote()
                     }
-                    if (state.value.liveTopics.containsAll(topics.value) &&
-                        (session == null || privateSnapshots.size == 2)
-                    ) backoff = 1_000L
+                    if (privateReady && state.value.liveTopics.containsAll(topics.value)) backoff = 1_000L
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -392,7 +402,7 @@ class PublicMarketStore internal constructor(
                         )
                     }
                 }
-                is MarketFrame.Watchlist, is MarketFrame.Account -> current
+                is MarketFrame.Watchlist, is MarketFrame.Account, is MarketFrame.Orders -> current
             }
         }
     }

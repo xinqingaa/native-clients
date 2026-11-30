@@ -1,0 +1,24 @@
+<resources>
+    <string name="trade_tab_count">交易 (%1$d)</string>
+    <string name="trade_buy">买入</string>
+    <string name="trade_sell">卖出</string>
+    <string name="trade_cancel">撤单</string>
+    <string name="trade_cancel_failed">撤单失败，请重试</string>
+    <string name="trade_session_ended">登录已失效，请重新登录</string>
+    <string name="trade_view_order">查看委托详情</string>
+    <string name="trade_recover">立即查单恢复</string>
+    <string name="trade_recovering">正在查单…</string>
+    <string name="order_open">已挂单</string>
+    <string name="order_partial">部分成交</string>
+    <string name="order_filled">全部成交</string>
+    <string name="order_canceled">已撤单</string>
+    <string name="order_expired">已过期</string>
+    <string name="order_progress">已成交 %1$d / %2$d 股</string>
+    <string name="trade_order_terms">%1$s · HKD %2$s · %3$d 股</string>
+    <string name="trade_execution_terms">成交价 HKD %1$s · %2$d 股 · 手续费 HKD %3$s</string>
+    <string name="recovery_found">已查回原单</string>
+    <string name="recovery_retried">已幂等重试受理</string>
+    <string name="recovery_expired">预览已过期未受理</string>
+    <string name="recovery_uncertain">仍待确认 · %1$s</string>
+    <string name="trade_pending_hint">结果待确认，已保留本地查单记录，请勿重复下单</string>
+</resources>

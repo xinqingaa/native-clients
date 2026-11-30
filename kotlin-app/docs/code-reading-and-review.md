@@ -2,7 +2,7 @@
 
 本文件回答两个核心问题：**不用逐行通读所有代码，怎么快速看懂整个工程？AI 改完代码后，怎么高效做架构级 Code Review？**
 
-> **状态提示**：**Phase 1–2（10 核心模块骨架 + Room/DataStore/Keystore 持久化 + `SessionContainer` 切号硬隔离 S2 + 切网恢复 S5 + 登录/自选管理/账户资产 UI + Debug 开发者选项）均已落地并通过离线构建与 7 项单测**。下方地图直接对应当前真实源码路径。
+> **状态提示**：**Phase 1–3（10 核心模块骨架 + Room/DataStore/Keystore 持久化 + `SessionContainer` 切号隔离 S2 + 切网恢复 S5 + 纯整数分交易闭环/504 丢回执查单恢复 S4 + Compose 混合架构 S8 + `SavedStateHandle` 进程重建 S3 + Debug 开发者选项）均已落地并通过构建、16 项单测与 Release 零残留审计**。下方地图直接对应当前真实源码路径。
 
 ---
 
@@ -12,30 +12,32 @@
 
 1. **先看入口与作用域装配**：确认对象是谁建的、生命周期归哪一层。
    - 进程级看 `:app` 的 `HarborApplication.kt`、`AppContainer.kt`、`StartupGraph.kt`；
-   - 登录会话级看 `:core:network` 的 `SessionContainer.kt`（27 行）与 `SessionManager.kt`（切号销毁、401 单飞刷新、`sessionId` 写回屏障）。
+   - 登录会话级看 `:core:network` 的 `SessionContainer.kt`（含按 `clientOrderId` 的单笔交易互斥锁）与 `SessionManager.kt`（切号销毁、401 单飞刷新、`sessionId` 写回屏障）。
 2. **再看契约与状态结构体（最值钱的一步）**：
-   - 看 `:core:model` 中的 `MarketData.kt`、`SessionData.kt`、`SessionStore.kt`、`AppDependencies.kt`。
+   - 看 `:core:model` 中的 `MarketData.kt`、`SessionData.kt`、`TradeData.kt`、`MoneyMath.kt`、`TradeStore.kt`、`AppDependencies.kt`。
 3. **顺着状态变化追“副作用”**：
-   - 公开行情与切网恢复看 `:core:network` 的 `PublicMarketStore.kt` + `MarketStream.kt`；
+   - 公开行情与切网恢复看 `:core:network` 的 `PublicMarketStore.kt` + `MarketStream.kt`（含 WS `orders` 私有主题）；
+   - 交易提交前落盘与查单恢复看 `:core:network` 的 `TradeManager.kt` + `TradeSessionState.kt`；
    - 本地落盘看 `:core:storage` 的 `HarborDatabase.kt`（Room 5 表）、`EncryptedCredentialStore.kt`（Keystore AES-GCM）、`AppPreferences.kt`（DataStore）。
 4. **最后按需扫一眼 UI 绑定层**：
-   - 看 `:app` 的 `MainActivity.kt`（5-Tab、跨旋转 `PendingAction`、主题与 HUD）和各 `:feature:*` Fragment（统一用 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`）。
+   - View/XML 页面看 `:app` 的 `MainActivity.kt`（5-Tab、交易角标、`openTrade`/`openOrderDetail`）和 `:feature:market` / `AccountFragment`；
+   - Compose 混合页面先看 `:core:design` 的 `HarborTheme.kt` + `HarborComposeView.kt`（统一强制 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板），再看 `TradeDeskViewModel.kt`（`SavedStateHandle`）、`TradeConfirmSheetFragment.kt`、`OrderDetailFragment.kt` 与 `SettingsFragment.kt`。
 
 ---
 
-## 2. 当前真实 10 模块代码地图（Phase 2 已落地）
+## 2. 当前真实 10 模块代码地图（Phase 3 已落地）
 
 | 模块 | 当前真实职责 | 读什么文件最快上手 |
 | --- | --- | --- |
-| `:app` | 进程入口、`AppContainer`、`StartupGraph`、5-Tab `MainActivity`（含跨旋转 `PendingAction`）、`debug`/`release` 变体 `DevToolsEntry` | `HarborApplication.kt`、`AppContainer.kt`、`StartupGraph.kt`、`MainActivity.kt` |
-| `:core:model` | 纯 Kotlin JVM 领域模型（零 Android 依赖）、`SessionState`/`AccountSnapshot`/`PendingOrderIntent`、`TopicSequences` 与跨模块接口 | `MarketData.kt`、`SessionData.kt`、`SessionStore.kt`、`AppDependencies.kt` |
-| `:core:design` | 共享颜色/浅深色 Token、响应 `PriceColorScheme` 的 `MarketStatus`、`HarborHost` 与 `DevToolsEntry` | `HarborHost.kt`、`MarketStatus.kt`、`res/values/colors.xml` |
-| `:core:network` | `AuthApi`、`PrivateApi`、`SessionContainer`/`SessionManager`（S2）、`MarketApi`/`PublicMarketStore`/`MarketStream`（S1/S5）、debug `FaultsApi` | `SessionContainer.kt`、`SessionManager.kt`、`PublicMarketStore.kt`、`MarketStream.kt` |
-| `:core:storage` | Room `HarborDatabase`（5 表，schema `1.json`）、`RoomLocalCacheStore`、Keystore `EncryptedCredentialStore`、DataStore `AppPreferences` | `HarborDatabase.kt`、`EncryptedCredentialStore.kt`、`AppPreferences.kt` |
-| `:feature:market` | 游客/登录态自选与持仓标记、`ManageWatchlistFragment`（拖拽重排 + 409 冲突）、市场、搜索、详情 + 持仓 + `CandleChartView` | `WatchlistFragment.kt`、`ManageWatchlistFragment.kt`、`DetailFragment.kt`、`CandleChartView.kt` |
+| `:app` | 进程入口、`AppContainer`、`StartupGraph`、5-Tab `MainActivity`（交易角标、跨旋转 `PendingAction`、`openTrade`/`openOrderDetail`）、`debug`/`release` 变体 `DevToolsEntry` | `HarborApplication.kt`、`AppContainer.kt`、`StartupGraph.kt`、`MainActivity.kt` |
+| `:core:model` | 纯 Kotlin JVM 领域模型（零 Android 依赖）、纯整数分 `MoneyMath`、`TradeData`/`TradeStore`、`SessionState`、`TopicSequences` 与路由契约 | `MarketData.kt`、`SessionData.kt`、`TradeData.kt`、`MoneyMath.kt`、`AppDependencies.kt` |
+| `:core:design` | 共享 XML 色板 Token、Compose 主题桥接 `HarborTheme`（S8）、强制 `DisposeOnViewTreeLifecycleDestroyed` 的 `HarborComposeView`、`TradeDisplay` 与 `HarborHost` | `HarborTheme.kt`、`HarborComposeView.kt`、`HarborHost.kt`、`res/values/colors.xml` |
+| `:core:network` | `AuthApi`/`PrivateApi`/`TradeApi`、`SessionContainer`/`SessionManager`（S2）、`TradeManager`（S4 幂等恢复）、`PublicMarketStore`/`MarketStream`（S1/S5/WS `orders`）、debug `FaultsApi` | `SessionManager.kt`、`TradeManager.kt`、`TradeSessionState.kt`、`PublicMarketStore.kt`、`MarketStream.kt` |
+| `:core:storage` | Room `HarborDatabase`（5 表，含 `pending_orders`，schema `1.json`）、`RoomLocalCacheStore`、Keystore `EncryptedCredentialStore`、DataStore `AppPreferences` | `HarborDatabase.kt`、`EncryptedCredentialStore.kt`、`AppPreferences.kt` |
+| `:feature:market` | 游客/登录态自选与持仓标记、`ManageWatchlistFragment`（拖拽重排 + 409 冲突）、市场、搜索、详情 + 持仓 + `DetailTradePanel` 买卖/撤单/查单联动 + `CandleChartView` | `WatchlistFragment.kt`、`ManageWatchlistFragment.kt`、`DetailFragment.kt`、`DetailTradePanel.kt` |
 | `:feature:community` | Phase 1 占位入口（动态广场/路演视频分段骨架，Phase 5 落地大图与 Media3 视频） | `CommunityFragment.kt` |
-| `:feature:trade` | Phase 1 占位入口（Phase 3 落地独立交易台与 Compose 核对弹层） | `TradeDeskFragment.kt` |
-| `:feature:account` | `AuthFragment`（登录/注册/演示登录）、`AccountFragment`（资产与持仓）、`SettingsFragment`（主题/涨跌色/退出/Debug 入口） | `AuthFragment.kt`、`AccountFragment.kt`、`SettingsFragment.kt` |
+| `:feature:trade` | **Compose 交易台与 15s 核对弹窗**：`TradeDeskViewModel`（`SavedStateHandle` S3）、五档填价、整数分估算、待确认查单恢复区（S4 UI）、撤单与成交 | `TradeDeskViewModel.kt`、`TradeDeskSavedState.kt`、`TradeDeskFragment.kt`、`TradeConfirmSheetFragment.kt` |
+| `:feature:account` | `AuthFragment`（登录/注册/演示登录）、`AccountFragment`（持仓/委托/成交三段联动）、**Compose `OrderDetailFragment`**（状态时间线）、**Compose `SettingsFragment`**（S8 主题/涨跌色/退出/Debug 入口） | `AuthFragment.kt`、`AccountFragment.kt`、`OrderDetailFragment.kt`、`SettingsFragment.kt` |
 | `:feature:devtools` | **仅 `debugImplementation` 编译**（Release 变体已关闭）：启动/WS/Session/NET 指标、HUD 开关、远程 `/api/v1/dev/faults` 注入 | `DevToolsFragment.kt`、`DebugStatus.kt` |
 
 ---

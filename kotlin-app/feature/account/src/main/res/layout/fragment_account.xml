@@ -67,13 +67,39 @@
                     android:layout_marginTop="12dp" android:lineSpacingExtra="4dp" />
             </LinearLayout>
 
-            <TextView style="@style/Harbor.SectionTitle" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/positions" />
-            <TextView android:id="@+id/no_positions" style="@style/Harbor.Label"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/no_positions" android:visibility="gone" />
-            <LinearLayout android:id="@+id/position_list" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="vertical" />
+            <RadioGroup android:id="@+id/sections" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:background="@drawable/period_container"
+                android:orientation="horizontal" android:saveEnabled="false">
+                <RadioButton android:id="@+id/positions_tab" style="@style/Harbor.Period"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/positions" />
+                <RadioButton android:id="@+id/orders_tab" style="@style/Harbor.Period"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/account_orders" />
+                <RadioButton android:id="@+id/trades_tab" style="@style/Harbor.Period"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/account_trades" />
+            </RadioGroup>
+
+            <LinearLayout android:id="@+id/positions_panel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/no_positions" style="@style/Harbor.Label"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/no_positions" android:visibility="gone" />
+                <LinearLayout android:id="@+id/position_list" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/history_panel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView android:id="@+id/history_status" style="@style/Harbor.Label"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                <TextView android:id="@+id/history_feedback" style="@style/Harbor.Label"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                <LinearLayout android:id="@+id/history_list" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

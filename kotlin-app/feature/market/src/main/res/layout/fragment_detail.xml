@@ -150,6 +150,20 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <LinearLayout android:id="@+id/trade_panel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:background="@drawable/status_surface" android:orientation="vertical"
+                android:padding="12dp" android:visibility="gone">
+                <LinearLayout android:id="@+id/trade_rows" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+                <TextView android:id="@+id/trade_feedback" style="@style/Harbor.Label"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                <Button android:id="@+id/recovered_order" style="@style/Harbor.LinkButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/trade_view_order" android:visibility="gone" />
+            </LinearLayout>
+
             <LinearLayout android:id="@+id/funds_toggle" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="18dp" android:minHeight="48dp" android:baselineAligned="false"
                 android:gravity="center_vertical" android:orientation="horizontal"
@@ -167,12 +181,14 @@
                 android:layout="@layout/fragment_funds_panel" />
         </LinearLayout>
     </ScrollView>
-    <Button
-        android:id="@+id/trade"
-        style="@style/Harbor.PrimaryButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/screen_gutter"
-        android:layout_marginVertical="8dp"
-        android:text="@string/trade" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_gutter" android:layout_marginVertical="8dp"
+        android:orientation="horizontal">
+        <Button android:id="@+id/buy" style="@style/Harbor.PrimaryButton"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginEnd="8dp" android:text="@string/trade_buy" />
+        <Button android:id="@+id/sell" style="@style/Harbor.SecondaryButton"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/trade_sell" />
+    </LinearLayout>
 </LinearLayout>
