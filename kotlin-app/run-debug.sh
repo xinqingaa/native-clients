@@ -2,7 +2,6 @@
 set -euo pipefail
 
 app_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-service_dir="$app_dir/../shared/services"
 app_id=dev.nativeclients.harbor.debug
 activity="$app_id/dev.nativeclients.harbor.ui.MainActivity"
 mode=run
@@ -107,18 +106,69 @@ esac
 command -v node >/dev/null || fail '找不到 Node.js。共享 mock 需要 Node.js 22 或更新版本。'
 node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)' ||
     fail '共享 mock 需要 Node.js 22 或更新版本。'
+service_dir=$(CDPATH= cd -- "$app_dir/../shared/services" && pwd -P) ||
+    fail '找不到本仓库的 shared/services。'
 
 mock_ready() {
     local origin="http://127.0.0.1:$port"
+    local feed
     curl --noproxy '*' -fsS --max-time 1 "$origin/api/v1/health" 2>/dev/null |
         node -e 'try { if (JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.status !== "ok") process.exitCode = 1 } catch { process.exitCode = 1 }' &&
     curl --noproxy '*' -fsS --max-time 1 "$origin/api/v1/watchlist/example" 2>/dev/null |
-        node -e 'try { if (!Array.isArray(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.instrumentIds)) process.exitCode = 1 } catch { process.exitCode = 1 }'
+        node -e 'try { if (!Array.isArray(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.instrumentIds)) process.exitCode = 1 } catch { process.exitCode = 1 }' ||
+        return 1
+    for feed in posts videos; do
+        curl --noproxy '*' -fsS --max-time 1 "$origin/api/v1/community/$feed?limit=1" 2>/dev/null |
+            node -e 'try { if (!Array.isArray(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.items)) process.exitCode = 1 } catch { process.exitCode = 1 }' ||
+            return 1
+    done
+}
+
+mock_listener_pids() {
+    # Include the socket name so listeners bound to other interfaces are skipped.
+    lsof -nP "-iTCP:$port" -sTCP:LISTEN -Fpn |
+        awk -v port="$port" '
+            /^p[0-9]+$/ { pid = substr($0, 2) }
+            $0 == "n127.0.0.1:" port || $0 == "n*:" port ||
+            $0 == "n[::]:" port || $0 == "n[::ffff:127.0.0.1]:" port {
+                if (pid && !seen[pid]++) print pid
+            }
+        ' || true
+}
+
+stop_stale_mock() {
+    command -v lsof >/dev/null || fail "找不到 lsof，无法确认端口 $port 的监听进程。"
+    local pids pid cwd executable args deadline
+    pids=$(mock_listener_pids)
+    [[ -n "$pids" ]] || return 0
+
+    # Verify every listener before sending any signal.
+    for pid in $pids; do
+        cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null) || cwd=
+        executable=$(ps -p "$pid" -o comm= 2>/dev/null) || executable=
+        args=$(ps -p "$pid" -o command= 2>/dev/null) || args=
+        if [[ $'\n'"$cwd"$'\n' != *$'\n'"n$service_dir"$'\n'* ||
+            "${executable##*/}" != node ||
+            ! "$args" =~ (^|[[:space:]])([^[:space:]]*/)?src/server\.js([[:space:]]|$) ]]; then
+            fail "端口 $port 的监听进程（PID $pid）无法确认为本仓库的 shared/services，请检查端口占用。"
+        fi
+    done
+    printf '停止未通过探活的本仓库 mock（端口 %s）。\n' "$port"
+    for pid in $pids; do
+        kill -TERM "$pid" || fail "无法停止旧 mock（PID $pid）。"
+    done
+
+    deadline=$((SECONDS + 3))
+    while [[ -n $(mock_listener_pids) ]]; do
+        (( SECONDS < deadline )) || fail "旧 mock 收到 SIGTERM 后，端口 $port 未在 3 秒内释放。"
+        sleep 0.1
+    done
 }
 
 if mock_ready; then
     printf '复用已运行的 mock（端口 %s）。\n' "$port"
 else
+    stop_stale_mock
     if ! (cd "$service_dir" && node --input-type=module -e 'await import("ws")' 2>/dev/null); then
         (cd "$service_dir" && npm ci)
     fi

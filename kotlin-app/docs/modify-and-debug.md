@@ -2,7 +2,7 @@
 
 本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
 
-> **演进提示**：本手册中的模块路径已对应 **Phase 4 已落地的 10 核心模块（金融主线 S1–S8 全闭环）**（具体文件名见 [代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图phase-4-已落地)）。后续 Phase 5–6 新增类会同步补齐。
+> **演进提示**：模块入口见[代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图)。S13/S14 的修改落点、断点与真机复现见[社区图文与路演工程手册](community-media.md)。
 
 ---
 
@@ -10,7 +10,7 @@
 
 | 你想改什么 | 改动顺序与落点 | 必查联动点 |
 | --- | --- | --- |
-| **接口新增或变更字段** | 1. [api.md](../../shared/services/docs/api.md) 与 `shared/services/src/`<br>2. `:core:model` 对应数据类<br>3. `:core:network` DTO 与映射<br>4. 若需缓存：`:core:storage` Entity + Room `Migration`<br>5. 对应 `:feature:*` 的 `UiState` 与 UI 绑定 | 检查 `@Serializable` 默认值与向前/向后兼容；跑 mock 测试与 `:core:model` 单测 |
+| **接口新增或变更字段** | 1. [api.md](../../shared/services/docs/api.md) 与 `shared/services/src/`<br>2. `:core:model` 对应数据类<br>3. `:core:network` DTO 与映射<br>4. 若需缓存：`:core:storage` Entity + Room `Migration`<br>5. 对应 `:feature:*` 的 `UiState` 与 UI 绑定 | 检查 DTO 显式映射、默认值与向前/向后兼容；跑 mock 测试与 `:core:model` 单测 |
 | **调整业务规则**（如手数、佣金、15s 核对） | 1. [product.md](../../docs/product.md)<br>2. `shared/services/src/domain.js`（账本权威）<br>3. 客户端仅同步校验提示与展示格式（`:core:model` / `:feature:trade`） | 客户端不自行裁决成交与账本，金额计算严禁用 `Double` |
 | **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
 | **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `DialogFragment` 统一调用 `:core:design` 的 `composeContent(...)`（自动配置 `DisposeOnViewTreeLifecycleDestroyed` 与 `HarborTheme`）<br>2. 对应 `ViewModel` 用 `SavedStateHandle` 保存草稿并暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `HarborTheme.colors`，严禁硬编码色板） | 仅 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose；不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
@@ -40,7 +40,7 @@
 | **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `TradeDeskViewModel.restore()` / `TradeDeskSavedState` 读取 `SavedStateHandle` 处，以及 `TradeManager` 初始化扫描 Room `pending_orders` 处 |
 | **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关（`dropNextOrderCommitResponse: true`）复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在 `TradeManager.submitOrder()` 提交前 `savePending` 落盘处与 `TradeManager.recoverPendingOrder()` 的 `findOrder` / 重试分支 |
 | **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 在「开发者选项」开启 20Hz 高频并切换「行情合批背压」做 A/B 对照<br>2. 观察顶部 HUD 与 `FrameMetricsTracker` 的 `IN/s · PUB/s · JANK% · P95`<br>3. 打开 Android Studio Profiler（CPU + Memory Allocation）检查 `onDraw` 分配 | 检查 `QuoteListAdapter` 整数位掩码 Payload 分支、`PublicMarketStore` 合批窗口、`ChartScrollView.onInterceptTouchEvent` 与 `CandleChartView.onDraw` 零临时分配 |
-| **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 `@Serializable` 模型、Retrofit 接口与 Keep 规则是否被 R8 误裁剪 |
+| **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 DTO 字段映射和实际启用的 R8 / Keep 规则 |
 
 ### 2.3 配合共享 Mock 与开发者选项复现高阶故障（已可用）
 

@@ -251,10 +251,22 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
         if (host === currentHost()) renderRoute()
     }
 
+    override fun onCommunityAppearanceChanged() = renderRoute()
+
     private fun renderRoute() {
         val page = currentHost()?.currentPage
         container.market.selectChart((page as? DetailFragment)?.selection)
         binding.dock.isVisible = page !is DetailFragment && page !is SearchFragment && page !is ManageWatchlistFragment
+        val roadshow = (page as? CommunityFragment)?.isRoadshowSelected == true
+        binding.root.setBackgroundColor(getColor(if (roadshow) DesignR.color.roadshow_stage else DesignR.color.surface))
+        if (roadshow) binding.dock.setBackgroundColor(getColor(DesignR.color.roadshow_dock))
+        else binding.dock.setBackgroundResource(DesignR.drawable.footer_surface)
+        val light = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_NO
+        androidx.core.view.WindowCompat.getInsetsController(window, binding.root).apply {
+            isAppearanceLightStatusBars = light && !roadshow
+            isAppearanceLightNavigationBars = light && !roadshow
+        }
         val tabs = listOf(
             binding.watchTab to binding.watchLabel,
             binding.marketTab to binding.marketLabel,
@@ -265,7 +277,10 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
         tabs.forEachIndexed { index, (button, label) ->
             val active = index == tab.ordinal
             button.isSelected = active
-            val tint = ColorStateList.valueOf(getColor(if (active) DesignR.color.accent else DesignR.color.ink_muted))
+            val color = if (roadshow) {
+                if (active) DesignR.color.roadshow_white else DesignR.color.roadshow_dock_idle
+            } else if (active) DesignR.color.accent else DesignR.color.ink_muted
+            val tint = ColorStateList.valueOf(getColor(color))
             label.compoundDrawableTintList = tint
             label.setTextColor(tint)
         }

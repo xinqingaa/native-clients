@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Market, DomainError } from './domain.js';
+import { Community } from './community.js';
+import { serveMedia, validMediaFault } from './media.js';
 
 const serviceRoot = fileURLToPath(new URL('../', import.meta.url));
 const prototypeRoot = fileURLToPath(new URL('../../../prototype/', import.meta.url));
@@ -18,6 +20,8 @@ const defaultFaults = {
   wsSkipNextSequence: false,
   marketClosed: false,
   allowOrderFill: true,
+  mediaImages: null,
+  mediaVideos: null,
 };
 
 function validRouteRule(rule) {
@@ -30,8 +34,9 @@ function validRouteRule(rule) {
     && (once === undefined || typeof once === 'boolean');
 }
 
-export function createStockServer({ stateFile = null, autoTick = true, now, autoClose = false } = {}) {
+export function createStockServer({ stateFile = null, autoTick = true, now, autoClose = false, mediaRoot = resolve(serviceRoot, '.data/media') } = {}) {
   const market = new Market({ stateFile, now, autoClose });
+  const community = new Community(market);
   let faults = { ...defaultFaults };
   const connections = new Set();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
@@ -101,6 +106,8 @@ export function createStockServer({ stateFile = null, autoTick = true, now, auto
     for (const [key, value] of Object.entries(patch)) {
       let valid;
       switch (key) {
+        case 'mediaImages':
+        case 'mediaVideos': valid = validMediaFault(value); break;
         case 'routeRules': valid = Array.isArray(value) && value.every(validRouteRule); break;
         case 'quoteTickIntervalMs': valid = Number.isInteger(value) && value >= 50 && value <= 10000; break;
         case 'dropNextOrderCommitResponse':
@@ -117,6 +124,10 @@ export function createStockServer({ stateFile = null, autoTick = true, now, auto
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost'); const path = url.pathname;
+      if (path.startsWith('/media/')) {
+        await serveMedia(request, response, path, mediaRoot, { images: faults.mediaImages, videos: faults.mediaVideos });
+        return;
+      }
       if (!path.startsWith('/api/')) {
         const assets = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'] };
         if (request.method !== 'GET' || !assets[path]) { response.writeHead(404); response.end('Not found'); return; }
@@ -135,9 +146,17 @@ export function createStockServer({ stateFile = null, autoTick = true, now, auto
       const body = ['POST', 'PUT'].includes(method) ? await readBody(request) : {};
       const publicPath = ['/api/v1/health', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/instruments', '/api/v1/quotes', '/api/v1/market', '/api/v1/watchlist/example', faultsPath];
       const isPublic = publicPath.includes(path) || /^\/api\/v1\/instruments\/[^/]+\/(candles|funds)$/.test(path);
-      const user = isPublic ? null : market.authenticate(tokenOf(request));
+      const communityPrefix = '/api/v1/community/';
+      const isCommunity = path.startsWith(communityPrefix);
+      const needsUser = isCommunity ? method !== 'GET' || Boolean(request.headers.authorization) : !isPublic;
+      const user = needsUser ? market.authenticate(tokenOf(request)) : null;
       let data; let status = 200;
-      if (method === 'GET' && path === '/api/v1/health') data = { status: 'ok', epoch: market.epoch };
+      if (isCommunity) {
+        const route = path.slice(communityPrefix.length);
+        data = community.route(route, method, url.searchParams, body, user);
+        if (method === 'POST') status = 201;
+      }
+      else if (method === 'GET' && path === '/api/v1/health') data = { status: 'ok', epoch: market.epoch };
       else if (method === 'POST' && path === '/api/v1/auth/login') data = market.login(body);
       else if (method === 'POST' && path === '/api/v1/auth/register') { data = market.session(market.register(body)); status = 201; }
       else if (method === 'POST' && path === '/api/v1/auth/refresh') data = market.refresh(body.refreshToken);

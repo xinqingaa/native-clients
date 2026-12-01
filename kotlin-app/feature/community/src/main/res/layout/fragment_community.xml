@@ -1,18 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
-    android:orientation="vertical">
+    android:background="@color/surface">
 
-    <LinearLayout style="@style/Harbor.CompactHeader">
+    <LinearLayout
+        android:id="@+id/feed_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="48dp"
+        android:orientation="vertical">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/raised"
+            android:scrollbars="none">
+            <LinearLayout
+                android:id="@+id/filters"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp" />
+        </HorizontalScrollView>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/posts"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:scrollbars="none" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/video_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/roadshow_stage"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@color/raised"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp">
+
         <RadioGroup
             android:id="@+id/segments"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:checkedButton="@+id/feed"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:saveEnabled="false">
 
             <RadioButton
                 android:id="@id/feed"
@@ -25,14 +72,10 @@
                 style="@style/Harbor.CommunityTab"
                 android:text="@string/community_video" />
         </RadioGroup>
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/empty"
-        style="@style/Harbor.Card"
-        android:gravity="center"
-        android:paddingVertical="28dp"
-        android:textColor="@color/ink_muted"
-        android:textSize="12sp"
-        android:text="@string/community_feed_empty" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/publish"
+            style="@style/Harbor.CommunityChip"
+            android:text="@string/community_publish" />
+    </LinearLayout>
+</FrameLayout>

@@ -28,7 +28,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import dev.nativeclients.harbor.core.design.R as DesignR
 
+data class LabSwitch(val title: String, val checked: () -> Boolean, val setChecked: (Boolean) -> Unit)
+
 interface DevToolsDependencies {
+    val communityMedia: List<LabSwitch>
     val startupMetrics: StateFlow<StartupMetrics>
     val market: MarketStore
     val session: SessionStore

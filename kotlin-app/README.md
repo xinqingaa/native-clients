@@ -8,7 +8,9 @@
 > - **持久化**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
 > - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 提交前落盘 `pending_orders`、504 丢回执按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
 > - **高频渲染背压与专业 Canvas K 线（S6 / S7）**：`MarketFrameCoalescer` 160ms 最新值合批（快照与私有帧直通）、整数位掩码 DiffUtil Payload 局部刷新、零临时列表分配 `SparklineView`、Debug 专属 `FrameMetricsTracker` 120 帧慢帧/P95 观测与合批 A/B 开关（S6）；纯 Kotlin 原始 `FloatArray` 指标引擎 `ChartIndicators`（`VWAP`/`MA5·10·20`/`BOLL(20,2)`/`MACD(12,26,9)`/`RSI(6,12,24)`）、`ChartViewport` 历史视口时间锚定、`ChartScrollView` 无冲突横滑/双指缩放/十字线交互与严格零分配 `CandleChartView.onDraw`（S7）。
-> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板（S8）；`:feature:devtools` 严格 `debugImplementation` 隔离（Release 零残留）。下一阶段推进社区图文与路演短视频（Phase 5，S13–S14）与底层治理专项（Phase 6，S9–S12）。
+> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板（S8）；`:feature:devtools` 严格 `debugImplementation` 隔离（Release 零残留）。底层治理专项（Phase 6，S9–S12）待推进。
+
+> - **社区图文与路演（Phase 5，S13–S14）**：动态广场接入服务端分页、互动和真实多图，路演使用竖向 ViewPager2、Media3、邻页预缓冲与页面播放器池。运行前执行 `npm --prefix shared/services run media:generate`。验证与调试入口见[社区图文与路演工程手册](docs/community-media.md)。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -17,7 +19,7 @@
 | 文档 | 解决什么问题 |
 | --- | --- |
 | [Flutter 视角读 Android 生态](docs/ecosystem-for-flutter-devs.md) | 本工程核心库与 Android 机制的白话翻译及与 Dart/Flutter 的真实差异 |
-| [代码阅读与 Review 指南](docs/code-reading-and-review.md) | 当前源码与目标 8 模块地图、4 步读码顺序与 PR Review 6 条红线 |
+| [代码阅读与 Review 指南](docs/code-reading-and-review.md) | 当前 10 模块源码地图、4 步读码顺序与 PR Review 6 条红线 |
 | [功能修改与调试排障手册](docs/modify-and-debug.md) | 改字段/改规则/加页面/改渲染的落点，以及按症状打断点、查日志与复现故障 |
 | [DI 选型与 Hilt 对照](docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的原因与 Hilt 机制逐项对照 |
 | [Android 环境配置](docs/codex-setup.md) | Android Studio、SDK、JDK 与 Codex 配置 |
@@ -105,6 +107,11 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 6. **S5 弱网/心跳恢复**：在「开发者选项」点「心跳静默」或停止本地 mock 再启动，观察旧报价保留并标陈旧，恢复后自动重连并同步最新快照；结束后点「一键复位」。
 
 ## 当前验证
+
+- **2026-12-01（Phase 5，社区 S13/S14）**：
+  - Node mock 15 项测试通过。生成的 JPEG 与 H.264/AAC MP4 通过真实 HTTP 读取，视频 Range 实测 206。测试覆盖账号状态、游标、重复写入、区间字节和限速复位。
+  - Android Studio JBR 25 经代理缓存新增依赖，随后 `--offline` 通过核心、交易与社区 JVM 测试、Debug/Release 装包及 App、社区模块的 Debug Lint。Android 单测共 36 项，其中社区 5 项。Release APK 为 12,598,395 B，上一阶段同机 Debug/Release 离线构建的 Release APK 为 9,795,957 B。依赖树、DEX、资源和合并清单审计未发现开发者组件、故障 DTO／接口、社区指标和对照资源、mock 地址与明文放行。
+  - Android 17 / API 37 真机已验证多图筛选、原图预览、标的跳转、游客评论登录续接、列表 500 重试，以及路演首帧、竖滑、暂停、比亚迪行情跳转、离屏释放和 MP4 503 后重试。两种 Surface 均实际出图。采样条件、原始 TTFF 和 S13 待测项见[社区工程手册](docs/community-media.md#2026-12-01-验证记录)。
 
 - **2026-12-01（UI 体验精修 + 开发者选项按原型重做 + Mock 常开市与撮合开关）**：
   - 共享 mock 服务（[domain.js](../shared/services/src/domain.js) · [server.js](../shared/services/src/server.js) · [api.md](../shared/services/docs/api.md)）：`createStockServer` 默认 `autoClose = false` 避免长驻本地调试自动休市，并在 `/api/v1/dev/faults` 新增 `marketClosed`（模拟休市）与 `allowOrderFill`（允许撮合成交）开关；`npm --prefix shared/services test` **13/13 通过**。

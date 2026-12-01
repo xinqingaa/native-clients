@@ -1,6 +1,6 @@
 # 股票共享 mock 服务
 
-为[海港产品](../../docs/product.md)提供会话、自选、行情、K 线、资金流向、账户、委托与成交，通过 HTTP 和 WebSocket 供后续原生 App 使用。业务语义见[接口方案](docs/api.md)，源码分工见[src](src/README.md)。
+为[海港产品](../../docs/product.md)提供会话、自选、行情、K 线、资金流向、账户、委托与成交，以及社区图文和路演，通过 HTTP 和 WebSocket 供后续原生 App 使用。业务语义见[接口方案](docs/api.md)，源码分工见[src](src/README.md)。
 
 ## 运行
 
@@ -18,6 +18,16 @@ STOCK_PORT=4318 npm --prefix shared/services start
 ```
 
 `STOCK_STATE_FILE` 可以指定独立数据文件的绝对路径；默认保存于 `shared/services/.data/state.json`，已经由仓库现有规则忽略。服务重启保留账户账本，但使未完成委托到期并释放冻结，行情和模拟市场时钟重新开始。具体语义见接口方案。
+
+## 生成社区媒体
+
+Python 3 需要 Pillow，FFmpeg 需要 `libx264` 和 AAC 编码器。生成器使用系统 CJK 字体，也可通过 `HARBOR_MEDIA_FONT` 指定字体文件。仓库根目录运行：
+
+```bash
+npm --prefix shared/services run media:generate
+```
+
+输出包含深浅色投研 JPEG、缩略图、封面和 4 条竖屏 MP4，都写入已忽略的 `.data/media/`。素材生成独立于服务启动，可用 `ffprobe` 核对码率和分辨率。社区协议与故障参数见[接口方案](docs/api.md#社区动态流与本地媒体)。
 
 ## 数据与重置
 

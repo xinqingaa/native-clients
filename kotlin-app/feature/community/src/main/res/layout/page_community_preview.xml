@@ -1,0 +1,18 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/artwork"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/retry"
+        style="@style/Harbor.CommunityChip"
+        android:layout_gravity="center"
+        android:minHeight="48dp"
+        android:text="@string/community_preview_retry"
+        android:visibility="gone" />
+</FrameLayout>

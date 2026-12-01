@@ -25,6 +25,7 @@ export class Market {
     this.autoClose = autoClose;
     this.epoch = randomUUID(); this.tickNumber = 0; this.marketStatus = 'OPEN';
     this.users = []; this.sessions = []; this.previews = new Map();
+    this.communityState = {};
     this.quotes = new Map(fixture.instruments.map((item, index) => [item.id, {
       price: cents(item.price), previousClose: cents(item.previousClose), open: cents(item.previousClose),
       high: Math.max(cents(item.price), cents(item.previousClose)) + 55,
@@ -36,6 +37,7 @@ export class Market {
       const stored = JSON.parse(readFileSync(stateFile, 'utf8'));
       if (stored.schemaVersion !== 1) throw new Error('Unsupported mock state schema');
       this.users = stored.users; this.sessions = stored.sessions;
+      this.communityState = stored.community ?? {};
       // Market quotes restart from fixtures. Close outstanding day orders and release their reservations.
       for (const user of this.users) for (const order of user.orders) if (this.isActive(order)) {
         order.status = 'EXPIRED'; order.reservedCents = 0; order.updatedAt = this.now(); order.marketUpdatedAt = this.marketTime(); user.version++;
@@ -49,8 +51,14 @@ export class Market {
   save() {
     if (!this.stateFile) return;
     mkdirSync(dirname(this.stateFile), { recursive: true });
-    writeFileSync(`${this.stateFile}.tmp`, JSON.stringify({ schemaVersion: 1, users: this.users, sessions: this.sessions }));
+    writeFileSync(`${this.stateFile}.tmp`, JSON.stringify({ schemaVersion: 1, users: this.users, sessions: this.sessions, community: this.communityState }));
     renameSync(`${this.stateFile}.tmp`, this.stateFile);
+  }
+  saveCommunity(next) {
+    const previous = this.communityState;
+    this.communityState = next;
+    try { this.save(); }
+    catch (error) { this.communityState = previous; throw error; }
   }
   register(input, demo = false) {
     const email = String(input.email || '').trim().toLowerCase();

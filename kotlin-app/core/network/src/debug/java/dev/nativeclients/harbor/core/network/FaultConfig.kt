@@ -1,4 +1,4 @@
-package dev.nativeclients.harbor.core.model
+package dev.nativeclients.harbor.core.network
 
 data class FaultConfig(
     val routeRules: List<RouteFaultRule>,
@@ -8,6 +8,8 @@ data class FaultConfig(
     val dropNextOrderCommitResponse: Boolean,
     val marketClosed: Boolean = false,
     val allowOrderFill: Boolean = true,
+    val mediaImages: MediaFault? = null,
+    val mediaVideos: MediaFault? = null,
 )
 
 data class RouteFaultRule(
@@ -17,3 +19,5 @@ data class RouteFaultRule(
     val statusCode: Int? = null,
     val once: Boolean? = null,
 )
+
+data class MediaFault(val delayMs: Int?, val bytesPerSecond: Int?, val statusCode: Int?)

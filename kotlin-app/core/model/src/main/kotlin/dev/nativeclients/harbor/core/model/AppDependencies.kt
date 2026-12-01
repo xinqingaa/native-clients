@@ -7,6 +7,7 @@ interface AppDependencies {
     val session: SessionStore
     val trade: TradeStore
     val preferences: PreferencesStore
+    val community: CommunityStore
 }
 
 interface MarketStore {

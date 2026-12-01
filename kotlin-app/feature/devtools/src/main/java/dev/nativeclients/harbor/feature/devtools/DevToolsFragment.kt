@@ -4,13 +4,17 @@ import android.app.Dialog
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.core.design.HarborHost
-import dev.nativeclients.harbor.core.model.FaultConfig
+import dev.nativeclients.harbor.core.network.FaultConfig
+import dev.nativeclients.harbor.core.network.VIDEO_LIMIT_BYTES_PER_SECOND
+import dev.nativeclients.harbor.core.network.feedRule
+import dev.nativeclients.harbor.core.network.roadshowRule
 import dev.nativeclients.harbor.core.network.FaultsApi
 import dev.nativeclients.harbor.core.network.MARKET_DELAY_MS
 import dev.nativeclients.harbor.core.network.MARKET_ERROR_STATUS
@@ -89,6 +93,13 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                 }
             }
         }
+        dependencies.communityMedia.forEach { item ->
+            val control = layoutInflater.inflate(R.layout.row_community_lab_switch, binding.communityLocal, false) as SwitchCompat
+            control.text = item.title
+            control.isChecked = item.checked()
+            control.setOnCheckedChangeListener { _, checked -> item.setChecked(checked) }
+            binding.communityLocal.addView(control)
+        }
         binding.bindFaultControls(dependencies.faultsApi, dependencies.baseUrl ?: dash)
     }
 
@@ -100,6 +111,11 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             marketError to FaultsApi::setMarketError,
             silentHeartbeat to FaultsApi::setSilentHeartbeat,
             dropOrderReceipt to FaultsApi::setDropOrderReceipt,
+            communityFeedError to FaultsApi::setFeedError,
+            communityVideoError to FaultsApi::setRoadshowError,
+            communityImageFailure to FaultsApi::setImageFailure,
+            communityVideoFailure to FaultsApi::setVideoFailure,
+            communityVideoLimit to FaultsApi::setVideoLimit,
         )
         val tickOptions = mapOf(tickNormal.id to 1500, tickFast.id to 200, tickStress.id to 50)
         val configControls = switches.keys + listOf(tickNormal, tickFast, tickStress, skipSequence)
@@ -130,6 +146,11 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             marketError.isChecked = marketRule?.statusCode == MARKET_ERROR_STATUS
             silentHeartbeat.isChecked = config?.wsDropPong == true
             dropOrderReceipt.isChecked = config?.dropNextOrderCommitResponse == true
+            communityFeedError.isChecked = config?.feedRule?.statusCode == MARKET_ERROR_STATUS
+            communityVideoError.isChecked = config?.roadshowRule?.statusCode == MARKET_ERROR_STATUS
+            communityImageFailure.isChecked = config?.mediaImages?.statusCode == 503
+            communityVideoFailure.isChecked = config?.mediaVideos?.statusCode == 503
+            communityVideoLimit.isChecked = config?.mediaVideos?.bytesPerSecond == VIDEO_LIMIT_BYTES_PER_SECOND
             tickFrequency.check(tickOptions.entries.firstOrNull { it.value == config?.quoteTickIntervalMs }?.key ?: View.NO_ID)
             rendering = false
             faultsSummary.text = if (config == null) originLabel else "$originLabel\n${formatFaults(config)}"

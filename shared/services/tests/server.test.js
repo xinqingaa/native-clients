@@ -13,6 +13,8 @@ const faultDefaults = {
   wsSkipNextSequence: false,
   marketClosed: false,
   allowOrderFill: true,
+  mediaImages: null,
+  mediaVideos: null,
 };
 
 async function startServer(application) {
@@ -218,4 +220,119 @@ test('market and fill controls work after the fixture close time and reset toget
   assert.equal(reset.status, 200);
   assert.deepEqual(reset.data, faultDefaults);
   assert.equal((await request('/market')).data.marketStatus, 'OPEN');
+});
+
+test('community pages, scoped cursors, optional identity and idempotent writes', async t => {
+  const application = createStockServer({ autoTick: false });
+  t.after(() => application.close());
+  const { request } = await startServer(application);
+  const route = '/community/posts';
+  const first = (await request(route + '?limit=3')).data;
+  assert.deepEqual(first.items.map(item => item.images.length), [4, 1, 9]);
+  for (const post of first.items) {
+    assert.deepEqual(post.instrumentIds, [...new Set([...post.text.matchAll(/\$(HK\.\d{5})\$/g)].map(match => match[1]))]);
+  }
+  for (const tab of ['recommend', 'following', 'research', 'showcase', 'trending']) {
+    assert.ok((await request(route + '?tab=' + tab)).data.items.length > 0);
+  }
+  assert.equal((await request(route + '?tab=research&cursor=' + first.nextCursor)).error.code, 'INVALID_CURSOR');
+  const seen = new Set(first.items.map(item => item.id));
+  for (let cursor = first.nextCursor; cursor;) {
+    const page = (await request(route + '?limit=25&cursor=' + cursor)).data;
+    for (const item of page.items) {
+      assert.ok(!seen.has(item.id));
+      seen.add(item.id);
+    }
+    cursor = page.nextCursor;
+  }
+  assert.equal(seen.size, 72);
+  assert.equal((await request(route + '/p1/like', { method: 'PUT', body: { enabled: true } })).status, 401);
+  assert.equal((await request(route, { token: 'invalid' })).status, 401);
+  const a = (await request('/auth/login', { method: 'POST', body: fixture.demo })).data.accessToken;
+  const b = (await request('/auth/register', { method: 'POST', body: { email: 'community@example.test', password: 'strong-pass' } })).data.accessToken;
+  const put = (path, token, enabled) => request(path, { method: 'PUT', token, body: { enabled } });
+  assert.equal((await put(route + '/p1/like', a, true)).data.likeCount, 429);
+  assert.equal((await put(route + '/p1/like', a, true)).data.likeCount, 429);
+  assert.equal((await request(route + '/p1', { token: b })).data.liked, false);
+  assert.equal((await put(route + '/p1/save', a, true)).data.saved, true);
+  assert.equal((await request(route + '/p1', { token: b })).data.saved, false);
+  assert.equal((await put('/community/authors/research-desk/follow', a, false)).data.following, false);
+  assert.equal((await request(route + '/p1', { token: a })).data.following, false);
+  assert.equal((await request(route + '/p1', { token: b })).data.following, true);
+  const draft = { text: '留意 $HK.00700$', requestId: 'post-attempt-one' };
+  const post = () => request(route, { method: 'POST', token: a, body: draft });
+  const created = (await post()).data;
+  assert.deepEqual(created.instrumentIds, ['HK.00700']);
+  assert.equal((await post()).data.id, created.id);
+  const comment = () => request(route + '/' + created.id + '/comments', {
+    method: 'POST', token: b, body: { text: '同意', requestId: 'comment-attempt-one' },
+  });
+  assert.equal((await comment()).data.items.length, 1);
+  assert.equal((await comment()).data.items.length, 1);
+  assert.equal((await request(route + '/' + created.id + '/comments')).data.items[0].text, '同意');
+  const videos = (await request('/community/videos?limit=1')).data;
+  assert.ok(videos.nextCursor);
+  const allVideos = await request('/community/videos?limit=20');
+  assert.equal(allVideos.status, 200);
+  assert.equal(allVideos.data.nextCursor, null);
+  const items = allVideos.data.items;
+  assert.equal(items.length, 15);
+  assert.equal(new Set(items.map(video => video.id)).size, 15);
+  assert.equal(new Set(items.map(video => video.videoUrl)).size, 15);
+  const catalog = new Set((await request('/instruments')).data.items.map(item => item.id));
+  assert.deepEqual(new Set(items.map(video => video.instrumentId)), catalog);
+  for (const [index, video] of items.entries()) {
+    const number = index + 1;
+    assert.equal(video.id, `v${number}`);
+    assert.equal(video.coverUrl, `/media/images/video-${number}.jpg`);
+    assert.equal(video.videoUrl, `/media/videos/roadshow-${number}.mp4`);
+  }
+
+  const firstVideos = (await request('/community/videos?limit=6')).data;
+  assert.ok(firstVideos.nextCursor);
+  const secondVideos = (await request(`/community/videos?limit=6&cursor=${firstVideos.nextCursor}`)).data;
+  assert.ok(secondVideos.nextCursor);
+  const thirdVideos = (await request(`/community/videos?limit=6&cursor=${secondVideos.nextCursor}`)).data;
+  assert.equal(thirdVideos.nextCursor, null);
+  assert.deepEqual([firstVideos.items.length, secondVideos.items.length, thirdVideos.items.length], [6, 6, 3]);
+  assert.deepEqual([...firstVideos.items, ...secondVideos.items, ...thirdVideos.items], items);
+  assert.equal(items[0].likeCount, 3820);
+  assert.equal((await put('/community/videos/v1/like', a, true)).data.likeCount, 3821);
+});
+
+test('media Range, streaming limits and reset are independent of business APIs', async t => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const mediaRoot = await mkdtemp(join(tmpdir(), 'harbor-media-test-'));
+  const application = createStockServer({ autoTick: false, mediaRoot });
+  t.after(async () => {
+    await application.close();
+    await rm(mediaRoot, { recursive: true, force: true });
+  });
+  await mkdir(join(mediaRoot, 'videos'));
+  const bytes = Buffer.alloc(4096, 0x66);
+  await writeFile(join(mediaRoot, 'videos', 'test.mp4'), bytes);
+  const { origin, request } = await startServer(application);
+  const url = origin + '/media/videos/test.mp4';
+  const read = (range) => fetch(url, { headers: { Range: range } });
+  const partial = await read('bytes=100-199');
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get('content-range'), 'bytes 100-199/4096');
+  assert.deepEqual(Buffer.from(await partial.arrayBuffer()), bytes.subarray(100, 200));
+  assert.equal((await read('bytes=-10')).headers.get('content-range'), 'bytes 4086-4095/4096');
+  const invalid = await read('bytes=5000-');
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers.get('content-range'), 'bytes */4096');
+  assert.equal((await fetch(url, { method: 'HEAD' })).headers.get('accept-ranges'), 'bytes');
+  const faults = '/dev/faults';
+  assert.equal((await request(faults, { method: 'PUT', body: { mediaVideos: { bytesPerSecond: 8192 } } })).status, 200);
+  const start = performance.now();
+  assert.deepEqual(Buffer.from(await (await fetch(url)).arrayBuffer()), bytes);
+  assert.ok(performance.now() - start >= 450);
+  assert.equal((await request(faults, { method: 'PUT', body: { mediaVideos: { statusCode: 503 } } })).status, 200);
+  assert.equal((await fetch(url)).status, 503);
+  assert.equal((await request('/community/videos')).status, 200);
+  assert.deepEqual((await request(faults, { method: 'DELETE' })).data, faultDefaults);
+  assert.equal((await fetch(url, { method: 'HEAD' })).status, 200);
 });

@@ -15,6 +15,7 @@ interface HarborHost {
     fun showMarketTab()
     fun showCommunityTab()
     fun onWatchlistDrawn()
+    fun onCommunityAppearanceChanged() = Unit
 }
 
 interface DevToolsEntry : DevToolsBridge {

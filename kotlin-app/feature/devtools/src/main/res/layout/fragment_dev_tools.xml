@@ -175,6 +175,23 @@
                 <TextView android:id="@+id/faults_summary" style="@style/Harbor.LabMetric"
                     android:ellipsize="end" android:lines="6" />
             </LinearLayout>
+            <LinearLayout style="@style/Harbor.LabCard">
+                <TextView style="@style/Harbor.LabTitle"
+                    android:accessibilityHeading="true" android:text="社区与路演" />
+                <LinearLayout android:id="@+id/community_local" style="@style/Harbor.LabRowLabel"
+                    android:layout_width="match_parent" android:orientation="vertical" />
+                <View style="@style/Harbor.LabDivider" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/community_feed_error"
+                    style="@style/Harbor.CommunityLabSwitch" android:text="图文接口返回 500" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/community_video_error"
+                    style="@style/Harbor.CommunityLabSwitch" android:text="视频列表返回 500" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/community_image_failure"
+                    style="@style/Harbor.CommunityLabSwitch" android:text="图片返回 503" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/community_video_failure"
+                    style="@style/Harbor.CommunityLabSwitch" android:text="MP4 返回 503" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/community_video_limit"
+                    style="@style/Harbor.CommunityLabSwitch" android:text="视频限速（150 KB/s）" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

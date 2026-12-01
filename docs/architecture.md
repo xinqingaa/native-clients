@@ -19,7 +19,7 @@
 | **ADR-01** | 模块拓扑 | **10 个一等核心模块**：`:app` + 4 个 `:core:*`（`model`/`network`/`storage`/`design`）+ 4 个平级业务 `:feature:*`（`market`/`community`/`trade`/`account`）+ 首期随行的 `:feature:devtools`（`debugImplementation` 隔离，Release 零残留）。仅后期 C++ 性能对照专项按需增加基准模块 `:core:chart-native`。 | 单模块平铺；或把社区多媒体与调试面板边缘化为后期临时外挂 | 金融实时一致性与多媒体/长列表性能优化同为高级客户端架构师的必备核心能力，必须从第一天就纳入统一模块拓扑；`:feature:devtools` 从 Phase 1 起就服务所有场景调试与观测，通过 Gradle 构建变体保证 Release 零残留。 |
 | **ADR-02** | 依赖注入与作用域 | **显式手写作用域容器**（`AppContainer` + 可整体销毁重建的 `SessionContainer`） | Hilt / Dagger 注解生成 | 零代码生成黑盒，面向 Flutter/Dart 背景学习者极易通读对象创建顺序、作用域边界和切账号回收逻辑；仍严格坚持面向接口装配。与 Hilt 的机制对照见 [DI 选型与 Hilt 对照](../kotlin-app/docs/di-and-hilt-guide.md)。 |
 | **ADR-03** | 状态与数据流 | 统一 **UDF 单向数据流**（不可变 `UiState` + 显式 `Action` + 一次性 `Effect`），ViewModel 暴露 `StateFlow` | 分散的多 `LiveData` / 双向数据绑定 / 在 View 回调里直接写业务判断 | 状态迁移集中、纯函数式 Reducer 易于单测与 Code Review，View 与 Compose 消费同一套状态出口。代价是需控制大状态对象频繁拷贝，列表与 K 线高频项需局部拆分或节流。 |
-| **ADR-04** | 网络与序列化 | `OkHttp`（HTTP + WebSocket）+ `Retrofit` + `kotlinx.serialization` | Gson / Moshi 反射序列化；手写全部 URL 拼接 | Retrofit 接口声明即文档；`kotlinx.serialization` 为编译期代码生成，无反射开销且对 R8 混淆友好。 |
+| **ADR-04** | 网络与序列化 | `OkHttp`（HTTP + WebSocket）+ 显式 `JSONObject` 映射，HTTP 共用可取消的 `readData` | Retrofit 与编译期序列化暂缓 | 沿用已验证的错误信封、取消与会话刷新路径。代价是字段映射手写，契约变化由集成测试把关。若多模块重复维护映射或接口数量显著增长，再评估声明式接口。 |
 | **ADR-05** | 本地存储与 SSOT | `Room`（行情快照、当前账号账本快照、待确认订单意图）+ `DataStore`（外观与涨跌色偏好）+ Keystore 加密凭据存储 | 纯内存无落盘；或全塞 `SharedPreferences` | 离线展示、进程被杀恢复、下单结果不明查单、数据库 Schema 升级与回滚兼容都依赖真实持久层。代价是需维护数据表账号隔离与迁移测试。 |
 | **ADR-06** | UI 与混合栈边界 | 单 Activity + Fragment 导航为主；列表与 K 线用 View/XML；交易弹层、订单时间线与设置用 Fragment 内嵌 `ComposeView` | 全 Compose；或同时引入两套导航栈（Fragment + Navigation Compose） | 覆盖存量 Android View 体系（Fragment/RecyclerView/自定义 Canvas View）与 Compose 混合互操作核心难点，且导航与返回栈保持单一事实源。 |
 | **ADR-07** | 金额与精度 | 协议传输十进制字符串；客户端领域层统一转为**整数分（`Long`）或 `BigDecimal`**，严禁 `Double`/`Float` 参与金额计算 | `Double` 直接加减乘除 | 避免浮点精度漂移，展示格式化与账本计算严格分离。 |
@@ -40,7 +40,7 @@ flowchart TD
     FD[":feature:devtools<br/>debugImplementation: 开发者选项与故障实验室"]
 
     CD[":core:design<br/>XML Token / Compose主题桥接 / 公共控件"]
-    CN[":core:network<br/>OkHttp / Retrofit / WS状态机 / 拦截器"]
+    CN[":core:network<br/>OkHttp / DTO 映射 / WS状态机 / 拦截器"]
     CS[":core:storage<br/>Room / DataStore / 加密凭据 / 迁移"]
     CM[":core:model<br/>纯Kotlin领域与契约模型 / 错误与状态枚举"]
     CJ[":core:chart-native<br/>专项基准: NDK / JNI C++ 指标对照"]
@@ -100,11 +100,11 @@ flowchart TD
 ```mermaid
 flowchart TB
     subgraph APP["AppScope（随应用进程存活）"]
-        A1["AppContainer<br/>OkHttpClient / 公共Retrofit / ConnectivityMonitor<br/>AppPreferences(DataStore) / StartupGraph<br/>PublicMarketStore / PublicWsCoordinator"]
+        A1["AppContainer<br/>OkHttpClient / 公共 HTTP API / ConnectivityMonitor<br/>AppPreferences(DataStore) / StartupGraph<br/>PublicMarketStore / PublicWsCoordinator"]
     end
 
     subgraph SESS["SessionScope（随当前登录态存活；退出或切号时整棵销毁重建）"]
-        S1["SessionContainer (sessionId + supervisorScope)<br/>AuthTokenProvider / 私有Retrofit / 私有WS通道<br/>UserRoomDao(按userId隔离) / PendingOrderStore<br/>WatchlistRepo / AccountRepo / OrderRepo"]
+        S1["SessionContainer (sessionId + supervisorScope)<br/>AuthTokenProvider / 私有 HTTP API / 私有WS通道<br/>UserRoomDao(按userId隔离) / PendingOrderStore<br/>WatchlistRepo / AccountRepo / OrderRepo"]
     end
 
     subgraph SCR["ScreenScope（随导航目的地存活；配置变化保留，出栈或进程销毁按规则清理）"]
@@ -190,7 +190,7 @@ stateDiagram-v2
 | 自选、搜索、自选管理 | `RecyclerView` + `ListAdapter`/`DiffUtil` + `ItemTouchHelper` | 高频局部刷新（Payload）与拖拽重排 |
 | 市场、账户 | `RecyclerView` 多类型条目 | 指数卡、广度条、平铺行混排与局部更新 |
 | 个股详情与专业 K 线 | View/XML + 自定义 `CandleChartView`（Canvas：分时/VWAP、日周月K、MA/BOLL、VOL/MACD/RSI）+ 五档盘口 | 测量/布局/绘制、零分配 `onDraw`、手势冲突与高频更新 |
-| 社区（图文动态流 + 路演短视频流） | `:feature:community`：`RecyclerView`（多图 1/4/9 宫格 + Coil/Glide + `RecycledViewPool`）+ `ViewPager2` + `Media3/ExoPlayer` | 一等核心多媒体战场：大图内存/Bitmap OOM 治理、长异构列表流畅度与短视频预加载/首帧起播优化 |
+| 社区（图文动态流 + 路演短视频流） | `:feature:community`：`RecyclerView`（多图 1/4/9 宫格 + Coil + `RecycledViewPool`）+ `ViewPager2` + `Media3/ExoPlayer` | 一等核心多媒体战场：大图内存/Bitmap OOM 治理、长异构列表流畅度与短视频预加载/首帧起播优化 |
 | 交易台与交易弹层 | Fragment 内嵌 `ComposeView` / `BottomSheetDialogFragment` 承载 `ComposeView` | 复杂表单联动、15 秒倒计时、五档填价与步骤状态机 |
 | 订单详情时间线、设置与开发者选项 | `Fragment` 承载 `ComposeView`（开发者选项入口收于设置页底部，仅 `debugImplementation` 接入） | Fragment/Compose 互操作、主题桥接与 Debug/Release 构建变体隔离 |
 
@@ -210,7 +210,7 @@ stateDiagram-v2
   - 建立三项量化基线：Clean Build / 增量构建耗时、Release APK/AAB 各组成部分体积（DEX / 资源 / 字体 / Native so 占比）、R8 混淆后的关键业务冒烟与 `mapping.txt` 堆栈还原验证。
   - 字体与静态资源优化需在候选包上实测中文证券名、等宽数字（tabular）、字重与回退效果。
 - **升级与回滚兼容**：
-  - Room 导出 schema JSON（`exportSchema = true`），每次表结构变更附带 `Migration` 单元测试；网络模型反序列化开启 `ignoreUnknownKeys = true` 并为新增字段提供安全默认值，演练新旧契约及回滚场景。
+  - Room 导出 schema JSON（`exportSchema = true`），每次表结构变更附带 `Migration` 单元测试；显式网络映射仅读取契约字段，并为新增可选字段提供安全默认值，演练新旧契约及回滚场景。
 
 ---
 
@@ -304,12 +304,7 @@ sequenceDiagram
 
 ### 现有实现与目标架构的真实差距
 
-截至当前，`kotlin-app/` 仅完成早期单模块初版架子（游客态公开行情、基础 K 线、基础断线重连），与本架构存在明确差距：
-
-1. **工程结构**：当前为单 `:app` 模块，尚未建立 10 个核心模块的拓扑与构建隔离。
-2. **依赖与启动耦合**：当前 `MarketViewModel` 为 Activity 作用域，且 `MarketApi` 将市场概览与证券资料/报价汇合后才发布自选，违反首屏隔离原则。
-3. **缺失的核心层**：尚无 `AppContainer`/`SessionContainer` 作用域隔离、登录与游客升级流程、Room/DataStore 本地持久化、Compose 互操作页面、交易幂等恢复、社区多媒体模块、`:feature:devtools` 开发者调试面板及 Release R8 基线。
-4. **共享 mock**：尚未实现 `/api/v1/dev/faults` 可控故障与压测入口，以及社区 Feed 与本地真实媒体测试素材（MP4/大图 Range 托管）生成脚本。
+当前源码状态与构建、真机记录见 [Android 工程 README](../kotlin-app/README.md)。S13、S14 的性能结论以同条件真机记录为准。
 
 ### 分阶段实施路线（每阶段均同步更新 `kotlin-app/docs/`）
 
@@ -321,6 +316,12 @@ sequenceDiagram
 6. **Phase 6｜架构师级底层治理专项**：逐项完成主线程卡顿/ANR（**S9**）、C++ JNI 对照（**S10**）、构建/R8/字体与包体治理及 Release 零残留验证（**S11**）、Room 迁移与回滚兼容（**S12**），并按需反推沉淀 `docs/android/` 核心原理正文。
 
 ---
+
+### Phase 5 作用域与资源决策
+
+- 图文使用 View/XML、RecyclerView 与 Coil，图片解码尺寸由 View 决定，共用有限内存和磁盘缓存。图文和视频仅在社区可见后加载，分页状态由页面 ViewModel 管理。个人互动通过既有会话容器续接、刷新与隔离。
+- 路演使用 ViewPager2、Media3 的 `DefaultPreloadManager` 与页面持有的播放器池。最多两个播放器实例，只有当前页绑定 Surface 并播放。邻页缓存仅保留前后各一页，当前页缓冲不足时优先当前页。离屏停止预取、解绑 Surface 和释放播放器，返回用稳定 ID 和位置恢复。默认 `SurfaceView`，低版本上若滑动出现遮盖异常，使用 Debug 对照验证后再决定设备回退策略。
+- 社区复用现有一级导航顺序。标的点击由宿主导航进入个股详情，公开报价复用行情仓储。`src/debug` 装配测试开关和诊断展示，Release 使用固定生产策略。
 
 ## 8. 未来 iOS 阶段的共享契约边界（当前暂停）
 

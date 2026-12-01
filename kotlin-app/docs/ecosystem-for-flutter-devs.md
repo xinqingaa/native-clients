@@ -2,7 +2,7 @@
 
 本文件是工程内阅读手册的“翻译地图”，帮助有资深 Dart / Flutter 背景的开发者快速读懂海港 Android 工程用到的生态库与核心概念，**重点指出相似直觉背后的真实平台差异**，避免按名称机械套用导致误判。
 
-> **状态说明**：本手册覆盖 [架构方案](../../docs/architecture.md) 确立的目标技术栈。其中部分库（如 Retrofit、Room、DataStore、Compose）将在后续分阶段落地，落地前请以 [代码阅读与 Review 指南](code-reading-and-review.md) 中的“当前已有代码映射”为准。
+> **状态说明**：源码入口见[代码阅读与 Review 指南](code-reading-and-review.md)。Coil、ViewPager2 和 Media3 的生命周期对照见[社区图文与路演工程手册](community-media.md)。
 
 ---
 
@@ -13,7 +13,7 @@
 | **并发与异步** | Kotlin Coroutines + `StateFlow` / `SharedFlow` | `Future` / `async-await` + `Stream` / `ValueNotifier` | Dart 默认单 Isolate 事件循环；Android 是**多线程共享内存**，协程切线程（`Dispatchers.IO` / `Main` / `Default`）有真实并发与可见性问题，且**强制绑定 `CoroutineScope` 生命周期**（父取消子全取消）。 |
 | **依赖装配与作用域** | 显式 `AppContainer` + `SessionContainer` | 手写构造函数注入 / 作用域 `ProviderContainer` | 详见 [DI 选型与 Hilt 对照](di-and-hilt-guide.md)。不用 Hilt 注解黑盒，所有对象创建与切号销毁都在两个容器文件里肉眼可见。 |
 | **状态与页面逻辑** | `ViewModel` + 不可变 `UiState`（UDF）+ `SavedStateHandle` | `Bloc` / `Riverpod StateNotifier` | Android 存在**配置变化（旋转/切深色）**与**进程被杀重建（Process Death）**：`ViewModel` 能活过旋转，但**活不过杀进程**；只有 `SavedStateHandle` 和磁盘（Room/DataStore）能活过杀进程。 |
-| **HTTP + WS 网络** | `OkHttp` + `Retrofit` + `kotlinx.serialization` | `Dio` + 接口声明 + `freezed`/`json_serializable` | `Retrofit` 用接口 + 注解描述 HTTP 端点，可读性像 API 文档；`kotlinx.serialization` 是**编译期生成解析代码**（不依赖 JVM 反射，R8 混淆不易炸）。WS 复用同一套 `OkHttpClient` 连接池与拦截器。 |
+| **HTTP + WS 网络** | `OkHttp` + 显式 `JSONObject` 映射 | `Dio` + 手写 `fromJson` | 业务 HTTP 通过可取消的 `readData` 包装回调，调用方的协程取消会取消 OkHttp Call。HTTP 与 WS 共用客户端网络配置。 |
 | **本地持久化** | `Room`（SQLite）+ `DataStore` + Keystore 加密凭据 | `Drift/sqflite` + `SharedPreferences` + `flutter_secure_storage` | `Room` 查询可直接返回 `Flow<T>`，表变动自动推流给 UI；表结构改动必须写 `Migration`（否则升级直接崩溃）。`DataStore` 替代旧 `SharedPreferences`，避免主线程阻塞触发 ANR。 |
 | **主体 UI（列表/K 线）** | Android View / XML + `Fragment` + `RecyclerView` + 自定义 `Canvas` View | 命令式原生树（Flutter 里几乎不会直接写） | View 是**有状态的可变对象树**，不是 Flutter 那样每帧重建不可变 Widget。`Fragment` 有**两套生命周期**（Fragment 实例 vs `viewLifecycleOwner`），收集 `Flow` 必须绑 `viewLifecycleOwner` 否则必然内存泄漏或重复订阅！ |
 | **声明式局部 UI** | Jetpack Compose（通过 `ComposeView` 嵌在 Fragment 内） | Flutter Widget 树 | Compose 的 `@Composable` 函数与 Flutter `build()` 很像，但它是靠**快照状态读取追踪（Snapshot）做局部重组（Recomposition）**，而不是靠 `setState` 整棵子树重跑；且嵌入 Fragment 时必须设置组合释放策略。 |
@@ -38,5 +38,5 @@
    - 直接 `notifyDataSetChanged()` 会导致整屏闪烁、丢掉点击态和掉帧。
    - **Review 要点**：高频行情列表必须走 `ListAdapter` + `DiffUtil.ItemCallback`（按稳定 `instrumentId` 判同），并通过 `getChangePayload` 只局部刷新变动的价位/涨跌字段。
 5. **忽略 Android 的 R8 Release 混淆裁剪**
-   - Flutter Release 是 Dart AOT，很少因为“反射字段名被改掉”导致线上解析失败；Android Release 默认开 R8，会改类名/字段名甚至裁掉看似没调用的代码。
-   - **Review 要点**：所有网络/存储模型使用 `@Serializable`（编译期生成），并定期打 Release 包实测核心路径与 `mapping.txt` 还原。
+   - Flutter Release 是 Dart AOT，很少因为“反射字段名被改掉”导致线上解析失败；Android 构建启用 R8 时会改类名、字段名和裁剪代码。
+   - **Review 要点**：核对实际 Release 变体的 DTO、资源和 R8 设置。启用 R8 后用 Release 包冒烟并验证 `mapping.txt` 还原。

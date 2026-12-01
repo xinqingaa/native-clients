@@ -3,4 +3,12 @@
     <string name="community_video">路演视频</string>
     <string name="community_feed_empty">暂无社区动态</string>
     <string name="community_video_empty">暂无路演视频</string>
+    <string name="community_publish">+ 发动态</string>
+    <string name="community_share">↗ 分享</string>
+    <string name="community_preview_close">关闭图片预览</string>
+    <string name="community_preview_close_symbol">✕</string>
+    <string name="community_preview_page">%1$d / %2$d</string>
+    <string name="community_preview_caption">%1$s · %2$s</string>
+    <string name="community_preview_retry">图片加载失败 · 重试</string>
+    <string name="community_roadshow_retry">加载更多失败 · 点击重试</string>
 </resources>

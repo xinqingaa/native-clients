@@ -25,7 +25,7 @@
 
 ---
 
-## 2. 当前真实 10 模块代码地图（Phase 4 已落地）
+## 2. 当前真实 10 模块代码地图
 
 | 模块 | 当前真实职责 | 读什么文件最快上手 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@
 | `:core:network` | `AuthApi`/`PrivateApi`/`TradeApi`、`SessionContainer`/`SessionManager`（S2）、`TradeManager`（S4 幂等恢复）、`PublicMarketStore` + `MarketFrameCoalescer`（S1/S5/S6 合批背压）+ `MarketStream`、debug `FaultsApi` | `SessionManager.kt`、`TradeManager.kt`、`PublicMarketStore.kt`、`MarketFrameCoalescer.kt`、`MarketStream.kt` |
 | `:core:storage` | Room `HarborDatabase`（5 表，含 `pending_orders`，schema `1.json`）、`RoomLocalCacheStore`、Keystore `EncryptedCredentialStore`、DataStore `AppPreferences` | `HarborDatabase.kt`、`EncryptedCredentialStore.kt`、`AppPreferences.kt` |
 | `:feature:market` | 游客/登录态自选与持仓标记、整数位掩码 Payload `QuoteListAdapter` + 零分配 `SparklineView`（S6）、`ManageWatchlistFragment`、详情 + `DetailTradePanel` + 零分配多手势 `CandleChartView` / `ChartScrollView`（S7） | `QuoteListAdapter.kt`、`SparklineView.kt`、`DetailFragment.kt`、`CandleChartView.kt`、`ChartScrollView.kt` |
-| `:feature:community` | Phase 1 占位入口（动态广场/路演视频分段骨架，Phase 5 落地大图与 Media3 视频） | `CommunityFragment.kt` |
+| `:feature:community` | 图文分类、游标分页与图片回收，Media3 竖屏路演与播放器生命周期 | [社区图文与路演工程手册](community-media.md) |
 | `:feature:trade` | **Compose 交易台与 15s 核对弹窗**：`TradeDeskViewModel`（`SavedStateHandle` S3）、五档填价、整数分估算、待确认查单恢复区（S4 UI）、撤单与成交 | `TradeDeskViewModel.kt`、`TradeDeskSavedState.kt`、`TradeDeskFragment.kt`、`TradeConfirmSheetFragment.kt` |
 | `:feature:account` | `AuthFragment`（登录/注册/演示登录）、`AccountFragment`（持仓/委托/成交三段联动）、**Compose `OrderDetailFragment`**（状态时间线）、**Compose `SettingsFragment`**（S8 主题/涨跌色/退出/Debug 入口） | `AuthFragment.kt`、`AccountFragment.kt`、`OrderDetailFragment.kt`、`SettingsFragment.kt` |
 | `:feature:devtools` | **仅 `debugImplementation` 编译**（Release 变体已关闭）：启动/WS/Session/NET 指标、`FrameMetricsTracker` 慢帧/P95 观测与 S6 合批 A/B 开关、HUD 与远程 `/api/v1/dev/faults` 注入 | `DevToolsFragment.kt`、`DebugStatus.kt`、`FrameMetricsTracker.kt` |

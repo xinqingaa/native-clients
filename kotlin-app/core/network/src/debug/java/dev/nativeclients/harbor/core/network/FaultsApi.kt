@@ -1,7 +1,5 @@
 package dev.nativeclients.harbor.core.network
 
-import dev.nativeclients.harbor.core.model.FaultConfig
-import dev.nativeclients.harbor.core.model.RouteFaultRule
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl
@@ -25,10 +23,10 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
     suspend fun setQuoteTickInterval(intervalMs: Int): FaultConfig = put("quoteTickIntervalMs", intervalMs)
 
     suspend fun setMarketSlow(enabled: Boolean): FaultConfig =
-        updateMarketRule { it.copy(delayMs = if (enabled) MARKET_DELAY_MS else null) }
+        updateRouteRule(MARKET_PATH) { it.copy(delayMs = if (enabled) MARKET_DELAY_MS else null) }
 
     suspend fun setMarketError(enabled: Boolean): FaultConfig =
-        updateMarketRule { it.copy(statusCode = if (enabled) MARKET_ERROR_STATUS else null) }
+        updateRouteRule(MARKET_PATH) { it.copy(statusCode = if (enabled) MARKET_ERROR_STATUS else null) }
 
     suspend fun setSilentHeartbeat(enabled: Boolean): FaultConfig = put("wsDropPong", enabled)
 
@@ -40,12 +38,42 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
         request(Request.Builder().url(url).delete().build())
     }
 
-    private suspend fun updateMarketRule(update: (RouteFaultRule) -> RouteFaultRule): FaultConfig =
+    suspend fun setFeedError(enabled: Boolean): FaultConfig = updateRouteRule(POSTS_PATH) {
+        it.copy(statusCode = if (enabled) MARKET_ERROR_STATUS else null)
+    }
+
+    suspend fun setRoadshowError(enabled: Boolean): FaultConfig = updateRouteRule(VIDEOS_PATH) {
+        it.copy(statusCode = if (enabled) MARKET_ERROR_STATUS else null)
+    }
+
+    suspend fun setImageFailure(enabled: Boolean): FaultConfig = updateMedia("mediaImages") {
+        it.copy(statusCode = if (enabled) 503 else null)
+    }
+
+    suspend fun setVideoFailure(enabled: Boolean): FaultConfig = updateMedia("mediaVideos") {
+        it.copy(statusCode = if (enabled) 503 else null)
+    }
+
+    suspend fun setVideoLimit(enabled: Boolean): FaultConfig = updateMedia("mediaVideos") {
+        it.copy(bytesPerSecond = if (enabled) VIDEO_LIMIT_BYTES_PER_SECOND else null)
+    }
+
+    private suspend fun updateMedia(key: String, update: (MediaFault) -> MediaFault): FaultConfig =
         routeRulesLock.withLock {
             val config = get()
-            val rule = update(config.marketRule ?: RouteFaultRule(MARKET_PATH, method = "GET"))
+            val previous = if (key == "mediaImages") config.mediaImages else config.mediaVideos
+            val next = update(previous ?: MediaFault(null, null, null))
+            val json = JSONObject().put("delayMs", next.delayMs)
+                .put("bytesPerSecond", next.bytesPerSecond).put("statusCode", next.statusCode)
+            put(key, if (json.length() == 0) JSONObject.NULL else json)
+        }
+
+    private suspend fun updateRouteRule(path: String, update: (RouteFaultRule) -> RouteFaultRule): FaultConfig =
+        routeRulesLock.withLock {
+            val config = get()
+            val rule = update(config.routeRules.firstOrNull { it.matchesGet(path) } ?: RouteFaultRule(path, method = "GET"))
             // The mock applies only the first matching rule, so use one rule for both faults.
-            val otherRules = config.routeRules.filterNot { it.matchesMarketGet() }
+            val otherRules = config.routeRules.filterNot { it.matchesGet(path) }
             val rules = if (rule.delayMs == null && rule.statusCode == null) otherRules else otherRules + rule
             if (rules == config.routeRules) config else put("routeRules", JSONArray(rules.map { it.toJson() }))
         }
@@ -73,8 +101,16 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
             dropNextOrderCommitResponse = data.getBoolean("dropNextOrderCommitResponse"),
             marketClosed = data.optBoolean("marketClosed", false),
             allowOrderFill = data.optBoolean("allowOrderFill", true),
+            mediaImages = data.optJSONObject("mediaImages")?.toMediaFault(),
+            mediaVideos = data.optJSONObject("mediaVideos")?.toMediaFault(),
         )
     }
+
+    private fun JSONObject.toMediaFault() = MediaFault(
+        optInt("delayMs").takeIf { has("delayMs") },
+        optInt("bytesPerSecond").takeIf { has("bytesPerSecond") },
+        optInt("statusCode").takeIf { has("statusCode") },
+    )
 
     private fun RouteFaultRule.toJson() = JSONObject()
         .put("path", path)
@@ -89,11 +125,17 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
 }
 
 private const val MARKET_PATH = "/api/v1/market"
+private const val POSTS_PATH = "/api/v1/community/posts"
+private const val VIDEOS_PATH = "/api/v1/community/videos"
+const val VIDEO_LIMIT_BYTES_PER_SECOND = 150_000
 const val MARKET_DELAY_MS = 5_000
 const val MARKET_ERROR_STATUS = 500
 
 val FaultConfig.marketRule: RouteFaultRule?
-    get() = routeRules.firstOrNull { it.matchesMarketGet() }
+    get() = routeRules.firstOrNull { it.matchesGet(MARKET_PATH) }
 
-private fun RouteFaultRule.matchesMarketGet() =
-    path == MARKET_PATH && (method == null || method.equals("GET", ignoreCase = true))
+val FaultConfig.feedRule: RouteFaultRule? get() = routeRules.firstOrNull { it.matchesGet(POSTS_PATH) }
+val FaultConfig.roadshowRule: RouteFaultRule? get() = routeRules.firstOrNull { it.matchesGet(VIDEOS_PATH) }
+
+private fun RouteFaultRule.matchesGet(target: String) =
+    path == target && (method == null || method.equals("GET", ignoreCase = true))

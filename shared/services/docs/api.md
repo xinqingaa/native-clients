@@ -188,19 +188,29 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 | 模拟休市与撮合成交开关 | `PUT /api/v1/dev/faults`（`marketClosed`: 默认 `false`；`allowOrderFill`: 默认 `true`） | 常驻服务默认持续开市可交易（不因后台运行超过 6 小时自动锁死休市）；打开 `marketClosed` 可验证休市拒绝下单；关闭 `allowOrderFill` 可让委托停留在待成交态，便于验证挂单进度与撤单 |
 | 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 全部恢复默认关闭、`1500ms` 推送间隔、开市且允许撮合成交 |
 
-### 社区动态流与本地真实媒体托管（目标设计，待落地）
+### 社区动态流与本地媒体
 
-为支撑一等业务模块 `:feature:community` 的大图内存峰值治理（S13）与路演短视频起播/播放池治理（S14），后续在 `shared/services` 补充社区接口与本地媒体生成托管能力（生成产物存于已忽略的 `shared/services/.data/media/`，不提交进 Git 仓库）：
+社区 JSON 使用 v1 公共信封。公开 GET 支持匿名访问，也可附带有效 Bearer 获取本人互动状态。无效 Bearer 返回 401。写入均需身份，由会话确定用户。
 
-| 方法与路径 | 参数 / 能力 | 说明 |
-| --- | --- | --- |
-| `GET /community/posts` | `tab=recommend\|following\|research`, `cursor?`, `limit?` | 游标分页返回图文动态列表（含作者、正文、`$HK.xxxxx$` 标的列表、多规格图片 URL：缩略图与原图） |
-| `POST /community/posts` / `POST /community/posts/{id}/like` | 需登录 | 发动态、点赞与评论交互 |
-| `GET /community/videos` | `cursor?`, `limit?` | 返回财经路演短视频列表（含标题、关联证券 ID、封面图、MP4 视频 URL、时长与码率元信息） |
-| `GET /media/images/{name}` | 支持可选延迟/限速 | 本地脚本生成的真实多分辨率 JPEG/WebP 测试大图（用于压测 Bitmap 内存与下采样） |
-| `GET /media/videos/{name}` | **支持 HTTP `Range` 分片（206 Partial Content）与带宽限速** | 本地脚本生成的真实多码率 MP4 视频（用于实测 Media3/ExoPlayer 预缓冲与首帧起播 TTFF） |
+| 方法与路径 | 说明 |
+| --- | --- |
+| `GET /community/posts` | `tab=recommend\|following\|research\|showcase\|trending`，默认推荐，可传 `cursor, limit` |
+| `GET /community/posts/{id}` | 单帖内容，也是分享引用的目标 |
+| `POST /community/posts` | `{text,requestId}`，发布文字动态，支持 `$HK.00700$` 标的标记 |
+| `GET /community/posts/{id}/comments` | 公开评论列表，`items` 按时间升序 |
+| `POST /community/posts/{id}/comments` | `{text,requestId}`，返回该帖当前评论列表 |
+| `PUT /community/posts/{id}/like`、`PUT /community/posts/{id}/save` | `{enabled}`，返回更新后的帖子 |
+| `PUT /community/authors/{id}/follow` | `{enabled}`，返回 `authorId, following` |
+| `GET /community/videos` | `cursor, limit`，返回路演列表 |
+| `PUT /community/videos/{id}/like` | `{enabled}`，返回更新后的视频 |
 
-> 上述 `/api/v1/dev/faults` 已在 `server.js` 落地并通过自动化集成测试；`/api/v1/community/*` 与 `/media/*` 为 Phase 5 目标契约规划，尚未写入 `server.js`。
+列表返回 `items, nextCursor`。页长默认 12，范围 1–40，游标与查询及关注身份绑定，末页为 null。游标失效时报 400，刷新可重建列表。写入开关提交目标状态。发帖和评论以当前用户、请求标识和原内容识别重试。更换内容须使用新标识。已有服务状态文件可直接读取，社区写入复用原子文件替换。
+
+帖子包含 `id, category, author, createdAt, text, instrumentIds, images, following, liked, saved, likeCount, commentCount, sharePath`。作者包含 `id, name, badge, color`。图片含标题、副标题、原始尺寸及深浅色缩略图和原图相对路径。视频含 `id, author, title, instrumentId, coverUrl, videoUrl, durationMs, bitrate, liked, likeCount, commentCount`。行情价格从既有报价契约读取。
+
+`GET/HEAD /media/images/{name}.jpg`、`GET/HEAD /media/videos/{name}.mp4` 返回同源媒体字节。视频识别单个 byte range，返回 206，无法满足返回 416 和 `Content-Range: bytes */<size>`。素材由 `npm --prefix shared/services run media:generate` 生成在已忽略的 `.data/media/`。尚未生成的文件返回 404。
+
+列表通过现有 `routeRules` 注入延迟与错误。故障控制增加 `mediaImages` / `mediaVideos`（默认 null），对象允许 `delayMs`（0–30000）、`bytesPerSecond`（8192–10000000）、`statusCode`（404 或 503）。每个传输独立限速。DELETE 复位将两种媒体故障清空。
 
 ## 主要错误
 

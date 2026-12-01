@@ -5,6 +5,7 @@ import dev.nativeclients.harbor.core.model.AppDependencies
 import dev.nativeclients.harbor.core.model.SessionStore
 import dev.nativeclients.harbor.core.model.TradeStore
 import dev.nativeclients.harbor.core.network.AuthApi
+import dev.nativeclients.harbor.core.network.CommunityRepository
 import dev.nativeclients.harbor.core.network.MarketApi
 import dev.nativeclients.harbor.core.network.MarketStream
 import dev.nativeclients.harbor.core.network.PrivateApi
@@ -48,6 +49,7 @@ class AppContainer internal constructor(
         SessionManager(authApi, privateApi, credentials, cache, startupTracker::recordTask)
     }
     override val session: SessionStore get() = sessionManager
+    override val community by lazy { CommunityRepository(origin, ::http, sessionManager) }
     private val tradeManager by lazy { TradeManager(tradeApi, sessionManager, cache, scope, startupTracker::recordTask) }
     override val trade: TradeStore get() = tradeManager
     override val preferences by lazy { AppPreferences(application) }
