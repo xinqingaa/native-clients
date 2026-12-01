@@ -1,222 +1,902 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@color/surface">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:minHeight="52dp" android:baselineAligned="false" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingHorizontal="10dp">
+    <LinearLayout style="@style/Harbor.CompactHeader">
 
-        <ImageButton android:id="@+id/back" style="@style/Harbor.ToolbarIcon"
-            android:contentDescription="@string/back" android:src="@drawable/ic_back" />
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/heading" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:gravity="center" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
-            <TextView android:id="@+id/symbol" style="@style/Harbor.Label" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:textColor="@color/ink_muted" android:textSize="11sp" />
+        <ImageButton
+            android:id="@+id/back"
+            style="@style/Harbor.HeaderAction"
+            android:src="@drawable/ic_detail_back"
+            android:contentDescription="@string/back" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp">
+
+            <TextView
+                android:id="@+id/heading"
+                style="@style/Harbor.CompactTitle"
+                android:textSize="15sp" />
+
+            <TextView android:id="@+id/symbol" style="@style/Harbor.CompactSubtitle" />
         </LinearLayout>
-        <ImageButton android:id="@+id/star" style="@style/Harbor.ToolbarIcon"
-            android:contentDescription="@string/add_watchlist" android:src="@drawable/ic_star" />
+
+        <ImageButton
+            android:id="@+id/star"
+            style="@style/Harbor.HeaderAction"
+            android:src="@drawable/ic_star"
+            android:contentDescription="@string/add_watchlist" />
     </LinearLayout>
 
-    <dev.nativeclients.harbor.feature.market.ChartScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:fillViewport="true" android:scrollbars="none">
+    <dev.nativeclients.harbor.core.design.MarketStatusView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingHorizontal="@dimen/screen_gutter"
-            android:paddingTop="8dp" android:paddingBottom="@dimen/screen_gutter">
+    <dev.nativeclients.harbor.feature.market.ChartScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
 
-            <dev.nativeclients.harbor.core.design.MarketStatusView
-                android:id="@+id/status"
-                style="@style/Harbor.MarketStatus" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="6dp">
 
-            <TextView android:id="@+id/price" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:fontFeatureSettings="tnum" android:letterSpacing="-0.035" android:text="@string/dash"
-                android:textColor="@color/ink" android:textSize="42sp" android:textStyle="bold" />
-            <TextView android:id="@+id/change" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="3dp" android:fontFeatureSettings="tnum" android:textColor="@color/ink_secondary"
-                android:textSize="15sp" android:textStyle="bold" />
-            <TextView android:id="@+id/update_time" style="@style/Harbor.Label"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="7dp" android:textColor="@color/ink_muted" android:textSize="11sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:background="@drawable/header_surface"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="13dp">
 
-            <TextView android:id="@+id/own_position" style="@style/Harbor.Label"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:background="@drawable/status_surface"
-                android:padding="10dp" android:visibility="gone" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_weight="105"
+                    android:layout_marginEnd="10dp">
 
-            <RadioGroup android:id="@+id/periods" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" android:orientation="horizontal">
-                <RadioButton android:id="@+id/minute" style="@style/Harbor.Period" android:text="@string/period_minute" />
-                <RadioButton android:id="@+id/day" style="@style/Harbor.Period" android:text="@string/period_day" />
-                <RadioButton android:id="@+id/week" style="@style/Harbor.Period" android:text="@string/period_week" />
-                <RadioButton android:id="@+id/month" style="@style/Harbor.Period" android:text="@string/period_month" />
+                    <TextView
+                        android:id="@+id/price"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="30sp"
+                        android:fontFamily="sans-serif-black"
+                        android:maxLines="1"
+                        android:letterSpacing="-0.018" />
+
+                    <TextView
+                        android:id="@+id/change"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="4dp"
+                        android:maxLines="1" />
+
+                    <TextView
+                        android:id="@+id/update_time"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="10sp"
+                        android:textColor="@color/ink_muted"
+                        android:layout_marginTop="4dp"
+                        android:drawablePadding="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_weight="115">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:divider="@drawable/stat_gap"
+                        android:showDividers="middle">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_open"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/open"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_close"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/previous_close"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:layout_marginTop="5dp"
+                        android:divider="@drawable/stat_gap"
+                        android:showDividers="middle">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_high"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/high"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_low"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/low"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:layout_marginTop="5dp"
+                        android:divider="@drawable/stat_gap"
+                        android:showDividers="middle">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_turnover"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/turnover"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                style="@style/Harbor.CompactText"
+                                android:text="@string/metric_volume"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_muted"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/volume"
+                                style="@style/Harbor.CompactText"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/header_surface">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="6dp">
+
+                    <RadioGroup
+                        android:id="@+id/periods"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:checkedButton="@id/day"
+                        android:layout_weight="1">
+
+                        <RadioButton
+                            android:id="@+id/minute"
+                            style="@style/Harbor.ChartPeriod"
+                            android:text="@string/period_minute" />
+
+                        <RadioButton
+                            android:id="@+id/day"
+                            style="@style/Harbor.ChartPeriod"
+                            android:text="@string/period_day"
+                            android:layout_marginStart="2dp" />
+
+                        <RadioButton
+                            android:id="@+id/week"
+                            style="@style/Harbor.ChartPeriod"
+                            android:text="@string/period_week"
+                            android:layout_marginStart="2dp" />
+
+                        <RadioButton
+                            android:id="@+id/month"
+                            style="@style/Harbor.ChartPeriod"
+                            android:text="@string/period_month"
+                            android:layout_marginStart="2dp" />
+                    </RadioGroup>
+
+                    <Button
+                        android:id="@+id/zoom_out"
+                        android:enabled="false"
+                        style="@style/Harbor.CompactButton"
+                        android:background="@drawable/control_surface"
+                        android:text="@string/zoom_minus"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:padding="0dp"
+                        android:contentDescription="@string/chart_zoom_out"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/zoom_in"
+                        android:enabled="false"
+                        style="@style/Harbor.CompactButton"
+                        android:background="@drawable/control_surface"
+                        android:text="@string/zoom_plus"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:padding="0dp"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@string/chart_zoom_in"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider"
+                    android:importantForAccessibility="no" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:minHeight="24dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/chart_reading"
+                        android:visibility="gone"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="10sp"
+                        android:textColor="@color/ink_secondary"
+                        android:layout_width="match_parent" />
+
+                    <TextView
+                        android:id="@+id/chart_overlay_reading"
+                        android:visibility="gone"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="10sp"
+                        android:textColor="@color/ink_secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="3dp" />
+
+                    <TextView
+                        android:id="@+id/chart_sub_reading"
+                        android:visibility="gone"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="10sp"
+                        android:textColor="@color/ink_secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="3dp" />
+                </LinearLayout>
+
+                <FrameLayout android:layout_width="match_parent" android:layout_height="268dp">
+
+                    <dev.nativeclients.harbor.feature.market.CandleChartView
+                        android:id="@+id/chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/candlestick_chart"
+                        android:visibility="invisible" />
+
+                    <TextView
+                        android:id="@+id/chart_status"
+                        style="@style/Harbor.CompactText"
+                        android:text="@string/chart_loading"
+                        android:textSize="12sp"
+                        android:textColor="@color/ink_muted"
+                        android:layout_gravity="center"
+                        android:accessibilityLiveRegion="polite" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:id="@+id/chart_dates"
+                        android:layout_gravity="bottom"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="50dp"
+                        android:paddingBottom="3dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/start_date"
+                            style="@style/Harbor.CompactText"
+                            android:textSize="10sp"
+                            android:textColor="@color/ink_muted"
+                            android:layout_width="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/middle_date"
+                            style="@style/Harbor.CompactText"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/ink_muted"
+                            android:textSize="10sp" />
+
+                        <TextView
+                            android:id="@+id/end_date"
+                            style="@style/Harbor.CompactText"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:gravity="end"
+                            android:textColor="@color/ink_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/latest"
+                        style="@style/Harbor.CompactButton"
+                        android:background="@drawable/chip_solid"
+                        android:text="@string/latest"
+                        android:textColor="@color/on_accent"
+                        android:textSize="11sp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_marginEnd="12dp"
+                        android:layout_marginBottom="52dp"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:elevation="4dp"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:id="@+id/overlay_controls"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/Harbor.CompactText"
+                            android:text="@string/overlay_title"
+                            android:textSize="10sp"
+                            android:textColor="@color/ink_muted"
+                            android:layout_marginEnd="6dp" />
+
+                        <RadioGroup
+                            android:id="@+id/chart_overlays"
+                            android:orientation="horizontal"
+                            android:baselineAligned="false"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checkedButton="@id/chart_ma">
+
+                            <RadioButton
+                                android:id="@+id/chart_ma"
+                                style="@style/Harbor.ChartIndicator"
+                                android:text="@string/chart_ma" />
+
+                            <RadioButton
+                                android:id="@+id/chart_boll"
+                                style="@style/Harbor.ChartIndicator"
+                                android:text="@string/chart_boll"
+                                android:layout_marginStart="4dp" />
+
+                            <RadioButton
+                                android:id="@+id/chart_none"
+                                style="@style/Harbor.ChartIndicator"
+                                android:text="@string/chart_none"
+                                android:layout_marginStart="4dp" />
+                        </RadioGroup>
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        style="@style/Harbor.CompactText"
+                        android:text="@string/sub_indicator_title"
+                        android:textSize="10sp"
+                        android:textColor="@color/ink_muted"
+                        android:layout_marginEnd="6dp" />
+
+                    <RadioGroup
+                        android:id="@+id/chart_sub_indicators"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkedButton="@id/chart_vol">
+
+                        <RadioButton
+                            android:id="@+id/chart_vol"
+                            style="@style/Harbor.ChartIndicator"
+                            android:text="@string/chart_vol" />
+
+                        <RadioButton
+                            android:id="@+id/chart_macd"
+                            style="@style/Harbor.ChartIndicator"
+                            android:text="@string/chart_macd"
+                            android:layout_marginStart="4dp" />
+
+                        <RadioButton
+                            android:id="@+id/chart_rsi"
+                            style="@style/Harbor.ChartIndicator"
+                            android:text="@string/chart_rsi"
+                            android:layout_marginStart="4dp" />
+                    </RadioGroup>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:id="@+id/position_card"
+                style="@style/Harbor.Card"
+                android:layout_marginBottom="0dp"
+                android:paddingVertical="11dp"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp">
+
+                    <TextView
+                        android:id="@+id/own_position"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:maxLines="2" />
+
+                    <TextView
+                        android:id="@+id/position_pnl"
+                        style="@style/Harbor.CompactText"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/position_sell"
+                    style="@style/Harbor.CompactButton"
+                    android:background="@drawable/chip_surface"
+                    android:text="@string/trade_sell"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="5dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/trade_panel"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/trade_rows" />
+
+                <TextView
+                    android:id="@+id/trade_feedback"
+                    style="@style/Harbor.CompactText"
+                    android:textSize="12sp"
+                    android:textColor="@color/ink_secondary"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/recovered_order"
+                    style="@style/Harbor.CompactButton"
+                    android:background="@drawable/chip_selected"
+                    android:text="@string/trade_view_order"
+                    android:textColor="@color/accent"
+                    android:layout_marginHorizontal="12dp"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="5dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/detail_panels"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checkedButton="@id/detail_book"
+                android:background="@drawable/segment_track"
+                android:padding="3dp"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="10dp">
+
+                <RadioButton
+                    android:id="@+id/detail_book"
+                    style="@style/Harbor.Segment"
+                    android:text="@string/five_level_book"
+                    android:layout_width="0dp"
+                    android:layout_weight="1" />
+
+                <RadioButton
+                    android:id="@+id/detail_funds"
+                    style="@style/Harbor.Segment"
+                    android:text="@string/funds_flow"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp" />
+
+                <RadioButton
+                    android:id="@+id/detail_discussion"
+                    style="@style/Harbor.Segment"
+                    android:text="@string/stock_discussion"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp" />
             </RadioGroup>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" android:baselineAligned="false" android:orientation="horizontal">
-                <RadioGroup android:id="@+id/chart_overlays" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp" android:layout_weight="1" android:orientation="horizontal">
-                    <RadioButton android:id="@+id/chart_ma" style="@style/Harbor.Period" android:text="@string/chart_ma"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                    <RadioButton android:id="@+id/chart_boll" style="@style/Harbor.Period" android:text="@string/chart_boll"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                    <RadioButton android:id="@+id/chart_none" style="@style/Harbor.Period" android:text="@string/chart_none"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                </RadioGroup>
-                <RadioGroup android:id="@+id/chart_sub_indicators" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="horizontal">
-                    <RadioButton android:id="@+id/chart_vol" style="@style/Harbor.Period" android:text="@string/chart_vol"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                    <RadioButton android:id="@+id/chart_macd" style="@style/Harbor.Period" android:text="@string/chart_macd"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                    <RadioButton android:id="@+id/chart_rsi" style="@style/Harbor.Period" android:text="@string/chart_rsi"
-                        android:layout_width="0dp" android:layout_weight="1" android:paddingHorizontal="1dp" />
-                </RadioGroup>
-            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/book_panel"
+                style="@style/Harbor.Card"
+                android:layout_marginTop="6dp">
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:minHeight="48dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/chart_reading" style="@style/Harbor.Label" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1" android:textSize="12sp" android:visibility="gone" />
-                <Button android:id="@+id/latest" style="@style/Harbor.LinkButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
-                    android:text="@string/latest" android:textSize="12sp" android:visibility="gone" />
-            </LinearLayout>
-            <TextView android:id="@+id/chart_overlay_reading" style="@style/Harbor.Label"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textSize="11sp" android:visibility="gone" />
-            <TextView android:id="@+id/chart_sub_reading" style="@style/Harbor.Label"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp"
-                android:textSize="11sp" android:visibility="gone" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dp">
 
-            <TextView android:id="@+id/chart_status" style="@style/Harbor.Label" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:paddingVertical="20dp"
-                android:text="@string/chart_loading" />
-            <dev.nativeclients.harbor.feature.market.CandleChartView android:id="@+id/chart" android:layout_width="match_parent"
-                android:layout_height="225dp" android:contentDescription="@string/candlestick_chart" android:visibility="gone" />
-            <LinearLayout android:id="@+id/chart_dates" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:baselineAligned="false" android:orientation="horizontal" android:layout_marginEnd="46dp" android:visibility="gone">
-                <TextView android:id="@+id/start_date" style="@style/Harbor.Label" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/ink_muted" android:textSize="11sp" />
-                <TextView android:id="@+id/end_date" style="@style/Harbor.Label" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:textColor="@color/ink_muted" android:textSize="11sp" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/bid_ratio"
+                        style="@style/Harbor.CompactText"
+                        android:text="@string/bid_ratio_missing"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="22dp" android:baselineAligned="false" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_open" />
-                    <TextView android:id="@+id/open" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="6dp"
+                        android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:id="@+id/book_ratio"
+                        android:background="@drawable/chip_surface"
+                        android:clipToOutline="true"
+                        android:layout_marginHorizontal="6dp">
+
+                        <View
+                            android:id="@+id/bid_ratio_bar"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:visibility="gone" />
+
+                        <View
+                            android:id="@+id/ask_ratio_bar"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/ask_ratio"
+                        style="@style/Harbor.CompactText"
+                        android:text="@string/ask_ratio_missing"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_high" />
-                    <TextView android:id="@+id/high" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_low" />
-                    <TextView android:id="@+id/low" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" android:baselineAligned="false" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_close" />
-                    <TextView android:id="@+id/previous_close" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_volume" />
-                    <TextView android:id="@+id/volume" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/metric_turnover" />
-                    <TextView android:id="@+id/turnover" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/bids"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="10dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/asks"
+                        android:layout_weight="1" />
                 </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="26dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView style="@style/Harbor.SectionTitle" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:text="@string/order_book" />
-                <TextView android:id="@+id/lot_size" style="@style/Harbor.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="9dp" android:baselineAligned="false" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="start" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/bid" />
-                    <TextView android:id="@+id/bid" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="end" android:orientation="vertical">
-                    <TextView style="@style/Harbor.Label" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="11sp" android:text="@string/ask" />
-                    <TextView android:id="@+id/ask" style="@style/Harbor.MetricValue"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout android:id="@+id/trade_panel" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="16dp"
-                android:background="@drawable/status_surface" android:orientation="vertical"
-                android:padding="12dp" android:visibility="gone">
-                <LinearLayout android:id="@+id/trade_rows" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical" />
-                <TextView android:id="@+id/trade_feedback" style="@style/Harbor.Label"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite" android:visibility="gone" />
-                <Button android:id="@+id/recovered_order" style="@style/Harbor.LinkButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/trade_view_order" android:visibility="gone" />
-            </LinearLayout>
-
-            <LinearLayout android:id="@+id/funds_toggle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="18dp" android:minHeight="48dp" android:baselineAligned="false"
-                android:gravity="center_vertical" android:orientation="horizontal"
-                android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
-                <TextView style="@style/Harbor.SectionTitle" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:text="@string/funds" />
-                <TextView android:id="@+id/funds_net" style="@style/Harbor.Label"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                <ImageView android:id="@+id/funds_chevron" android:layout_width="20dp" android:layout_height="20dp"
-                    android:layout_marginStart="4dp" android:importantForAccessibility="no" android:rotation="180" android:src="@drawable/ic_back" />
-            </LinearLayout>
-
-            <ViewStub android:id="@+id/funds_stub" android:inflatedId="@id/funds_body"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
+            <ViewStub
+                android:id="@+id/funds_stub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="10dp"
                 android:layout="@layout/fragment_funds_panel" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/discussion_panel"
+                style="@style/Harbor.Card"
+                android:layout_marginTop="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Harbor.CompactText"
+                    android:id="@+id/discussion_title"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/Harbor.CompactText"
+                    android:text="@string/discussion_entry_detail"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_muted"
+                    android:layout_marginTop="4dp" />
+
+                <Button
+                    android:id="@+id/open_community"
+                    style="@style/Harbor.CompactButton"
+                    android:background="@drawable/chip_selected"
+                    android:text="@string/open_community"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/accent"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="7dp" />
+            </LinearLayout>
         </LinearLayout>
     </dev.nativeclients.harbor.feature.market.ChartScrollView>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/screen_gutter" android:layout_marginVertical="8dp"
-        android:orientation="horizontal">
-        <Button android:id="@+id/buy" style="@style/Harbor.PrimaryButton"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:layout_marginEnd="8dp" android:text="@string/trade_buy" />
-        <Button android:id="@+id/sell" style="@style/Harbor.SecondaryButton"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="@string/trade_sell" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:background="@drawable/footer_surface"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <LinearLayout
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:id="@+id/footer_star"
+            android:gravity="center"
+            android:layout_marginEnd="8dp"
+            android:focusable="true"
+            android:importantForAccessibility="yes"
+            android:foreground="?attr/selectableItemBackground">
+
+            <TextView
+                android:id="@+id/footer_star_icon"
+                style="@style/Harbor.CompactText"
+                android:text="@string/star_outline"
+                android:textSize="17sp"
+                android:textColor="@color/ink_secondary" />
+
+            <TextView
+                android:id="@+id/footer_star_label"
+                style="@style/Harbor.CompactText"
+                android:text="@string/detail_add_star"
+                android:textSize="10sp"
+                android:textColor="@color/ink_secondary"
+                android:layout_marginTop="2dp"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:id="@+id/footer_discuss"
+            android:gravity="center"
+            android:layout_marginEnd="8dp"
+            android:focusable="true"
+            android:importantForAccessibility="yes"
+            android:foreground="?attr/selectableItemBackground">
+
+            <TextView
+                android:id="@+id/footer_discuss_icon"
+                style="@style/Harbor.CompactText"
+                android:text="@string/discussion_icon"
+                android:textSize="17sp"
+                android:textColor="@color/ink_secondary" />
+
+            <TextView
+                android:id="@+id/footer_discuss_label"
+                style="@style/Harbor.CompactText"
+                android:text="@string/detail_discuss_action"
+                android:textSize="10sp"
+                android:textColor="@color/ink_secondary"
+                android:layout_marginTop="2dp"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/buy"
+            style="@style/Harbor.CompactButton"
+            android:background="@drawable/solid_action"
+            android:text="@string/trade_buy"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:textColor="@color/on_accent"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/sell"
+            style="@style/Harbor.CompactButton"
+            android:background="@drawable/solid_action"
+            android:text="@string/trade_sell"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="40dp"
+            android:textColor="@color/on_accent"
+            android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

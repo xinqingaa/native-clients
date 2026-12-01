@@ -1,33 +1,54 @@
 <resources>
     <string name="developer_options">开发者选项</string>
-    <string name="startup_title">启动节点（距 appCreate，ms）</string>
-    <string name="startup_metrics">appCreate %1$d · activityCreate %2$s\nTTID %3$s · TTFD %4$s · FreshQuote %5$s</string>
-    <string name="hud_metrics">TTID %1$s · TTFD %2$s ms\n%3$s\n%4$s · NET#%5$d\nIN %6$d/s · PUB %7$d/s · JANK %8$d%%</string>
+    <string name="guide_title">使用说明</string>
+    <string name="guide_message" formatted="false">1. 正常买卖与实时成交\n保持「模拟休市」关闭、「允许撮合成交」开启。到「交易」页按对手价下单，查看 15 秒核对、委托受理和自动成交。\n\n2. 测试挂单与撤单\n关闭「允许撮合成交」后下单。委托会停在「待成交」，可以从交易页、个股详情或委托详情撤单。\n\n3. 测试下单丢回执后的查单恢复（S4）\n开启「下单后丢回执 504」并下单。出现待确认卡片后，可以杀进程重启，在交易页点击「查询委托状态」，核对原委托是否恢复以及是否只有一笔。\n\n4. 对比 20Hz 高频背压（S6）\n开启「悬浮性能 HUD」，选择「20Hz · 50ms」，回到自选页滚动。点 HUD 右侧「调试」来回切换「行情合批背压」，再次滚动并对比 PUB/s 与 JANK%。\n\n5. 测试冷启动隔离与弱网恢复（S1 / S5）\n开启「/market 慢接口 5s」后重启 App，看自选首屏是否照常打开，再切到市场看慢加载。也可开启「WS 心跳假死」后回到自选，在下一次 ping 发出后约 10 秒观察断连重连。测试完点击「一键复位全部故障」。</string>
+
+    <string name="observation_title">实时观测与性能（客户端）</string>
+    <string name="debug_hud_enabled">悬浮性能 HUD</string>
+    <string name="debug_hud_description">顶部常驻 FPS、推流与 WS 指标，右侧可直达本面板</string>
+    <string name="hud_open_dev_tools">调试</string>
+    <string name="hud_metrics">FPS %1$d · IN %2$d/s · PUB %3$d/s · JANK %4$d%%\nWS %5$s · %6$s · NET#%7$d</string>
+    <string name="startup_metrics">冷启动 · TTID %1$s ms · TTFD %2$s ms</string>
     <string name="session_guest">GUEST</string>
     <string name="session_id">SESS#%1$d</string>
-    <string name="session_details">%1$s · %2$s · privateStale=%3$s</string>
-    <string name="network_generation">NET#%1$d</string>
-    <string name="stream_metrics">WS %1$s · epoch %2$s · 活跃订阅 %3$d</string>
-    <string name="mock_origin">baseUrl %1$s</string>
-    <string name="debug_hud_enabled">显示顶部调试状态条</string>
-    <string name="s6_title">高频背压与帧率观测（S6）</string>
-    <string name="s6_stream_metrics">incoming %1$d/s · published %2$d/s · coalesced %3$d</string>
-    <string name="s6_frame_metrics">FrameMetrics 慢帧 %1$.1f%% · P95 %2$.1f ms\n慢帧 %3$d / %4$d · 冻结帧 %5$d</string>
-    <string name="s6_coalescing_enabled">行情合批背压</string>
-    <string name="s6_reset_frame_metrics">重置帧率统计</string>
-    <string name="faults_title">远程 mock 故障</string>
-    <string name="faults_refresh">读取当前配置</string>
-    <string name="faults_market_slow">市场概览延迟 5 秒</string>
-    <string name="faults_market_error">市场概览返回 500</string>
-    <string name="faults_high_frequency">开启 20 Hz 行情</string>
-    <string name="faults_silent_heartbeat">开启 WS 心跳静默</string>
+    <string name="session_network">Session %1$s · NET#%2$d</string>
+    <string name="stream_metrics">WS %1$s · epoch %2$s · 订阅 %3$d</string>
+    <string name="s6_stream_metrics">IN %1$d/s · PUB %2$d/s · 合并 %3$d</string>
+    <string name="s6_frame_metrics">P95 %1$.1f ms · JANK %2$.1f%%</string>
+    <string name="s6_coalescing_enabled">行情合批背压（S6）</string>
+    <string name="s6_coalescing_description">默认 160ms 合批，关闭后可在 20Hz 下对照慢帧率</string>
+    <string name="s6_reset_frame_metrics">重置帧率</string>
+
+    <string name="market_controls_title">交易与行情控制（服务端 mock）</string>
+    <string name="market_closed">模拟休市</string>
+    <string name="market_closed_description">开启后拒绝新委托并暂停报价跳动</string>
+    <string name="allow_order_fill">允许撮合成交</string>
+    <string name="allow_order_fill_description">关闭后挂单正常受理但暂不成交，便于测试撤单</string>
+    <string name="quote_tick_interval">行情推流频率</string>
+    <string name="quote_tick_normal">正常\n1500ms</string>
+    <string name="quote_tick_fast">5Hz\n200ms</string>
+    <string name="quote_tick_stress">20Hz\n50ms</string>
+
+    <string name="faults_title">故障注入（服务端 mock）</string>
+    <string name="faults_refresh">读取配置</string>
+    <string name="faults_market_slow">/market 慢接口 5s（S1）</string>
+    <string name="faults_market_slow_description">市场概览延迟 5 秒，用于观察自选首屏是否独立加载</string>
+    <string name="faults_market_error">/market 500 报错（S1）</string>
+    <string name="faults_market_error_description">市场概览返回 500，用于验证页面错误提示与重试</string>
+    <string name="faults_silent_heartbeat">WS 心跳假死（S5）</string>
+    <string name="faults_silent_heartbeat_description">拦截 pong，触发超时重连与快照恢复</string>
     <string name="faults_skip_sequence">触发一次序号缺口</string>
-    <string name="faults_drop_order_receipt">模拟一次下单丢回执</string>
-    <string name="faults_reset">复位全部故障</string>
+    <string name="faults_skip_sequence_description">跳过下一条推送序号，观察客户端重拉快照</string>
+    <string name="faults_skip_action">触发</string>
+    <string name="faults_drop_order_receipt">下单后丢回执 504（S4）</string>
+    <string name="faults_drop_order_receipt_description">下次下单受理后丢弃回执，触发查单恢复</string>
+    <string name="faults_reset">一键复位全部故障</string>
     <string name="faults_loading">正在请求 mock…</string>
+    <string name="faults_synced">已同步服务端配置</string>
     <string name="faults_error">请求失败 · %1$s</string>
     <string name="faults_unconfigured">未配置 mock 地址</string>
-    <string name="faults_config">行情推送间隔 %1$d ms\n心跳静默 %2$s · 序号缺口 %3$s · 下单丢回执 %4$s\n已配置路由规则 %5$d 条</string>
+    <string name="mock_origin">baseUrl %1$s</string>
+    <string name="faults_config">行情 %1$d ms · 休市 %2$s · 撮合 %3$s\n心跳静默 %4$s · 序号缺口 %5$s · 下单丢回执 %6$s\n已配置路由规则 %7$d 条</string>
     <string name="faults_rule">%1$s %2$s</string>
     <string name="faults_rule_delay">延迟 %1$d ms</string>
     <string name="faults_rule_status">HTTP %1$d</string>

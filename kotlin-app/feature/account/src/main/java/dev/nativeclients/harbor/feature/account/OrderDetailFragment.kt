@@ -4,21 +4,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,22 +27,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.nativeclients.harbor.core.design.HarborCard
-import dev.nativeclients.harbor.core.design.HarborHeading
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.HarborTheme
-import dev.nativeclients.harbor.core.design.HarborValue
 import dev.nativeclients.harbor.core.design.cancelMessage
 import dev.nativeclients.harbor.core.design.composeContent
 import dev.nativeclients.harbor.core.design.labelRes
 import dev.nativeclients.harbor.core.design.marketTradeTime
+import dev.nativeclients.harbor.core.model.Instrument
 import dev.nativeclients.harbor.core.model.Order
+import dev.nativeclients.harbor.core.model.OrderSide
+import dev.nativeclients.harbor.core.model.OrderStatus
 import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.model.TradeRecord
 import dev.nativeclients.harbor.core.model.isActive
@@ -89,45 +93,30 @@ private fun OrderDetailScreen(host: HarborHost, orderId: String, back: () -> Uni
     var canceling by remember(identity, orderId) { mutableStateOf(false) }
     var cancelResult by remember(identity, orderId) { mutableStateOf<String?>(null) }
 
-    Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(HarborTheme.colors.surface)) {
+        AccountHeader("委托详情", back)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = back) { Text(stringResource(DesignR.string.back)) }
-                    HarborHeading("委托详情")
-                }
-            }
             when {
                 identity !is SessionState.Authenticated -> item {
-                    HarborCard {
-                        Text("登录后查看委托")
-                        TextButton(onClick = { host.navigator.openAuth() }) { Text(stringResource(DesignR.string.login_register)) }
+                    AccountCard {
+                        AccountText("登录后查看委托", 13)
+                        AccountAction(stringResource(DesignR.string.login_register), { host.navigator.openAuth() })
                     }
                 }
                 order == null -> item {
-                    HarborCard {
-                        Text(when {
-                            error != null -> error.orEmpty()
-                            orders == null -> "正在同步委托…"
-                            else -> "未找到该委托"
-                        })
-                        TextButton(onClick = { scope.launch { trade.refreshOrdersAndTrades() } }) {
-                            Text(stringResource(DesignR.string.retry))
-                        }
+                    AccountCard {
+                        AccountText(error ?: if (orders == null) "正在同步委托…" else "未找到该委托", 13)
+                        AccountAction(stringResource(DesignR.string.retry), { scope.launch { trade.refreshOrdersAndTrades() } })
                     }
                 }
                 else -> {
                     item {
-                        val instrument = catalog.firstOrNull { it.id == order.instrumentId }
                         OrderSummary(
-                            order = order,
-                            instrument = instrument?.let { "${it.name} · ${it.symbol}" } ?: order.instrumentId,
-                            busy = canceling,
-                            result = cancelResult,
+                            order, catalog.firstOrNull { it.id == order.instrumentId }, canceling, cancelResult,
                             cancel = {
                                 if (!canceling) {
                                     canceling = true
@@ -142,14 +131,7 @@ private fun OrderDetailScreen(host: HarborHost, orderId: String, back: () -> Uni
                             },
                         )
                     }
-                    item { HarborHeading("委托时间线") }
-                    // The mock records submission and acceptance together at creation.
-                    item { TimelineEntry("提交委托", order.marketCreatedAt) }
-                    item { TimelineEntry("受理挂单", order.marketCreatedAt) }
-                    items(fills, key = { it.id }) { fill -> FillEntry(fill) }
-                    if (!order.status.isActive) item {
-                        TimelineEntry(stringResource(order.status.labelRes()), order.marketUpdatedAt)
-                    }
+                    item { OrderTimeline(order, fills) }
                 }
             }
         }
@@ -157,48 +139,103 @@ private fun OrderDetailScreen(host: HarborHost, orderId: String, back: () -> Uni
 }
 
 @Composable
-private fun OrderSummary(order: Order, instrument: String, busy: Boolean, result: String?, cancel: () -> Unit) {
-    HarborCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(instrument, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Surface(shape = CircleShape, color = HarborTheme.colors.sunken) {
-                Text(stringResource(order.status.labelRes()), Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    color = if (order.status.isActive) HarborTheme.colors.accent else HarborTheme.colors.inkSecondary)
+private fun OrderSummary(order: Order, instrument: Instrument?, busy: Boolean, result: String?, cancel: () -> Unit) {
+    val colors = HarborTheme.colors
+    Surface(
+        Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = colors.raised, shadowElevation = 1.dp,
+    ) {
+        Box {
+            Box(Modifier.matchParentSize()) {
+                Box(Modifier.width(3.dp).fillMaxHeight()
+                    .background(if (order.status == OrderStatus.FILLED) colors.fall else colors.accent))
+            }
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    AccountText(stringResource(order.side.labelRes()), 16,
+                        color = if (order.side == OrderSide.BUY) colors.rise else colors.fall, weight = FontWeight.ExtraBold)
+                    AccountText(instrument?.let { "${it.name} (${it.symbol})" } ?: order.instrumentId, 16,
+                        Modifier.weight(1f), weight = FontWeight.ExtraBold)
+                    AccountText(stringResource(order.status.labelRes()), 10,
+                        Modifier.background(colors.accentSoft, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
+                        color = colors.accent, weight = FontWeight.Bold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OrderValue("委托价 / 数量", "${order.limitPrice} × ${order.quantity}", Modifier.weight(1f))
+                    OrderValue("成交均价 / 累计佣金", "${order.averageFillPrice ?: "—"} · HKD ${order.fee}", Modifier.weight(1f))
+                }
+                AccountText(stringResource(DesignR.string.order_progress, order.filledQuantity, order.quantity), 12,
+                    color = colors.inkSecondary)
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50.dp)).background(colors.sunken)) {
+                    val fraction = (order.filledQuantity.toFloat() / order.quantity.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.accent))
+                }
+                OrderValue("委托单号", order.id)
+                OrderValue("幂等标识 (clientOrderId)", order.clientOrderId)
+                if (order.status.isActive) {
+                    AccountAction(
+                        stringResource(if (busy) R.string.canceling_order else R.string.cancel_remaining), cancel,
+                        modifier = Modifier.align(Alignment.End), background = colors.riseSoft,
+                        color = colors.rise, enabled = !busy,
+                    )
+                }
+                result?.let { AccountText(it, 12, color = colors.accent) }
             }
         }
-        HarborValue("方向", stringResource(order.side.labelRes()))
-        HarborValue("限价", "HKD ${order.limitPrice}")
-        HarborValue("委托量", "${order.quantity} 股")
-        HarborValue("已成交量", "${order.filledQuantity} 股")
-        HarborValue("成交均价", order.averageFillPrice?.let { "HKD $it" } ?: "—")
-        HarborValue("累计手续费", "HKD ${order.fee}")
-        HarborValue("客户委托号", order.clientOrderId)
-        if (order.status.isActive) {
-            Button(
-                enabled = !busy,
-                onClick = cancel,
-            ) { Text(if (busy) "正在撤单…" else stringResource(DesignR.string.trade_cancel)) }
-        }
-        result?.let { Text(it, color = HarborTheme.colors.accent) }
     }
 }
 
 @Composable
-private fun FillEntry(fill: TradeRecord) {
-    TimelineEntry(
-        "成交 ${fill.quantity} 股",
-        fill.marketExecutedAt,
-        stringResource(DesignR.string.trade_execution_terms, fill.price, fill.quantity, fill.fee),
-    )
+private fun OrderValue(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        AccountText(label, 11, color = HarborTheme.colors.inkMuted)
+        AccountText(value, 12, weight = FontWeight.Bold)
+    }
 }
 
 @Composable
-private fun TimelineEntry(title: String, time: Long, description: String? = null) {
-    HarborCard {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HarborValue(title, marketTradeTime(time))
-            description?.let { Text(it, color = HarborTheme.colors.inkSecondary) }
+private fun OrderTimeline(order: Order, fills: List<TradeRecord>) {
+    AccountCard {
+        AccountText("状态演进时间线", 13, weight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            // The service records submission and acceptance together at creation.
+            TimelineEntry("提交委托", order.marketCreatedAt, first = true)
+            TimelineEntry("受理挂单", order.marketCreatedAt, last = fills.isEmpty() && order.status.isActive)
+            fills.forEachIndexed { index, fill ->
+                TimelineEntry(
+                    "成交 ${fill.quantity} 股", fill.marketExecutedAt,
+                    last = index == fills.lastIndex && order.status.isActive,
+                    description = stringResource(DesignR.string.trade_execution_terms, fill.price, fill.quantity, fill.fee),
+                )
+            }
+            if (!order.status.isActive) {
+                TimelineEntry(stringResource(order.status.labelRes()), order.marketUpdatedAt, last = true)
+            }
         }
+    }
+}
+
+@Composable
+private fun TimelineEntry(
+    title: String,
+    time: Long,
+    first: Boolean = false,
+    last: Boolean = false,
+    description: String? = null,
+) {
+    val colors = HarborTheme.colors
+    Column(
+        Modifier.fillMaxWidth().drawBehind {
+            val x = 5.dp.toPx()
+            val y = 9.dp.toPx()
+            drawLine(colors.divider, Offset(x, if (first) y else 0f), Offset(x, if (last) y else size.height),
+                strokeWidth = 1.dp.toPx())
+            drawCircle(colors.accent, radius = x, center = Offset(x, y))
+        }.padding(start = 20.dp, bottom = if (last) 0.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        AccountText(title, 13, weight = FontWeight.SemiBold)
+        AccountText(marketTradeTime(time), 11, color = colors.inkMuted)
+        description?.let { AccountText(it, 11, color = colors.inkSecondary) }
     }
 }

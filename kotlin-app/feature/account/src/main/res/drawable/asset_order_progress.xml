@@ -1,0 +1,11 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background" android:drawable="@drawable/chip_surface" />
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape>
+                <solid android:color="@color/accent" />
+                <corners android:radius="50dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

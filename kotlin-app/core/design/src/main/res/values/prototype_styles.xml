@@ -1,0 +1,109 @@
+<resources>
+    <style name="Harbor.CompactText" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <style name="Harbor.CompactHeader" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/header_surface</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Harbor.CompactTitle" parent="Harbor.CompactText">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Harbor.CompactSubtitle" parent="Harbor.CompactText">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/ink_muted</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:drawablePadding">4dp</item>
+    </style>
+
+    <style name="Harbor.HeaderAction" parent="Harbor.ToolbarIcon">
+        <item name="android:layout_width">34dp</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:padding">7dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <style name="Harbor.CompactChoice" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:button">@null</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Harbor.Segment" parent="Harbor.CompactChoice">
+        <item name="android:background">@drawable/segment_background</item>
+        <item name="android:textColor">@color/segment_ink</item>
+        <item name="android:paddingHorizontal">7dp</item>
+        <item name="android:paddingVertical">6dp</item>
+    </style>
+
+    <style name="Harbor.FilterChip" parent="Harbor.CompactChoice">
+        <item name="android:background">@drawable/filter_chip_background</item>
+        <item name="android:textColor">@color/filter_chip_ink</item>
+        <item name="android:paddingHorizontal">11dp</item>
+        <item name="android:paddingVertical">5dp</item>
+    </style>
+
+    <style name="Harbor.ChartPeriod" parent="Harbor.CompactChoice">
+        <item name="android:background">@drawable/chart_period_background</item>
+        <item name="android:textColor">@color/chart_period_ink</item>
+        <item name="android:paddingHorizontal">9dp</item>
+        <item name="android:paddingVertical">5dp</item>
+    </style>
+
+    <style name="Harbor.ChartIndicator" parent="Harbor.CompactChoice">
+        <item name="android:background">@drawable/chart_indicator_background</item>
+        <item name="android:textColor">@color/chart_indicator_ink</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingHorizontal">7dp</item>
+        <item name="android:paddingVertical">3dp</item>
+    </style>
+
+    <style name="Harbor.CompactButton" parent="Widget.AppCompat.Button">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Harbor.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:layout_marginVertical">10dp</item>
+        <item name="android:background">@drawable/card_surface</item>
+        <item name="android:elevation">1dp</item>
+        <item name="android:padding">14dp</item>
+    </style>
+</resources>

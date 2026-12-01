@@ -2,41 +2,37 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="@dimen/screen_gutter">
+    android:background="@color/surface"
+    android:orientation="vertical">
 
-    <TextView
-        style="@style/Harbor.HeaderTitle"
-        android:layout_width="match_parent"
-        android:layout_weight="0"
-        android:accessibilityHeading="true"
-        android:text="@string/community_tab" />
+    <LinearLayout style="@style/Harbor.CompactHeader">
+        <RadioGroup
+            android:id="@+id/segments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checkedButton="@+id/feed"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <RadioGroup
-        android:id="@+id/segments"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/period_container"
-        android:checkedButton="@id/feed"
-        android:orientation="horizontal">
+            <RadioButton
+                android:id="@id/feed"
+                style="@style/Harbor.CommunityTab"
+                android:layout_marginEnd="18dp"
+                android:text="@string/community_feed" />
 
-        <RadioButton
-            android:id="@+id/feed"
-            style="@style/Harbor.Period"
-            android:text="@string/community_feed" />
-
-        <RadioButton
-            android:id="@+id/video"
-            style="@style/Harbor.Period"
-            android:text="@string/community_video" />
-    </RadioGroup>
+            <RadioButton
+                android:id="@+id/video"
+                style="@style/Harbor.CommunityTab"
+                android:text="@string/community_video" />
+        </RadioGroup>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/empty"
-        style="@style/Harbor.Label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="32dp"
+        style="@style/Harbor.Card"
+        android:gravity="center"
+        android:paddingVertical="28dp"
+        android:textColor="@color/ink_muted"
+        android:textSize="12sp"
         android:text="@string/community_feed_empty" />
 </LinearLayout>

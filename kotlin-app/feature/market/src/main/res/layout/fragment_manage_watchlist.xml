@@ -1,34 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:paddingHorizontal="@dimen/screen_gutter" android:paddingTop="12dp">
+    android:background="@color/surface" android:orientation="vertical">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+    <LinearLayout style="@style/Harbor.CompactHeader">
 
-        <Button android:id="@+id/discard" style="@style/Harbor.LinkButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp" android:text="@string/discard_watchlist" />
-        <TextView android:id="@+id/heading" style="@style/Harbor.HeaderTitle"
-            android:gravity="center" android:text="@string/manage_watchlist" android:textSize="20sp" />
-        <Button android:id="@+id/save" style="@style/Harbor.LinkButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="12dp" android:text="@string/save_watchlist" android:enabled="false" />
+        <Button android:id="@+id/discard" style="@style/Harbor.CompactButton"
+            android:layout_height="34dp" android:background="@drawable/chip_surface"
+            android:backgroundTint="@null" android:paddingHorizontal="10dp" android:text="@string/discard_watchlist" />
+        <TextView android:id="@+id/heading" style="@style/Harbor.CompactTitle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="8dp"
+            android:gravity="center" android:text="@string/manage_watchlist" android:textSize="16sp" />
+        <Button android:id="@+id/save" style="@style/Harbor.CompactButton"
+            android:layout_height="34dp" android:background="@drawable/chip_selected"
+            android:backgroundTint="@null" android:paddingHorizontal="10dp"
+            android:text="@string/save_watchlist" android:textColor="@color/accent" android:enabled="false" />
     </LinearLayout>
 
     <TextView android:id="@+id/message" style="@style/Harbor.Label"
-        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="8dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp" android:layout_marginVertical="8dp"
         android:background="@drawable/status_surface" android:padding="12dp" android:accessibilityLiveRegion="polite"
         android:visibility="gone" />
     <Button android:id="@+id/reload" style="@style/Harbor.LinkButton"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp"
         android:text="@string/watchlist_reload" android:visibility="gone" />
     <TextView android:id="@+id/hint" style="@style/Harbor.Label"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginVertical="8dp" android:text="@string/watchlist_drag_hint" android:visibility="gone" />
+        android:layout_marginHorizontal="14dp" android:layout_marginVertical="8dp"
+        android:text="@string/watchlist_drag_hint" android:visibility="gone" />
     <TextView android:id="@+id/empty" style="@style/Harbor.Label"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginVertical="16dp" android:text="@string/empty_watchlist" android:visibility="gone" />
+        android:layout_marginHorizontal="14dp" android:layout_marginVertical="16dp"
+        android:text="@string/empty_watchlist" android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/draft"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

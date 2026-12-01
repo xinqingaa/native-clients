@@ -2,6 +2,9 @@ package dev.nativeclients.harbor.feature.market
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -53,21 +56,43 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
             if (isMinute) refreshChart(publish = false)
         }
 
+    internal var latestPrice: Float? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (step > 0f) {
+                prepareLatestPrice()
+                postInvalidateOnAnimation()
+            }
+        }
+
     private val density = resources.displayMetrics.density
-    private val labelSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
+    private val labelSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, resources.displayMetrics)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var upColor = context.changeColor(1)
     private var downColor = context.changeColor(-1)
     private val accent = context.getColor(DesignR.color.accent)
-    private val ink = context.getColor(DesignR.color.ink_secondary)
+    private val ink = context.getColor(DesignR.color.ink_muted)
+    private val plotLeft = 6f * density
     private val gridPaint = Paint().apply {
         color = context.getColor(DesignR.color.chart_grid)
-        strokeWidth = density
+        strokeWidth = 0.7f * density
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ink
         textSize = labelSize
     }
+    private val calloutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = labelSize * 0.95f
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val latestTextPaint = Paint(calloutPaint).apply { color = context.getColor(DesignR.color.on_accent) }
+    private val latestBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+    private val latestGuide = linePaint(accent, 0.8f).apply {
+        pathEffect = DashPathEffect(floatArrayOf(2f * density, 2f * density), 0f)
+    }
+    private val areaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val areaColor = context.getColor(DesignR.color.accent_soft)
     private val barPaint = Paint()
     private val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
     private val dashEffect = DashPathEffect(floatArrayOf(4f * density, 3f * density), 0f)
@@ -79,6 +104,8 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     }
 
     private val pricePath = Path()
+    private val areaPath = Path()
+    private val latestGuidePath = Path()
     private val vwapPath = Path()
     private val overlayPaths = Array(3) { Path() }
     private val subPaths = Array(3) { Path() }
@@ -86,13 +113,20 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     private val rsiGuides = Path()
     private val crosshairPath = Path()
     private val pricePaint = linePaint(accent, 1.5f)
-    private val vwapPaint = linePaint(context.getColor(DesignR.color.chart_indicator_gold))
     private val indicatorPaints = arrayOf(
-        linePaint(accent), vwapPaint, linePaint(context.getColor(DesignR.color.chart_indicator_violet)),
+        linePaint(context.getColor(DesignR.color.chart_indicator_gold)),
+        linePaint(context.getColor(DesignR.color.chart_ma10)),
+        linePaint(context.getColor(DesignR.color.chart_indicator_violet)),
     )
 
     private val priceLabels = Array(4) { "" }
     private val priceLabelY = FloatArray(priceLabels.size)
+    private val highCallout = PriceCallout()
+    private val lowCallout = PriceCallout()
+    private var latestLabelPrice = Float.NaN
+    private var latestLabel = ""
+    private var latestY = 0f
+    private var latestLabelEnd = 0f
     private val subTitles = arrayOf(
         context.getString(R.string.chart_vol), context.getString(R.string.chart_macd), context.getString(R.string.chart_rsi),
     )
@@ -158,10 +192,7 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         }
 
         override fun onScale(detector: ScaleGestureDetector): Boolean {
-            val start = viewport.startIndex
-            val count = viewport.visibleCount
-            viewport.zoom(detector.scaleFactor, detector.focusX / plotRight, candles)
-            if (start != viewport.startIndex || count != viewport.visibleCount) refreshChart()
+            zoomAt(detector.scaleFactor, (detector.focusX - plotLeft) / (plotRight - plotLeft))
             return true
         }
     }).apply {
@@ -206,16 +237,32 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         refreshChart()
     }
 
+    fun zoomBy(scaleFactor: Float) {
+        if (step <= 0f) return
+        exitReading()
+        zoomAt(scaleFactor, if (viewport.pinnedToLatest) 1f else 0.5f)
+    }
+
+    private fun zoomAt(scaleFactor: Float, focus: Float) {
+        val start = viewport.startIndex
+        val count = viewport.visibleCount
+        viewport.zoom(scaleFactor, focus, candles)
+        if (start != viewport.startIndex || count != viewport.visibleCount) refreshChart()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val axisWidth = max(50f * density, labelSize * 5f)
         plotRight = max(w * 0.6f, w - axisWidth)
         labelX = plotRight + 4f * density
-        priceTop = labelSize
-        priceBottom = h * 0.70f
-        separatorY = h * 0.74f
-        subTop = separatorY + labelSize + 5f * density
-        subBottom = h - 5f * density
+        priceTop = 10f * density
+        priceBottom = h * (176f / 268f)
+        separatorY = h * (192f / 268f)
+        subTop = separatorY + labelSize + 3f * density
+        subBottom = h - 16f * density
+        if (priceBottom > priceTop) {
+            areaPaint.shader = LinearGradient(0f, priceTop, 0f, priceBottom, areaColor, areaColor and 0x00ffffff, Shader.TileMode.CLAMP)
+        }
         refreshChart(publish = false)
     }
 
@@ -256,8 +303,12 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         var low = reference ?: Float.POSITIVE_INFINITY
         var high = reference ?: Float.NEGATIVE_INFINITY
         var subPeak = 0f
+        var highIndex = start
+        var lowIndex = start
         for (index in start until end) {
             val candle = candles[index]
+            if (candle.high > candles[highIndex].high) highIndex = index
+            if (candle.low < candles[lowIndex].low) lowIndex = index
             low = min(low, if (isMinute) candle.close else candle.low)
             high = max(high, if (isMinute) candle.close else candle.high)
             for (line in 0..2) {
@@ -287,10 +338,17 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         referencePath.rewind()
         if (reference != null) appendHorizontal(referencePath, previousCloseY)
         prepareBars(indicators)
+        prepareLatestPrice()
 
         if (isMinute) {
+            areaPath.set(pricePath)
+            areaPath.lineTo(slotX(viewport.visibleCount - 1), priceBottom)
+            areaPath.lineTo(slotX(0), priceBottom)
+            areaPath.close()
             fillPath(vwapPath, overlay1, inPricePlot = true)
         } else {
+            prepareExtremum(highCallout, highIndex - start, candles[highIndex].high, above = true)
+            prepareExtremum(lowCallout, lowIndex - start, candles[lowIndex].low, above = false)
             fillPath(overlayPaths[0], overlay1, inPricePlot = true)
             fillPath(overlayPaths[1], overlay2, inPricePlot = true)
             fillPath(overlayPaths[2], overlay3, inPricePlot = true)
@@ -312,8 +370,36 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         }
     }
 
+    private fun prepareExtremum(callout: PriceCallout, slot: Int, value: Float, above: Boolean) {
+        if (callout.value != value) {
+            callout.value = value
+            callout.text = "← " + axisNumber.format(value.toDouble())
+        }
+        val center = slotX(slot)
+        val textWidth = calloutPaint.measureText(callout.text)
+        val start = if (center + textWidth + 2f * density > plotRight) center - textWidth - 2f * density
+            else center + 2f * density
+        callout.x = start.coerceAtLeast(plotLeft)
+        val y = priceY(value)
+        callout.y = if (above) max(priceTop + labelSize, y - 2f * density)
+            else min(priceBottom - 2f * density, y + labelSize)
+    }
+
+    private fun prepareLatestPrice() {
+        val price = latestPrice?.takeIf { it.isFinite() } ?: candles.last().close
+        val edge = 8f * density
+        latestY = priceY(price).coerceIn(priceTop + edge, max(priceTop + edge, priceBottom - edge))
+        if (latestLabelPrice != price) {
+            latestLabelPrice = price
+            latestLabel = axisNumber.format(price.toDouble())
+        }
+        latestLabelEnd = width - 2f * density
+        latestGuidePath.rewind()
+        appendHorizontal(latestGuidePath, latestY)
+    }
+
     private fun prepareAxes(low: Float, high: Float, subPeak: Float) {
-        val padding = max((high - low) * 0.06f, 0.01f)
+        val padding = max((high - low) * 0.08f, 0.2f)
         val nextPriceMin = low - padding
         val nextPriceMax = high + padding
         if (priceMin != nextPriceMin || priceMax != nextPriceMax) {
@@ -348,8 +434,8 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     }
 
     private fun prepareBars(indicators: ChartIndicatorData) {
-        step = plotRight / viewport.visibleCount
-        halfBody = step * 0.32f
+        step = (plotRight - plotLeft) / viewport.visibleCount
+        halfBody = max(density, step * 0.34f)
         pricePath.rewind()
         val start = viewport.startIndex
         for (index in start until viewport.endIndexExclusive) {
@@ -402,7 +488,7 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     }
 
     private fun appendHorizontal(path: Path, y: Float) {
-        path.moveTo(0f, y)
+        path.moveTo(plotLeft, y)
         path.lineTo(plotRight, y)
     }
 
@@ -421,8 +507,9 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         drawAxes(canvas)
         if (!previousCloseY.isNaN()) canvas.drawPath(referencePath, guidePaint)
         if (isMinute) {
+            canvas.drawPath(areaPath, areaPaint)
             canvas.drawPath(pricePath, pricePaint)
-            canvas.drawPath(vwapPath, vwapPaint)
+            canvas.drawPath(vwapPath, indicatorPaints[0])
             if (viewport.visibleCount == 1) canvas.drawCircle(slotX(0), closeY[0], 2f * density, markerPaint)
         } else {
             drawCandles(canvas)
@@ -431,7 +518,12 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
                 canvas.drawPath(overlayPaths[1], indicatorPaints[1])
                 canvas.drawPath(overlayPaths[2], indicatorPaints[2])
             }
+            calloutPaint.color = upColor
+            canvas.drawText(highCallout.text, highCallout.x, highCallout.y, calloutPaint)
+            calloutPaint.color = downColor
+            canvas.drawText(lowCallout.text, lowCallout.x, lowCallout.y, calloutPaint)
         }
+        drawLatestPrice(canvas)
         drawSubIndicator(canvas)
         if (selectedSlot >= 0) {
             canvas.drawPath(crosshairPath, guidePaint)
@@ -439,15 +531,25 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         }
     }
 
+    private fun drawLatestPrice(canvas: Canvas) {
+        canvas.drawPath(latestGuidePath, latestGuide)
+        val radius = 3f * density
+        canvas.drawRoundRect(plotRight + density, latestY - 7f * density, latestLabelEnd,
+            latestY + 7f * density, radius, radius, latestBackground)
+        canvas.drawText(latestLabel, labelX, latestY + labelSize * 0.32f, latestTextPaint)
+    }
+
     private fun drawAxes(canvas: Canvas) {
         val labelOffset = labelSize * 0.32f
         for (index in priceLabels.indices) {
             val y = priceLabelY[index]
-            canvas.drawLine(0f, y, plotRight, y, gridPaint)
-            canvas.drawText(priceLabels[index], labelX, y + labelOffset, labelPaint)
+            canvas.drawLine(plotLeft, y, plotRight, y, gridPaint)
+            if (abs(y - latestY) > 12f * density) {
+                canvas.drawText(priceLabels[index], labelX, y + labelOffset, labelPaint)
+            }
         }
-        canvas.drawLine(0f, separatorY, plotRight, separatorY, gridPaint)
-        canvas.drawText(subTitle, 0f, separatorY + labelSize + density, labelPaint)
+        canvas.drawLine(plotLeft, separatorY, plotRight, separatorY, gridPaint)
+        canvas.drawText(subTitle, plotLeft, separatorY + labelSize + density, labelPaint)
         canvas.drawText(subLabels[0], labelX, subTop + labelOffset, labelPaint)
         canvas.drawText(subLabels[1], labelX, subBottom, labelPaint)
     }
@@ -467,13 +569,13 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
             canvas.drawPath(rsiGuides, guidePaint)
             canvas.drawPath(subPaths[2], indicatorPaints[2])
         } else {
-            canvas.drawLine(0f, subZeroY, plotRight, subZeroY, gridPaint)
+            canvas.drawLine(plotLeft, subZeroY, plotRight, subZeroY, gridPaint)
             for (slot in 0 until viewport.visibleCount) {
                 val y = subBarY[slot]
                 if (y.isNaN()) continue
                 val x = slotX(slot)
                 barPaint.color = if (risingSubBar[slot]) upColor else downColor
-                barPaint.alpha = 165
+                barPaint.alpha = if (subIndicator == ChartSubIndicator.VOL) 184 else 255
                 canvas.drawRect(x - halfBody, min(y, subZeroY), x + halfBody, max(y, subZeroY), barPaint)
             }
         }
@@ -483,7 +585,7 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
         }
     }
 
-    private fun slotX(slot: Int): Float = (slot + 0.5f) * step
+    private fun slotX(slot: Int): Float = plotLeft + (slot + 0.5f) * step
     private fun priceY(value: Float): Float = priceTop + (priceMax - value) * priceScale
     private fun subY(value: Float): Float = subTop + (subMax - value) * subScale
 
@@ -537,7 +639,7 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
     }
 
     private fun isPlotPoint(x: Float, y: Float): Boolean =
-        x >= 0f && x < plotRight && (y in priceTop..priceBottom || y in subTop..subBottom)
+        x >= plotLeft && x < plotRight && (y in priceTop..priceBottom || y in subTop..subBottom)
 
     private fun moveTouch(x: Float, y: Float) {
         if (touch == Touch.PENDING) {
@@ -608,7 +710,7 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
 
     private fun selectAt(x: Float) {
         if (step <= 0f) return
-        val slot = (x / step).toInt().coerceIn(0, viewport.visibleCount - 1)
+        val slot = ((x - plotLeft) / step).toInt().coerceIn(0, viewport.visibleCount - 1)
         selectIndex(viewport.startIndex + slot)
     }
 
@@ -649,11 +751,19 @@ class CandleChartView(context: Context, attrs: AttributeSet? = null) : View(cont
                 latestCandle = candles.lastOrNull(),
                 period = series?.selection?.period,
                 visibleStartTime = candles.getOrNull(viewport.startIndex)?.time,
+                visibleMiddleTime = candles.getOrNull(viewport.startIndex + viewport.visibleCount / 2)?.time,
                 visibleEndTime = candles.getOrNull(viewport.endIndexExclusive - 1)?.time,
                 pinnedToLatest = viewport.pinnedToLatest,
                 indicators = data?.takeIf { focused >= 0 }?.snapshotAt(focused),
             ),
         )
+    }
+
+    private class PriceCallout {
+        var value = Float.NaN
+        var text = ""
+        var x = 0f
+        var y = 0f
     }
 
     private enum class Touch { IDLE, PENDING, PAN, CROSSHAIR, PINCH, SCROLL }

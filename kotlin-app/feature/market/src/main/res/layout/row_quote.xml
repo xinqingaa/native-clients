@@ -2,83 +2,127 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/header_surface"
     android:baselineAligned="false"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="66dp"
     android:orientation="horizontal"
-    android:paddingVertical="8dp">
+    android:paddingHorizontal="14dp"
+    android:paddingTop="11dp"
+    android:paddingBottom="12dp">
 
     <TextView
         android:id="@+id/rank"
-        style="@style/Harbor.Label"
+        style="@style/Harbor.CompactText"
         android:layout_width="26dp"
-        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_marginEnd="10dp"
+        android:layout_weight="135"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/name"
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="@color/ink"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:baselineAligned="false"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/name"
+                style="@style/Harbor.CompactText"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/held"
+                style="@style/Harbor.CompactText"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/hold_tag"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="1dp"
+                android:textColor="@color/accent"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/symbol"
+            style="@style/Harbor.CompactSubtitle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:fontFeatureSettings="tnum"
-            android:maxLines="1"
-            android:textColor="@color/ink_muted"
-            android:textSize="12sp" />
+            android:layout_marginTop="2dp" />
     </LinearLayout>
 
-    <dev.nativeclients.harbor.feature.market.SparklineView
-        android:id="@+id/spark"
-        android:layout_width="56dp"
-        android:layout_height="26dp"
-        android:layout_marginEnd="12dp"
-        android:importantForAccessibility="no"
-        android:visibility="gone" />
+    <FrameLayout
+        android:id="@+id/spark_column"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="72">
+
+        <dev.nativeclients.harbor.feature.market.SparklineView
+            android:id="@+id/spark"
+            android:layout_width="58dp"
+            android:layout_height="26dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minWidth="96dp"
+        android:layout_weight="78"
         android:gravity="end"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/price"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/ink"
-            android:textSize="17sp"
+            style="@style/Harbor.CompactText"
+            android:maxLines="1"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/change"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/Harbor.CompactSubtitle"
             android:layout_marginTop="2dp"
-            android:fontFeatureSettings="tnum"
-            android:textSize="13sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 
-    <ImageButton android:id="@+id/star" style="@style/Harbor.ToolbarIcon"
-        android:contentDescription="@string/add_watchlist" android:src="@drawable/ic_star" android:visibility="gone" />
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="78">
+
+        <TextView
+            android:id="@+id/percent_change"
+            style="@style/Harbor.CompactText"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/percent_pill"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="68dp"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="5dp"
+            android:textColor="@color/on_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <ImageButton
+        android:id="@+id/star"
+        style="@style/Harbor.HeaderAction"
+        android:contentDescription="@string/add_watchlist"
+        android:src="@drawable/ic_star"
+        android:visibility="gone" />
 </LinearLayout>

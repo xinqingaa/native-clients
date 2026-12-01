@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.model.MarketStore
 import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.model.SessionStore
@@ -39,7 +40,9 @@ interface DevToolsDependencies {
 fun installDebugHud(container: ViewGroup, owner: LifecycleOwner, dependencies: DevToolsDependencies) {
     val frameMetrics = (owner as Activity).window.frameMetricsTracker(owner)
     val hud by lazy {
-        DebugHudBinding.inflate(LayoutInflater.from(container.context), container, true).root
+        DebugHudBinding.inflate(LayoutInflater.from(container.context), container, true).apply {
+            openDevTools.setOnClickListener { (owner as? HarborHost)?.navigator?.openDevTools() }
+        }
     }
     owner.lifecycleScope.launch {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -50,26 +53,26 @@ fun installDebugHud(container: ViewGroup, owner: LifecycleOwner, dependencies: D
                     before.incomingEventsPerSec == after.incomingEventsPerSec &&
                         before.publishedBatchesPerSec == after.publishedBatchesPerSec
                 }
-                val jank = frameMetrics.snapshot.map { it.slowPercent.roundToInt() }.distinctUntilChanged()
+                val frames = frameMetrics.snapshot
+                    .map { it.framesPerSecond to it.slowPercent.roundToInt() }.distinctUntilChanged()
                 combine(
                     dependencies.market.streamMetrics(),
-                    dependencies.startupMetrics,
                     dependencies.session.sessionState,
                     rates,
-                    jank,
+                    frames,
                     ::HudSnapshot,
-                ).collect { (stream, startup, session, telemetry, slowPercent) ->
-                    val dash = hud.context.getString(DesignR.string.dash)
-                    hud.text = hud.context.getString(
+                ).collect { (stream, session, telemetry, frameRates) ->
+                    val context = container.context
+                    val (fps, jankPercent) = frameRates
+                    hud.metrics.text = context.getString(
                         R.string.hud_metrics,
-                        startup.ttidMs?.toString() ?: dash,
-                        startup.ttfdMs?.toString() ?: dash,
-                        stream.label(hud.context),
-                        session.debugLabel(hud.context),
-                        stream.networkGeneration,
+                        fps,
                         telemetry.incomingEventsPerSec,
                         telemetry.publishedBatchesPerSec,
-                        slowPercent,
+                        jankPercent,
+                        stream.status.name,
+                        session.debugLabel(context),
+                        stream.networkGeneration,
                     )
                 }
             }
@@ -79,10 +82,9 @@ fun installDebugHud(container: ViewGroup, owner: LifecycleOwner, dependencies: D
 
 private data class HudSnapshot(
     val stream: StreamMetrics,
-    val startup: StartupMetrics,
     val session: SessionState,
     val telemetry: StreamTelemetry,
-    val slowPercent: Int,
+    val frameRates: Pair<Int, Int>,
 )
 
 internal fun MarketStore.streamMetrics() =
@@ -95,7 +97,7 @@ internal data class StreamMetrics(
     val networkGeneration: Long,
 ) {
     fun label(context: Context): String =
-        context.getString(R.string.stream_metrics, status.name, epoch ?: context.getText(DesignR.string.dash), subscriptions)
+        context.getString(R.string.stream_metrics, status.name, epoch?.take(8) ?: context.getText(DesignR.string.dash), subscriptions)
 }
 
 internal fun SessionState.debugLabel(context: Context): String = when (this) {

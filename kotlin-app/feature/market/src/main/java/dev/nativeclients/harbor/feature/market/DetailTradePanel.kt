@@ -1,5 +1,6 @@
 package dev.nativeclients.harbor.feature.market
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import androidx.core.view.isVisible
@@ -24,7 +25,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
-internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, instrumentId: String, owner: LifecycleOwner) {
+internal fun bindDetailTrade(
+    binding: FragmentDetailBinding,
+    host: HarborHost,
+    instrumentId: String,
+    owner: LifecycleOwner,
+): (OrderSide, String?) -> Unit {
     val dependencies = host.dependencies
     val session = dependencies.session.sessionState
     val trade = dependencies.trade
@@ -33,14 +39,15 @@ internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, i
     val navigator = host.navigator
     val action = MutableStateFlow<TradePanelAction?>(null)
 
-    fun openTrade(side: OrderSide) {
-        val price = dependencies.market.state.value.quotes[instrumentId]?.price
+    fun openTrade(side: OrderSide, atPrice: String?) {
+        val price = atPrice ?: dependencies.market.state.value.quotes[instrumentId]?.price
         val open = { navigator.openTrade(instrumentId, side, price) }
         if (session.value is SessionState.Authenticated) open()
         else navigator.openAuth(open)
     }
-    binding.buy.setOnClickListener { openTrade(OrderSide.BUY) }
-    binding.sell.setOnClickListener { openTrade(OrderSide.SELL) }
+    binding.buy.setOnClickListener { openTrade(OrderSide.BUY, null) }
+    binding.sell.setOnClickListener { openTrade(OrderSide.SELL, null) }
+    binding.positionSell.setOnClickListener { openTrade(OrderSide.SELL, null) }
 
     fun runAction(run: suspend () -> TradePanelResult) {
         val identity = session.value as? SessionState.Authenticated ?: return
@@ -56,9 +63,10 @@ internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, i
         }
     }
 
-    fun row(titleRes: Int, side: OrderSide, price: String, quantity: Long) =
+    fun row(titleRes: Int, side: OrderSide, price: String, quantity: Long, edgeColor: Int) =
         RowDetailTradeBinding.inflate(inflater, binding.tradeRows, true).apply {
             title.setText(titleRes)
+            edge.setBackgroundColor(context.getColor(edgeColor))
             terms.text = context.getString(DesignR.string.trade_order_terms, context.getString(side.labelRes()), price, quantity)
         }
 
@@ -79,12 +87,18 @@ internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, i
                 binding.tradeRows.removeAllViews()
                 if (!binding.tradePanel.isVisible) return@collect
                 state.orders.forEach { order ->
-                    val row = row(R.string.detail_current_orders, order.side, order.limitPrice, order.quantity)
+                    val row = row(R.string.detail_current_orders, order.side, order.limitPrice, order.quantity, DesignR.color.accent)
                     row.meta.text = context.getString(order.status.labelRes()) + " · " +
                         context.getString(DesignR.string.order_progress, order.filledQuantity, order.quantity)
                     row.detail.isVisible = true
                     row.detail.setOnClickListener { navigator.openOrderDetail(order.id) }
-                    row.action.setText(DesignR.string.trade_cancel)
+                    row.progress.isVisible = true
+                    row.progress.progress = if (order.quantity > 0) {
+                        (100.0 * order.filledQuantity / order.quantity).toInt().coerceIn(0, 100)
+                    } else 0
+                    row.action.setText(R.string.cancel_remaining)
+                    row.action.backgroundTintList = ColorStateList.valueOf(context.getColor(DesignR.color.rise_soft))
+                    row.action.setTextColor(context.getColor(DesignR.color.rise))
                     row.action.isEnabled = !busy
                     row.action.setOnClickListener {
                         runAction { TradePanelResult(context.cancelMessage(trade.cancelOrder(order.id))) }
@@ -92,9 +106,11 @@ internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, i
                 }
                 state.pending.forEach { intent ->
                     val side = if (intent.side == OrderSide.SELL.name) OrderSide.SELL else OrderSide.BUY
-                    val row = row(R.string.detail_pending_orders, side, intent.limitPrice, intent.quantity)
+                    val row = row(R.string.detail_pending_orders, side, intent.limitPrice, intent.quantity, DesignR.color.warn)
                     row.meta.text = context.getString(R.string.detail_pending_suffix, intent.clientOrderId.takeLast(8))
                     row.action.setText(if (busy) DesignR.string.trade_recovering else DesignR.string.trade_recover)
+                    row.action.backgroundTintList = ColorStateList.valueOf(context.getColor(DesignR.color.warn_soft))
+                    row.action.setTextColor(context.getColor(DesignR.color.warn))
                     row.action.isEnabled = !busy
                     row.action.setOnClickListener {
                         runAction {
@@ -118,6 +134,7 @@ internal fun bindDetailTrade(binding: FragmentDetailBinding, host: HarborHost, i
             }
         }
     }
+    return ::openTrade
 }
 
 private data class TradePanelResult(val message: String, val orderId: String? = null)

@@ -1,190 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/surface" android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/screen_gutter">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical">
-
-            <ImageButton
-                android:id="@+id/back"
-                style="@style/Harbor.ToolbarIcon"
-                android:contentDescription="@string/back"
-                android:src="@drawable/ic_back" />
-
-            <TextView
-                style="@style/Harbor.HeaderTitle"
-                android:accessibilityHeading="true"
-                android:text="@string/developer_options" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/Harbor.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/startup_title" />
-
-        <TextView
-            android:id="@+id/startup"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
-
-        <TextView
-            android:id="@+id/stream"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
-
-        <TextView
-            android:id="@+id/session"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
-
-        <TextView
-            android:id="@+id/network"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/origin"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/hud_enabled"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:saveEnabled="false"
-            android:text="@string/debug_hud_enabled" />
-
-        <TextView
-            style="@style/Harbor.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="8dp"
-            android:text="@string/s6_title" />
-
-        <TextView
-            android:id="@+id/stream_telemetry"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/frame_metrics"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/coalescing_enabled"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:saveEnabled="false"
-            android:text="@string/s6_coalescing_enabled" />
-
-        <Button
-            android:id="@+id/reset_frame_metrics"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/s6_reset_frame_metrics" />
-
-        <TextView
-            style="@style/Harbor.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="8dp"
-            android:text="@string/faults_title" />
-
-        <TextView
-            android:id="@+id/faults_status"
-            style="@style/Harbor.Label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:accessibilityLiveRegion="polite" />
-
-        <Button
-            android:id="@+id/refresh"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_refresh" />
-
-        <Button
-            android:id="@+id/market_slow"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_market_slow" />
-
-        <Button
-            android:id="@+id/market_error"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_market_error" />
-
-        <Button
-            android:id="@+id/high_frequency"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_high_frequency" />
-
-        <Button
-            android:id="@+id/silent_heartbeat"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_silent_heartbeat" />
-
-        <Button
-            android:id="@+id/skip_sequence"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_skip_sequence" />
-
-        <Button
-            android:id="@+id/drop_order_receipt"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_drop_order_receipt" />
-
-        <Button
-            android:id="@+id/reset"
-            style="@style/Harbor.SecondaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/faults_reset" />
+    <LinearLayout style="@style/Harbor.CompactHeader">
+        <ImageButton android:id="@+id/back" style="@style/Harbor.HeaderAction"
+            android:contentDescription="@string/back" android:src="@drawable/ic_back" />
+        <TextView style="@style/Harbor.CompactTitle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="6dp"
+            android:accessibilityHeading="true" android:text="@string/developer_options" />
+        <Button android:id="@+id/guide" style="@style/Harbor.LabButton"
+            android:text="@string/guide_title" android:textColor="@color/accent" />
     </LinearLayout>
-</ScrollView>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingBottom="18dp">
+
+            <LinearLayout style="@style/Harbor.LabCard">
+                <TextView style="@style/Harbor.LabTitle" android:accessibilityHeading="true"
+                    android:text="@string/observation_title" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/hud_enabled"
+                            android:text="@string/debug_hud_enabled" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/debug_hud_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/hud_enabled"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/coalescing_enabled"
+                            android:text="@string/s6_coalescing_enabled" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/s6_coalescing_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/coalescing_enabled"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView android:id="@+id/startup" style="@style/Harbor.LabReadout" />
+                        <TextView android:id="@+id/stream" style="@style/Harbor.LabReadout" />
+                        <TextView android:id="@+id/session_network" style="@style/Harbor.LabReadout" />
+                        <TextView android:id="@+id/stream_telemetry" style="@style/Harbor.LabReadout" />
+                        <TextView android:id="@+id/frame_metrics" style="@style/Harbor.LabReadout" />
+                    </LinearLayout>
+                    <Button android:id="@+id/reset_frame_metrics" style="@style/Harbor.LabButton"
+                        android:text="@string/s6_reset_frame_metrics" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Harbor.LabCard">
+                <TextView style="@style/Harbor.LabTitle" android:accessibilityHeading="true"
+                    android:text="@string/market_controls_title" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/market_closed"
+                            android:text="@string/market_closed" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/market_closed_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/market_closed"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/allow_order_fill"
+                            android:text="@string/allow_order_fill" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/allow_order_fill_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/allow_order_fill"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow" android:paddingBottom="0dp">
+                    <TextView style="@style/Harbor.LabTitle"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"
+                        android:labelFor="@+id/tick_frequency" android:text="@string/quote_tick_interval" />
+                    <RadioGroup android:id="@id/tick_frequency"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:baselineAligned="false" android:orientation="horizontal" android:saveEnabled="false">
+                        <RadioButton android:id="@+id/tick_normal" style="@style/Harbor.LabTickChoice"
+                            android:layout_marginEnd="4dp" android:text="@string/quote_tick_normal" />
+                        <RadioButton android:id="@+id/tick_fast" style="@style/Harbor.LabTickChoice"
+                            android:layout_marginEnd="4dp" android:text="@string/quote_tick_fast" />
+                        <RadioButton android:id="@+id/tick_stress" style="@style/Harbor.LabTickChoice"
+                            android:text="@string/quote_tick_stress" />
+                    </RadioGroup>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Harbor.LabCard">
+                <LinearLayout style="@style/Harbor.LabRow" android:minHeight="0dp"
+                    android:paddingTop="0dp" android:paddingBottom="2dp">
+                    <TextView style="@style/Harbor.LabTitle"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"
+                        android:accessibilityHeading="true" android:text="@string/faults_title" />
+                    <Button android:id="@+id/refresh" style="@style/Harbor.LabButton"
+                        android:text="@string/faults_refresh" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/market_slow"
+                            android:text="@string/faults_market_slow" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/faults_market_slow_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/market_slow"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/market_error"
+                            android:text="@string/faults_market_error" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/faults_market_error_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/market_error"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/drop_order_receipt"
+                            android:text="@string/faults_drop_order_receipt" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/faults_drop_order_receipt_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/drop_order_receipt"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/silent_heartbeat"
+                            android:text="@string/faults_silent_heartbeat" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/faults_silent_heartbeat_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/silent_heartbeat"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/skip_sequence"
+                            android:text="@string/faults_skip_sequence" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/faults_skip_sequence_description" />
+                    </LinearLayout>
+                    <Button android:id="@id/skip_sequence" style="@style/Harbor.LabButton"
+                        android:text="@string/faults_skip_action" />
+                </LinearLayout>
+
+                <Button android:id="@+id/reset" style="@style/Harbor.LabButton"
+                    android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginTop="6dp"
+                    android:background="@drawable/solid_action" android:text="@string/faults_reset"
+                    android:textColor="@color/on_accent" />
+
+                <TextView android:id="@+id/faults_status" style="@style/Harbor.LabMetric"
+                    android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
+                    android:ellipsize="end" android:lines="2" />
+                <TextView android:id="@+id/faults_summary" style="@style/Harbor.LabMetric"
+                    android:ellipsize="end" android:lines="6" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <Button
+        android:id="@+id/summary_error"
+        style="@style/Harbor.CompactButton"
+        android:background="@drawable/chip_selected"
+        android:text="@string/summary_error"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        android:padding="6dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:id="@+id/index_grid"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="4dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        style="@style/Harbor.Card">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <TextView
+                style="@style/Harbor.CompactText"
+                android:text="@string/breadth_title"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/breadth_total"
+                style="@style/Harbor.CompactText"
+                android:textSize="12sp"
+                android:textColor="@color/ink_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:id="@+id/breadth_bar"
+            android:background="@drawable/chip_surface"
+            android:clipToOutline="true"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/up_count"
+                style="@style/Harbor.CompactText"
+                android:textSize="11sp"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/flat_count"
+                style="@style/Harbor.CompactText"
+                android:textSize="11sp"
+                android:textColor="@color/ink_muted" />
+
+            <TextView
+                android:id="@+id/down_count"
+                style="@style/Harbor.CompactText"
+                android:textSize="11sp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="end" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:id="@+id/sectors_heading"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            style="@style/Harbor.CompactText"
+            android:text="@string/sectors_title"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_width="0dp"
+            android:layout_weight="1" />
+
+        <TextView style="@style/Harbor.CompactSubtitle" android:text="@string/sectors_subtitle" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:id="@+id/sectors_grid"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="10dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            style="@style/Harbor.CompactText"
+            android:text="@string/market_rank_title"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_width="0dp"
+            android:layout_weight="1" />
+
+        <RadioGroup
+            android:id="@+id/rank"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checkedButton="@id/gainers"
+            android:background="@drawable/segment_track"
+            android:padding="3dp">
+
+            <RadioButton
+                android:id="@+id/gainers"
+                style="@style/Harbor.Segment"
+                android:text="@string/top_gainers" />
+
+            <RadioButton
+                android:id="@+id/decliners"
+                style="@style/Harbor.Segment"
+                android:text="@string/top_decliners"
+                android:layout_marginStart="3dp" />
+
+            <RadioButton
+                android:id="@+id/turnover_rank"
+                style="@style/Harbor.Segment"
+                android:text="@string/metric_turnover"
+                android:layout_marginStart="3dp" />
+        </RadioGroup>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/empty_rank"
+        style="@style/Harbor.CompactText"
+        android:text="@string/empty_rank"
+        android:textSize="13sp"
+        android:textColor="@color/ink_muted"
+        android:layout_width="match_parent"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="18dp"
+        android:visibility="gone" />
+</LinearLayout>

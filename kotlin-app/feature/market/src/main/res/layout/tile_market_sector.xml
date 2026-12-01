@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_weight="1"
+    android:background="@drawable/sector_card"
+    android:paddingHorizontal="9dp"
+    android:paddingVertical="10dp"
+    android:elevation="1dp">
+
+    <TextView
+        android:id="@+id/sector_name"
+        style="@style/Harbor.CompactText"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/sector_change"
+        style="@style/Harbor.CompactText"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/sector_leader"
+        style="@style/Harbor.CompactText"
+        android:textSize="10sp"
+        android:textColor="@color/ink_muted"
+        android:layout_marginTop="3dp"
+        android:maxLines="1"
+        android:ellipsize="end" />
+</LinearLayout>

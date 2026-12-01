@@ -20,41 +20,88 @@
     <LinearLayout
         android:id="@+id/dock"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:elevation="4dp"
+        android:layout_height="58dp"
+        android:background="@drawable/footer_surface"
+        android:baselineAligned="false"
         android:orientation="horizontal"
-        android:paddingHorizontal="4dp"
-        android:paddingVertical="2dp">
+        android:paddingHorizontal="2dp"
+        android:paddingVertical="4dp">
 
-        <Button
+        <FrameLayout
             android:id="@+id/watch_tab"
-            style="@style/Harbor.DockTab"
+            style="@style/HarborTab"
+            android:contentDescription="@string/watchlist">
+
+            <TextView
+                android:id="@+id/watch_label"
+                style="@style/HarborTabLabel"
             android:drawableTop="@drawable/ic_star"
-            android:text="@string/watchlist" />
+                android:text="@string/watchlist" />
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/market_tab"
-            style="@style/Harbor.DockTab"
+            style="@style/HarborTab"
+            android:contentDescription="@string/market_tab">
+
+            <TextView
+                android:id="@+id/market_label"
+                style="@style/HarborTabLabel"
             android:drawableTop="@drawable/ic_market"
-            android:text="@string/market_tab" />
+                android:text="@string/market_tab" />
+        </FrameLayout>
 
-        <Button
-            android:id="@+id/community_tab"
-            style="@style/Harbor.DockTab"
-            android:drawableTop="@drawable/ic_community"
-            android:text="@string/community_tab" />
-
-        <Button
+        <FrameLayout
             android:id="@+id/trade_tab"
-            style="@style/Harbor.DockTab"
-            android:drawableTop="@drawable/ic_trade"
-            android:text="@string/trade" />
+            style="@style/HarborTab"
+            android:contentDescription="@string/trade">
 
-        <Button
+            <TextView
+                android:id="@+id/trade_label"
+                style="@style/HarborTabLabel"
+                android:drawableTop="@drawable/ic_trade"
+                android:text="@string/trade" />
+
+            <TextView
+                android:id="@+id/trade_badge"
+                style="@style/Harbor.CompactText"
+                android:layout_height="15dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="2dp"
+                android:translationX="11dp"
+                android:background="@drawable/trade_badge"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:minWidth="15dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="@color/on_accent"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/community_tab"
+            style="@style/HarborTab"
+            android:contentDescription="@string/community_tab">
+
+            <TextView
+                android:id="@+id/community_label"
+                style="@style/HarborTabLabel"
+            android:drawableTop="@drawable/ic_community"
+                android:text="@string/community_tab" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/account_tab"
-            style="@style/Harbor.DockTab"
+            style="@style/HarborTab"
+            android:contentDescription="@string/account_tab">
+
+            <TextView
+                android:id="@+id/account_label"
+                style="@style/HarborTabLabel"
             android:drawableTop="@drawable/ic_wallet"
-            android:text="@string/account_tab" />
+                android:text="@string/account_tab" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>

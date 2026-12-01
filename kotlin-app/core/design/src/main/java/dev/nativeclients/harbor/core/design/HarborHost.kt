@@ -12,6 +12,8 @@ interface HarborHost {
     val navigator: HarborNavigator
     val dependencies: AppDependencies
     val devToolsEntry: DevToolsEntry
+    fun showMarketTab()
+    fun showCommunityTab()
     fun onWatchlistDrawn()
 }
 

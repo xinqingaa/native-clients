@@ -1,5 +1,6 @@
 package dev.nativeclients.harbor.feature.market
 
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -7,6 +8,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dev.nativeclients.harbor.core.design.changeColor
+import dev.nativeclients.harbor.core.design.pillBackgroundColor
 import dev.nativeclients.harbor.core.design.signed
 import dev.nativeclients.harbor.core.model.Instrument
 import dev.nativeclients.harbor.core.model.PriceColorScheme
@@ -21,15 +23,16 @@ internal data class QuoteRow(
     val instrument: Instrument,
     val metadata: String,
     val price: String?,
+    val change: String?,
     val percent: String?,
     val direction: Int,
+    val previousClose: String?,
     val points: List<Float>? = null,
     val rank: Int? = null,
     val scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP,
     val starred: Boolean = false,
+    val heldQuantity: Long = 0,
 ) {
-    val priceFloat: Float? = price?.toFloatOrNull()
-
     constructor(
         instrument: Instrument,
         metadata: String,
@@ -38,7 +41,12 @@ internal data class QuoteRow(
         rank: Int? = null,
         scheme: PriceColorScheme = PriceColorScheme.CN_RED_UP,
         starred: Boolean = false,
-    ) : this(instrument, metadata, quote?.price, quote?.changePercent, quote?.direction ?: 0, points, rank, scheme, starred)
+        heldQuantity: Long = 0,
+    ) : this(
+        instrument, metadata, quote?.price, quote?.change, quote?.changePercent,
+        quote?.direction ?: 0, quote?.previousClose?.takeIf { points != null },
+        points, rank, scheme, starred, heldQuantity,
+    )
 }
 
 internal class QuoteListAdapter(
@@ -50,18 +58,26 @@ internal class QuoteListAdapter(
     }
 
     class Holder(val binding: RowQuoteBinding) : RecyclerView.ViewHolder(binding.root) {
+        private val pill = binding.percentChange.background.mutate() as GradientDrawable
+        private var pillColor = 0
+
         fun bindPrice(row: QuoteRow) = with(binding) {
             val context = root.context
-            price.text = row.price ?: context.getText(DesignR.string.dash)
-            change.text = row.percent?.let { context.getString(R.string.percent, signed(it)) }
-                ?: context.getText(DesignR.string.dash)
-            change.setTextColor(context.changeColor(row.direction, row.scheme))
+            val dash = context.getText(DesignR.string.dash)
+            price.text = row.price ?: dash
+            price.setTextColor(if (row.direction == 0) context.getColor(DesignR.color.ink)
+                else context.changeColor(row.direction, row.scheme))
+            change.text = row.change?.let(::signed) ?: dash
+            percentChange.text = row.percent?.let { context.getString(R.string.percent, signed(it)) } ?: dash
+            val color = context.pillBackgroundColor(row.direction, row.scheme)
+            if (color != pillColor) {
+                pill.setColor(color)
+                pillColor = color
+            }
         }
 
         fun bindSpark(row: QuoteRow) = with(binding) {
-            val config = root.resources.configuration
-            spark.isVisible = row.points != null && config.screenWidthDp >= 360 && config.fontScale <= 1.3f
-            spark.show(row.points.orEmpty(), row.priceFloat, row.direction, row.scheme)
+            spark.show(row.points.orEmpty(), row.price?.toFloatOrNull(), row.previousClose?.toFloatOrNull(), row.direction, row.scheme)
         }
     }
 
@@ -74,7 +90,12 @@ internal class QuoteListAdapter(
             name.text = row.instrument.name
             symbol.text = row.metadata
             rank.isVisible = row.rank != null
-            rank.text = row.rank?.let { root.context.getString(R.string.rank_number, it) }
+            rank.text = row.rank?.toString()
+            rank.setTextColor(root.context.getColor(if ((row.rank ?: 0) <= 3) DesignR.color.accent else DesignR.color.ink_muted))
+            held.isVisible = row.heldQuantity > 0
+            if (held.isVisible) held.text = root.context.getString(R.string.held_quantity, row.heldQuantity)
+            sparkColumn.isVisible = row.points != null
+            change.isVisible = row.rank == null
             root.setOnClickListener { open(row.instrument) }
             star.isVisible = onStar != null
             star.showWatchlistStar(row.starred)
@@ -104,14 +125,19 @@ internal class QuoteListAdapter(
 
         override fun getChangePayload(oldItem: QuoteRow, newItem: QuoteRow): Int? {
             if (oldItem.instrument != newItem.instrument || oldItem.metadata != newItem.metadata ||
-                oldItem.rank != newItem.rank || oldItem.starred != newItem.starred
+                oldItem.rank != newItem.rank || oldItem.starred != newItem.starred ||
+                oldItem.heldQuantity != newItem.heldQuantity || (oldItem.points == null) != (newItem.points == null)
             ) return null
 
             val commonChange = oldItem.price != newItem.price || oldItem.direction != newItem.direction ||
                 oldItem.scheme != newItem.scheme
             var mask = 0
-            if (commonChange || oldItem.percent != newItem.percent) mask = mask or PAYLOAD_PRICE
-            if (commonChange || oldItem.points != newItem.points) mask = mask or PAYLOAD_SPARK
+            if (commonChange || oldItem.change != newItem.change ||
+                oldItem.percent != newItem.percent
+            ) mask = mask or PAYLOAD_PRICE
+            if (newItem.points != null && (commonChange || oldItem.points != newItem.points ||
+                    oldItem.previousClose != newItem.previousClose)
+            ) mask = mask or PAYLOAD_SPARK
             return mask
         }
     }

@@ -23,6 +23,8 @@ class TradeDeskFragment : Fragment() {
     internal val desk by viewModels<TradeDeskViewModel>()
 
     fun applyPrefill(request: TradeDraftRequest) {
+        // Navigation from the account shortcut carries no instrument or draft changes.
+        if (request.instrumentId.isEmpty()) return
         val market = (requireActivity() as HarborHost).dependencies.market
         val price = request.limitPrice ?: market.state.value.quotes[request.instrumentId]?.price
         desk.applyPrefill(request.instrumentId, request.side, price)
@@ -41,8 +43,7 @@ class TradeDeskFragment : Fragment() {
             val identity by dependencies.session.sessionState.collectAsStateWithLifecycle()
             val state by desk.state.collectAsStateWithLifecycle()
             val user = identity as? SessionState.Authenticated
-            if (user == null) TradeLogin { host.navigator.openAuth() }
-            else TradeDeskScreen(host, desk, state, user)
+            TradeDeskScreen(host, desk, state, user)
         }
     }
 

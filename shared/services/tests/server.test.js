@@ -5,6 +5,16 @@ import WebSocket from 'ws';
 import { createStockServer } from '../src/server.js';
 import { fixture } from '../src/domain.js';
 
+const faultDefaults = {
+  routeRules: [],
+  dropNextOrderCommitResponse: false,
+  quoteTickIntervalMs: 1500,
+  wsDropPong: false,
+  wsSkipNextSequence: false,
+  marketClosed: false,
+  allowOrderFill: true,
+};
+
 async function startServer(application) {
   await once(application.server.listen(0, '127.0.0.1'), 'listening');
   const origin = `http://127.0.0.1:${application.server.address().port}`;
@@ -77,20 +87,14 @@ test('public fault controls inject HTTP and websocket faults and restore default
   const { request, connect } = await startServer(application);
   const faultsPath = '/dev/faults';
   const updateFaults = body => request(faultsPath, { method: 'PUT', body });
-  const defaults = {
-    routeRules: [],
-    dropNextOrderCommitResponse: false,
-    quoteTickIntervalMs: 1500,
-    wsDropPong: false,
-    wsSkipNextSequence: false,
-  };
   const initial = await request(faultsPath);
   assert.equal(initial.status, 200);
-  assert.deepEqual(initial.data, defaults);
+  assert.deepEqual(initial.data, faultDefaults);
   assert.ok(initial.meta.requestId);
 
   const controlRule = { path: '/api/v1/dev/faults', statusCode: 500 };
   const enabled = {
+    ...faultDefaults,
     routeRules: [controlRule, { path: '/api/v1/health', method: 'GET', delayMs: 50, statusCode: 503, once: true }],
     dropNextOrderCommitResponse: true,
     quoteTickIntervalMs: 10000,
@@ -135,14 +139,83 @@ test('public fault controls inject HTTP and websocket faults and restore default
   await client.wait(message => message.type === 'event' && message.sequence === 4);
 
   assert.deepEqual((await updateFaults({ quoteTickIntervalMs: 50 })).data, {
-    ...defaults, routeRules: [controlRule], quoteTickIntervalMs: 50, wsDropPong: true,
+    ...faultDefaults, routeRules: [controlRule], quoteTickIntervalMs: 50, wsDropPong: true,
   });
   await client.wait(message => message.type === 'event' && message.sequence === 5);
   const reset = await request(faultsPath, { method: 'DELETE' });
   assert.equal(reset.status, 200);
-  assert.deepEqual(reset.data, defaults);
-  assert.deepEqual((await request(faultsPath)).data, defaults);
+  assert.deepEqual(reset.data, faultDefaults);
+  assert.deepEqual((await request(faultsPath)).data, faultDefaults);
   client.socket.send(JSON.stringify({ type: 'ping' }));
   await client.wait(message => message.type === 'pong');
   assert.deepEqual(intervals.mock.calls.filter(call => call.arguments[0] === application.tick).map(call => call.arguments[1]), [1500, 10000, 50, 1500]);
+});
+
+test('market and fill controls work after the fixture close time and reset together', async t => {
+  let time = Date.parse(fixture.marketTimeOrigin);
+  const application = createStockServer({ autoTick: false, now: () => time });
+  t.after(() => application.close());
+  const { request, connect } = await startServer(application);
+  time += 7 * 3600000;
+  application.tick();
+  const market = (await request('/market')).data;
+  assert.equal(market.marketStatus, 'OPEN');
+
+  const faultsPath = '/dev/faults';
+  const updateFaults = body => request(faultsPath, { method: 'PUT', body });
+  for (const body of [{ marketClosed: 'true' }, { allowOrderFill: 0 }]) {
+    const invalid = await updateFaults(body);
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.error.code, 'INVALID_FAULTS');
+  }
+  const { data: session } = await request('/auth/login', { method: 'POST', body: fixture.demo });
+  const token = session.accessToken;
+  const instrumentId = 'HK.00700';
+  const preview = () => request('/orders/previews', {
+    method: 'POST', token, body: { instrumentId, side: 'BUY', limitPrice: '440.00', quantity: 100 },
+  });
+  const client = await connect();
+  client.socket.send(JSON.stringify({ type: 'subscribe', topics: ['market'] }));
+  await client.wait(message => message.type === 'snapshot');
+
+  assert.equal((await updateFaults({ marketClosed: true })).data.marketClosed, true);
+  await client.wait(message => message.type === 'event' && message.data.marketStatus === 'CLOSED');
+  const rejected = await preview();
+  assert.equal(rejected.status, 409);
+  assert.equal(rejected.error.code, 'MARKET_CLOSED');
+
+  assert.deepEqual((await updateFaults({ marketClosed: false, allowOrderFill: false })).data, {
+    ...faultDefaults, allowOrderFill: false,
+  });
+  await client.wait(message => message.type === 'event' && message.data.marketStatus === 'OPEN');
+  const ready = await preview();
+  assert.equal(ready.status, 200);
+  const submitted = await request('/orders', {
+    method: 'POST', token, body: { previewId: ready.data.previewId, clientOrderId: crypto.randomUUID() },
+  });
+  assert.equal(submitted.status, 201);
+  assert.equal(submitted.data.expiresAt, time + 24 * 3600000);
+  assert.equal(submitted.data.marketExpiresAt, market.marketTime + 24 * 3600000);
+  const readOrder = async () => (await request(`/orders/${submitted.data.id}`, { token })).data;
+
+  application.tick();
+  const pending = await readOrder();
+  assert.equal(pending.status, 'OPEN');
+  assert.equal(pending.filledQuantity, 0);
+  assert.ok((await request(`/quotes?ids=${instrumentId}`)).data.items[0].version > ready.data.quote.version);
+
+  assert.equal((await updateFaults({ allowOrderFill: true })).data.allowOrderFill, true);
+  application.tick();
+  const filled = await readOrder();
+  assert.equal(filled.status, 'FILLED');
+  assert.equal(filled.filledQuantity, 100);
+
+  await updateFaults({ allowOrderFill: false });
+  const legacyClose = await request('/dev/market', { method: 'POST', token, body: { status: 'CLOSED' } });
+  assert.equal(legacyClose.data.marketStatus, 'CLOSED');
+  assert.equal((await request(faultsPath)).data.marketClosed, true);
+  const reset = await request(faultsPath, { method: 'DELETE' });
+  assert.equal(reset.status, 200);
+  assert.deepEqual(reset.data, faultDefaults);
+  assert.equal((await request('/market')).data.marketStatus, 'OPEN');
 });

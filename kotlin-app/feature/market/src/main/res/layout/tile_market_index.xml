@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:background="@drawable/index_card"
+    android:clipToOutline="true">
+
+    <View
+        android:id="@+id/index_edge"
+        android:layout_width="match_parent"
+        android:layout_height="3dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:id="@+id/index_text"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/index_name"
+            style="@style/Harbor.CompactText"
+            android:textSize="11sp"
+            android:textColor="@color/ink_secondary"
+            android:textStyle="bold"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/index_value"
+            style="@style/Harbor.CompactText"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="4dp"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/index_change"
+            style="@style/Harbor.CompactText"
+            android:textSize="10sp"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

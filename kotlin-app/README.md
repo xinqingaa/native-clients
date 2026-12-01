@@ -106,6 +106,13 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 
 ## 当前验证
 
+- **2026-12-01（UI 体验精修 + 开发者选项按原型重做 + Mock 常开市与撮合开关）**：
+  - 共享 mock 服务（[domain.js](../shared/services/src/domain.js) · [server.js](../shared/services/src/server.js) · [api.md](../shared/services/docs/api.md)）：`createStockServer` 默认 `autoClose = false` 避免长驻本地调试自动休市，并在 `/api/v1/dev/faults` 新增 `marketClosed`（模拟休市）与 `allowOrderFill`（允许撮合成交）开关；`npm --prefix shared/services test` **13/13 通过**。
+  - Android 端完成 6 项真机体验修复：消除 5 处错误/状态提示引发的按钮上下抖动（交易台、登录抽屉、15s 核对抽屉、账户页、开发者选项）；重画八齿设置齿轮 `ic_gear` 并统一底栏 5 个线框图标与 `#1F6FEB` 启动图标；清理多余「模拟」文案并对齐 `HKD 182,680.50` 初始资金；统一「管理自选」「搜索证券」48dp 紧凑顶栏；按 `prototype/index.html` 重做「开发者选项」（三张开关卡片、双向开关同步、内置 5 条「使用说明」弹框、HUD 右侧「调试」快捷入口）。
+  - 宿主机离线执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 一次通过（**1m 3s `BUILD SUCCESSFUL`**），**31/31 Android 单测全绿**；Release APK（`9.34 MB`）二进制审计确认 `feature/devtools`、`DevToolsGuideDialog`、`FrameMetricsTracker`、`FaultsApi` 与 `fragment_dev_tools` 均为 **0 残留**；已安装至无线 ADB 真机并完成冷启动校验（`355ms`，进程存活且 `logcat` 零异常，待解锁后做手工交互抽检）。
+- **2026-11-30（Phase 4.5：全量页面 1:1 对齐 `prototype/index.html` 视觉、色板与交互布局）**：
+  - 对齐范围：`:core:design` 浅/深色 Token（`#F3F5F8`/`#0D1015`、`#1F6FEB`/`#4C8EFF`、`#D93848`/`#0FA968` 等）与 `HarborTheme`；`:app` 底部 5-Tab 顺序（`自选 / 市场 / 交易 / 社区 / 账户`）+ 独立红点角标 + `#0F172A` 顶部 HUD；`:feature:market` 自选三指数横条/分组胶囊/三态排序/实底涨跌幅药丸 `.pct-pill`、市场涨跌分布/三榜单、个股详情双栏行情头 + 268dp K 线高低极值箭头/右侧现价胶囊/缩放小钮 + 五档深度条盘口 + 固定红买绿卖底栏；`:feature:trade` 游客全貌可见 + 双栏券商交易台（紧凑步进器 + `1/4·1/2·3/4·全仓` + 右侧五档深度盘口）+ 15s 核对抽屉；`:feature:account` 深海蓝渐变资产英雄卡（含金额脱敏）+ 连线委托时间线 + 分段胶囊设置页 + 登录底部抽屉；以及社区双 Tab 顶栏与开发者面板卡片化排版。
+  - 宿主机执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部一次通过，**31/31 单元测试全绿**，Release APK 保持 `:feature:devtools` / `FrameMetricsTracker` / `FaultsApi` **0 残留**。
 - **2026-11-30（Phase 4：高频背压合批/Payload/FrameMetrics S6 + 专业 Canvas K 线/指标/手势/零 GC S7）**：
   - 使用 Android Studio JBR 25 执行 `./gradlew --no-daemon --offline :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 全部通过（**51s `BUILD SUCCESSFUL`**，零新增外网依赖）。
   - 单元测试 **31/31 通过（0 失败）**：`:core:model` 15 项（`MarketRecoveryTest` 3 + `MoneyMathTest` 3 + `ChartIndicatorsTest` 4 + `ChartViewportTest` S7 5）、`:core:network` 13 项（`PublicMarketStoreTest` S1 1 + `SessionIsolationTest` S2 2 + `NetworkHandoffRecoveryTest` S5 1 + `OrderRecoveryTest` S4 3 + `BackpressureCoalescingTest` S6 6）、`:feature:trade` 3 项（`TradeDraftSavedStateTest` S3 3）。

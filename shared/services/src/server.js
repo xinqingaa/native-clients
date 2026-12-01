@@ -16,6 +16,8 @@ const defaultFaults = {
   quoteTickIntervalMs: 1500,
   wsDropPong: false,
   wsSkipNextSequence: false,
+  marketClosed: false,
+  allowOrderFill: true,
 };
 
 function validRouteRule(rule) {
@@ -28,8 +30,8 @@ function validRouteRule(rule) {
     && (once === undefined || typeof once === 'boolean');
 }
 
-export function createStockServer({ stateFile = null, autoTick = true, now } = {}) {
-  const market = new Market({ stateFile, now });
+export function createStockServer({ stateFile = null, autoTick = true, now, autoClose = false } = {}) {
+  const market = new Market({ stateFile, now, autoClose });
   let faults = { ...defaultFaults };
   const connections = new Set();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
@@ -82,14 +84,18 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
       }
     }
   }
-  const tick = () => { market.tick(); publish(); };
+  const tick = () => { market.tick({ allowOrderFill: faults.allowOrderFill }); publish(); };
   let timer = autoTick ? setInterval(tick, faults.quoteTickIntervalMs) : null;
   function setFaults(next) {
+    const marketStatus = next.marketClosed ? 'CLOSED' : 'OPEN';
+    const marketStatusChanged = next.marketClosed !== faults.marketClosed || marketStatus !== market.marketStatus;
     if (timer && next.quoteTickIntervalMs !== faults.quoteTickIntervalMs) {
       clearInterval(timer);
       timer = setInterval(tick, next.quoteTickIntervalMs);
     }
     faults = next;
+    market.marketStatus = marketStatus;
+    if (marketStatusChanged) publish();
   }
   function updateFaults(patch) {
     for (const [key, value] of Object.entries(patch)) {
@@ -99,6 +105,8 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
         case 'quoteTickIntervalMs': valid = Number.isInteger(value) && value >= 50 && value <= 10000; break;
         case 'dropNextOrderCommitResponse':
         case 'wsDropPong':
+        case 'marketClosed':
+        case 'allowOrderFill':
         case 'wsSkipNextSequence': valid = typeof value === 'boolean'; break;
         default: valid = false;
       }
@@ -164,6 +172,7 @@ export function createStockServer({ stateFile = null, autoTick = true, now } = {
       else if (method === 'POST' && path === '/api/v1/dev/market') {
         if (user.email !== 'demo@harbor.app') throw new DomainError('FORBIDDEN', '仅演示账户可切换共享市场', 403);
         if (!['OPEN', 'CLOSED'].includes(body.status)) throw new DomainError('INVALID_MARKET_STATUS', '无效市场状态');
+        faults.marketClosed = body.status === 'CLOSED';
         market.marketStatus = body.status; data = market.summary(); publish();
       }
       else throw new DomainError('NOT_FOUND', '接口不存在', 404);

@@ -1,9 +1,17 @@
 package dev.nativeclients.harbor.feature.account
 
+import android.app.Dialog
 import android.content.DialogInterface
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import androidx.core.os.bundleOf
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -19,22 +27,41 @@ class AuthFragment : DialogFragment(R.layout.fragment_auth) {
     private var submission: Job? = null
     private var finished = false
 
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
+        super.onCreateDialog(savedInstanceState).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.BOTTOM)
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.62f)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentAuthBinding.bind(view)
         val session = (requireActivity() as HarborHost).dependencies.session
         val owner = viewLifecycleOwner
 
+        fun renderError(message: CharSequence?) {
+            binding.authError.text = message
+            binding.authError.isInvisible = message == null
+        }
+
         fun submit(request: suspend () -> Unit) {
             if (submission?.isActive == true) return
-            binding.authError.isVisible = false
+            renderError(null)
             binding.submit.isEnabled = false
             binding.demo.isEnabled = false
             submission = owner.lifecycleScope.launch {
                 try {
                     request()
                     if (session.sessionState.value is SessionState.Guest) {
-                        binding.authError.text = session.sessionError.value
-                        binding.authError.isVisible = session.sessionError.value != null
+                        renderError(session.sessionError.value)
                     }
                 } finally {
                     binding.submit.isEnabled = true
@@ -45,7 +72,7 @@ class AuthFragment : DialogFragment(R.layout.fragment_auth) {
 
         binding.mode.setOnCheckedChangeListener { _, _ ->
             binding.renderMode()
-            binding.authError.isVisible = false
+            renderError(null)
         }
         binding.cancel.setOnClickListener {
             finishAuthentication(authenticated = false)
@@ -56,8 +83,7 @@ class AuthFragment : DialogFragment(R.layout.fragment_auth) {
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
             if (email.isBlank() || password.isBlank()) {
-                binding.authError.setText(R.string.auth_required)
-                binding.authError.isVisible = true
+                renderError(getText(R.string.auth_required))
             } else if (binding.mode.checkedRadioButtonId == R.id.register_mode) {
                 val nickname = binding.nickname.text.toString().trim()
                 submit { session.register(email, password, nickname) }
@@ -91,6 +117,7 @@ class AuthFragment : DialogFragment(R.layout.fragment_auth) {
     private fun FragmentAuthBinding.renderMode() {
         val registering = mode.checkedRadioButtonId == R.id.register_mode
         nickname.isVisible = registering
+        nicknameLabel.isVisible = registering
         submit.setText(if (registering) R.string.register_submit else R.string.login_submit)
     }
 

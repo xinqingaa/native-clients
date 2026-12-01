@@ -185,7 +185,8 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 | 下单受理后断连丢回执 | `PUT /api/v1/dev/faults`（`dropNextOrderCommitResponse: true`） | `POST /api/v1/orders` 完成受理与落盘后自动复位并返回 504 `FAULT_DROPPED_RESPONSE`，验证按 `clientOrderId` 查单幂等恢复（S4） |
 | 高频行情压测模式 | `PUT /api/v1/dev/faults`（`quoteTickIntervalMs`: `50`–`10000`，默认 `1500`） | 将行情推送提升至 20Hz（50ms），验证背压、局部刷新与 K 线流畅度（S6） |
 | WebSocket 假死与序号缺口 | `PUT /api/v1/dev/faults`（`wsDropPong: true`、`wsSkipNextSequence: true`） | 静默丢弃 `ping` 回包验证心跳超时重连（S5）；下次 event 序号 `+2` 自动复位验证序号缺口触发快照重建 |
-| 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 全部恢复默认关闭与 `1500ms` 推送间隔 |
+| 模拟休市与撮合成交开关 | `PUT /api/v1/dev/faults`（`marketClosed`: 默认 `false`；`allowOrderFill`: 默认 `true`） | 常驻服务默认持续开市可交易（不因后台运行超过 6 小时自动锁死休市）；打开 `marketClosed` 可验证休市拒绝下单；关闭 `allowOrderFill` 可让委托停留在待成交态，便于验证挂单进度与撤单 |
+| 一键复位全部故障 | `DELETE /api/v1/dev/faults` | 全部恢复默认关闭、`1500ms` 推送间隔、开市且允许撮合成交 |
 
 ### 社区动态流与本地真实媒体托管（目标设计，待落地）
 

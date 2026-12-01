@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
 internal enum class HarborTab {
-    WATCH, MARKET, COMMUNITY, TRADE, ACCOUNT;
+    WATCH, MARKET, TRADE, COMMUNITY, ACCOUNT;
 
     fun createPage(): Fragment = when (this) {
         WATCH -> WatchlistFragment()
@@ -110,8 +110,11 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
                 combine(dependencies.trade.orders, dependencies.trade.pendingIntents) { orders, pending ->
                     orders?.items.orEmpty().count { it.status.isActive } + pending.size
                 }.collect { count ->
-                    binding.tradeTab.text = if (count > 0) getString(DesignR.string.trade_tab_count, count)
-                    else getText(DesignR.string.trade)
+                    binding.tradeBadge.isVisible = count > 0
+                    binding.tradeBadge.text = count.toString()
+                    binding.tradeTab.contentDescription = if (count > 0) {
+                        getString(DesignR.string.trade_tab_count, count)
+                    } else getText(DesignR.string.trade)
                 }
             }
         }
@@ -185,8 +188,13 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
 
     override fun openDevTools() {
         if (!devToolsEntry.isAvailable || supportFragmentManager.isStateSaved) return
-        devToolsEntry.createDevToolsFragment()?.let { currentHost()?.push(it) }
+        val host = currentHost() ?: return
+        val page = devToolsEntry.createDevToolsFragment() ?: return
+        if (host.currentPage?.javaClass != page.javaClass) host.push(page)
     }
+
+    override fun showMarketTab() = showTabRoot(HarborTab.MARKET)
+    override fun showCommunityTab() = showTabRoot(HarborTab.COMMUNITY)
 
     override fun onWatchlistDrawn() {
         if (container.startupTracker.markTtfd()) reportFullyDrawn()
@@ -208,6 +216,13 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
         } else {
             attachTab(next)
         }
+        renderRoute()
+    }
+
+    private fun showTabRoot(next: HarborTab) {
+        if (supportFragmentManager.isStateSaved) return
+        if (tab != next) attachTab(next)
+        currentHost()?.backToRoot()
         renderRoute()
     }
 
@@ -239,22 +254,21 @@ class MainActivity : AppCompatActivity(), HarborHost, HarborNavigator {
     private fun renderRoute() {
         val page = currentHost()?.currentPage
         container.market.selectChart((page as? DetailFragment)?.selection)
-        binding.dock.isVisible = page !is SearchFragment && page !is ManageWatchlistFragment
-        val tabs = listOf(binding.watchTab, binding.marketTab, binding.communityTab, binding.tradeTab, binding.accountTab)
-        tabs.forEachIndexed { index, button ->
+        binding.dock.isVisible = page !is DetailFragment && page !is SearchFragment && page !is ManageWatchlistFragment
+        val tabs = listOf(
+            binding.watchTab to binding.watchLabel,
+            binding.marketTab to binding.marketLabel,
+            binding.tradeTab to binding.tradeLabel,
+            binding.communityTab to binding.communityLabel,
+            binding.accountTab to binding.accountLabel,
+        )
+        tabs.forEachIndexed { index, (button, label) ->
             val active = index == tab.ordinal
             button.isSelected = active
-            button.setBackgroundResource(if (active) DesignR.drawable.dock_selected else android.R.color.transparent)
-            val tint = ColorStateList.valueOf(getColor(if (active) DesignR.color.accent else DesignR.color.ink_secondary))
-            button.compoundDrawableTintList = tint
-            button.setTextColor(tint)
+            val tint = ColorStateList.valueOf(getColor(if (active) DesignR.color.accent else DesignR.color.ink_muted))
+            label.compoundDrawableTintList = tint
+            label.setTextColor(tint)
         }
-        binding.watchTab.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            0,
-            if (tab == HarborTab.WATCH) DesignR.drawable.ic_star_filled else DesignR.drawable.ic_star,
-            0,
-            0,
-        )
     }
 
     private companion object {

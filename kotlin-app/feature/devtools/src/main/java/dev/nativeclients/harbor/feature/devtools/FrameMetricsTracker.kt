@@ -2,6 +2,7 @@ package dev.nativeclients.harbor.feature.devtools
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.Window
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -16,6 +17,7 @@ internal data class FrameMetricsSnapshot(
     val frozenFrames: Int = 0,
     val slowPercent: Double = 0.0,
     val p95Ms: Double = 0.0,
+    val framesPerSecond: Int = 0,
 )
 
 internal class FrameMetricsTracker(private val window: Window) : DefaultLifecycleObserver {
@@ -29,6 +31,8 @@ internal class FrameMetricsTracker(private val window: Window) : DefaultLifecycl
     private var count = 0
     private var resetAtNanos = 0L
     private var reportPending = false
+    private var reportStartedAtMs = 0L
+    private var framesSinceReport = 0
     private val mutableSnapshot = MutableStateFlow(FrameMetricsSnapshot())
     val snapshot = mutableSnapshot.asStateFlow()
 
@@ -47,7 +51,12 @@ internal class FrameMetricsTracker(private val window: Window) : DefaultLifecycl
             System.arraycopy(durations, 0, sortedDurations, 0, count)
             Arrays.sort(sortedDurations, 0, count)
             val p95 = sortedDurations[(95 * count + 99) / 100 - 1]
-            mutableSnapshot.value = FrameMetricsSnapshot(count, slow, frozen, 100.0 * slow / count, p95 / 1_000_000.0)
+            val elapsedMs = (SystemClock.elapsedRealtime() - reportStartedAtMs).coerceAtLeast(1L)
+            val fps = ((framesSinceReport * 1_000L + elapsedMs / 2) / elapsedMs).toInt()
+            framesSinceReport = 0
+            mutableSnapshot.value = FrameMetricsSnapshot(
+                count, slow, frozen, 100.0 * slow / count, p95 / 1_000_000.0, fps,
+            )
         }
     }
 
@@ -66,7 +75,11 @@ internal class FrameMetricsTracker(private val window: Window) : DefaultLifecycl
                     durations[nextIndex] = duration
                     nextIndex = (nextIndex + 1) % durations.size
                     if (count < durations.size) count++
-                    if (!reportPending) reportPending = worker.postDelayed(report, 1_000)
+                    framesSinceReport++
+                    if (!reportPending) {
+                        reportStartedAtMs = SystemClock.elapsedRealtime()
+                        reportPending = worker.postDelayed(report, 1_000)
+                    }
                 }
             }
         }
@@ -104,6 +117,7 @@ internal class FrameMetricsTracker(private val window: Window) : DefaultLifecycl
     private fun cancelReport() {
         handler?.removeCallbacks(report)
         reportPending = false
+        framesSinceReport = 0
     }
 }
 

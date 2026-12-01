@@ -17,7 +17,7 @@
     <string name="account_tab">账户</string>
     <string name="community_tab">社区</string>
     <string name="trade">交易</string>
-    <string name="trade_gate">交易需要登录模拟账户。当前可以浏览公开行情。</string>
+    <string name="trade_gate">登录后可提交港股委托，当前可浏览公开行情。</string>
     <string name="understood">知道了</string>
     <string name="login_register">登录 / 注册</string>
     <string name="demo_account">演示账户</string>

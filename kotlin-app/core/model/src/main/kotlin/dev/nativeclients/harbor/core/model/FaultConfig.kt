@@ -6,6 +6,8 @@ data class FaultConfig(
     val wsDropPong: Boolean,
     val wsSkipNextSequence: Boolean,
     val dropNextOrderCommitResponse: Boolean,
+    val marketClosed: Boolean = false,
+    val allowOrderFill: Boolean = true,
 )
 
 data class RouteFaultRule(

@@ -10,6 +10,7 @@ data class ChartReadingState(
     val latestCandle: Candle?,
     val period: ChartPeriod?,
     val visibleStartTime: Long?,
+    val visibleMiddleTime: Long?,
     val visibleEndTime: Long?,
     val pinnedToLatest: Boolean,
     val indicators: ChartIndicatorSnapshot?,

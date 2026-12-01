@@ -17,10 +17,12 @@ export const fee = notional => notional === 0 ? 0 : Math.max(100, Math.ceil(noti
 const hashPassword = (password, salt) => scryptSync(password, salt, 32).toString('hex');
 const secret = () => randomBytes(32).toString('hex');
 const baseMarketTime = Date.parse(fixture.marketTimeOrigin);
+const marketCloseTime = Date.parse('2026-11-10T08:00:00Z');
 
 export class Market {
-  constructor({ stateFile = null, now = () => Date.now() } = {}) {
+  constructor({ stateFile = null, now = () => Date.now(), autoClose = true } = {}) {
     this.now = now; this.startedAt = now(); this.stateFile = stateFile;
+    this.autoClose = autoClose;
     this.epoch = randomUUID(); this.tickNumber = 0; this.marketStatus = 'OPEN';
     this.users = []; this.sessions = []; this.previews = new Map();
     this.quotes = new Map(fixture.instruments.map((item, index) => [item.id, {
@@ -195,11 +197,14 @@ export class Market {
     if (!preview || preview.userId !== user.id || preview.expiresAt <= this.now()) fail('PREVIEW_EXPIRED', '确认已过期，请重新预检查', 409);
     if (user.orders.some(order => order.previewId === input.previewId)) fail('PREVIEW_USED', '该确认已提交，请查询原委托', 409);
     const details = this.validateOrder(user, preview);
+    const createdAt = this.now(), marketCreatedAt = this.marketTime();
+    const marketExpiresAt = this.autoClose ? marketCloseTime : marketCreatedAt + 24 * 3600000;
+    const expiresAt = createdAt + Math.max(0, marketExpiresAt - marketCreatedAt);
     const order = { ...details, id: randomUUID(), clientOrderId: input.clientOrderId, previewId: input.previewId,
       status: 'OPEN', filledQuantity: 0, filledNotionalCents: 0, paidFeeCents: 0,
       reservedCents: details.side === 'BUY' ? details.notionalCents + details.feeCents : 0,
-      createdAt: this.now(), updatedAt: this.now(), expiresAt: this.now() + Math.max(0, Date.parse('2026-11-10T08:00:00Z') - this.marketTime()), timeInForce: 'DAY' };
-    order.marketCreatedAt = this.marketTime(); order.marketUpdatedAt = this.marketTime(); order.marketExpiresAt = Date.parse('2026-11-10T08:00:00Z');
+      createdAt, updatedAt: createdAt, expiresAt, timeInForce: 'DAY',
+      marketCreatedAt, marketUpdatedAt: marketCreatedAt, marketExpiresAt };
     user.orders.unshift(order); user.version++; this.save(); return this.publicOrder(order);
   }
   publicOrder(order) {
@@ -222,9 +227,9 @@ export class Market {
     if (!this.isActive(order)) fail('ORDER_TERMINAL', '委托已结束，不能撤单', 409);
     order.status = 'CANCELED'; order.reservedCents = 0; order.updatedAt = this.now(); order.marketUpdatedAt = this.marketTime(); user.version++; this.save(); return this.publicOrder(order);
   }
-  tick({ movePrices = true } = {}) {
+  tick({ movePrices = true, allowOrderFill = true } = {}) {
     this.tickNumber++;
-    if (this.marketTime() >= Date.parse('2026-11-10T08:00:00Z')) this.marketStatus = 'CLOSED';
+    if (this.autoClose && this.marketTime() >= marketCloseTime) this.marketStatus = 'CLOSED';
     if (this.marketStatus === 'OPEN' && movePrices) for (const [index, item] of fixture.instruments.entries()) {
       const quote = this.quotes.get(item.id);
       const change = Math.round(Math.sin(this.tickNumber * .73 + index * 1.91) * Math.max(1, quote.price * .00012));
@@ -235,7 +240,7 @@ export class Market {
     for (const user of this.users) for (const order of user.orders) {
       if (!this.isActive(order)) continue;
       if (this.now() >= order.expiresAt) { order.status = 'EXPIRED'; order.reservedCents = 0; order.updatedAt = this.now(); order.marketUpdatedAt = this.marketTime(); user.version++; dirty = true; continue; }
-      if (this.marketStatus !== 'OPEN') continue;
+      if (!allowOrderFill || this.marketStatus !== 'OPEN') continue;
       const quote = this.quotes.get(order.instrumentId), execution = quote.price + (order.side === 'BUY' ? 1 : -1);
       if (order.side === 'BUY' ? execution > order.priceCents : execution < order.priceCents) continue;
       const quantity = Math.min(order.quantity - order.filledQuantity, 100), notional = quantity * execution;

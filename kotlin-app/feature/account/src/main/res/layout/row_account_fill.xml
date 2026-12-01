@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Harbor.Card"
+    android:layout_marginVertical="3dp" android:paddingHorizontal="12dp" android:paddingVertical="10dp"
+    android:baselineAligned="false" android:gravity="center_vertical"
+    android:foreground="?attr/selectableItemBackground">
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/instrument" style="@style/Harbor.AccountValue" android:textSize="13sp" />
+        <TextView android:id="@+id/meta" style="@style/Harbor.AccountLabel" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="8dp" android:gravity="end" android:orientation="vertical">
+        <TextView android:id="@+id/summary" style="@style/Harbor.AccountValue" android:textSize="13sp" />
+        <TextView android:id="@+id/notional" style="@style/Harbor.AccountLabel" />
+    </LinearLayout>
+</LinearLayout>

@@ -10,21 +10,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,16 +31,19 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.nativeclients.harbor.core.design.HarborHeading
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.HarborTheme
-import dev.nativeclients.harbor.core.design.HarborValue
 import dev.nativeclients.harbor.core.design.composeContent
 import dev.nativeclients.harbor.core.design.labelRes
 import dev.nativeclients.harbor.core.design.recoveryMessage
@@ -68,6 +70,8 @@ class TradeConfirmSheetFragment : DialogFragment() {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.BOTTOM)
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.62f)
         }
     }
 
@@ -98,77 +102,57 @@ class TradeConfirmSheetFragment : DialogFragment() {
                 if (confirmation == null && receipt == null) dismissAllowingStateLoss()
             }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = HarborTheme.colors.raised,
-                contentColor = HarborTheme.colors.ink,
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-            ) {
-                Column(
-                    Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val uncertain = (receipt as? OrderSubmitOutcome.Uncertain)?.intent
-                    val clientOrderId = uncertain?.clientOrderId ?: confirmation?.clientOrderId
-                    val submittedOrder = (receipt as? OrderSubmitOutcome.Submitted)?.order
-                        ?: clientOrderId?.let { key -> orders?.items?.firstOrNull { it.clientOrderId == key } }
-                    val hasPendingIntent = uncertain != null || pending.any { it.clientOrderId == clientOrderId }
-                    when {
-                        confirmation != null && user?.user?.id != confirmation.userId -> {
-                            Text("正在恢复交易会话…")
-                            TextButton(onClick = ::close) { Text("返回草稿") }
-                        }
-                        state.submitting -> {
-                            HarborHeading("正在提交委托…")
-                            confirmation?.preview?.let { preview ->
-                                val name = catalog.firstOrNull { it.id == preview.instrumentId }?.name
-                                PreviewSummary(preview, name ?: preview.instrumentId)
-                            }
-                        }
-                        clientOrderId != null && (state.recovering || state.recovery != null ||
-                            (submittedOrder == null && hasPendingIntent)) -> {
-                            PendingReceipt(
-                                clientOrderId = clientOrderId,
-                                outcome = state.recovery,
-                                busy = state.recovering,
-                                close = ::close,
-                                recover = {
-                                    desk.recoverConfirmation(clientOrderId, trade, session)
-                                    if (desk.state.value.recovering) isCancelable = false
-                                },
-                                openOrder = {
-                                    close()
-                                    host.navigator.openOrderDetail(it.id)
-                                },
-                            )
-                        }
-                        submittedOrder != null -> {
-                            val latest = orders?.items?.firstOrNull { it.id == submittedOrder.id } ?: submittedOrder
-                            SubmittedReceipt(latest, ::close) {
-                                close()
-                                host.navigator.openOrderDetail(latest.id)
-                            }
-                        }
-                        receipt is OrderSubmitOutcome.Rejected -> {
-                            HarborHeading("委托未受理")
-                            Text(receipt.message, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = ::close) { Text("返回修改") }
-                        }
-                        receipt == OrderSubmitOutcome.SessionEnded -> {
-                            Text(stringResource(DesignR.string.trade_session_ended))
-                            TextButton(onClick = ::close) { Text("返回草稿") }
-                        }
-                        confirmation != null -> {
-                            HarborHeading("核对委托")
-                            val preview = confirmation.preview
-                            PreviewSummary(preview, catalog.firstOrNull { it.id == preview.instrumentId }?.name
-                                ?: preview.instrumentId)
-                            ConfirmationControls(confirmation, desk, ::close) {
-                                desk.submit(trade, session)
-                                if (desk.state.value.submitting) isCancelable = false
-                            }
-                        }
+            val uncertain = (receipt as? OrderSubmitOutcome.Uncertain)?.intent
+            val clientOrderId = uncertain?.clientOrderId ?: confirmation?.clientOrderId
+            val submittedOrder = (receipt as? OrderSubmitOutcome.Submitted)?.order
+                ?: clientOrderId?.let { id -> orders?.items?.firstOrNull { it.clientOrderId == id } }
+            val hasPendingIntent = uncertain != null || pending.any { it.clientOrderId == clientOrderId }
+            val preview = confirmation?.preview
+            val instrument = preview?.let { terms ->
+                catalog.firstOrNull { it.id == terms.instrumentId }?.let { "${it.name} (${it.symbol})" }
+                    ?: terms.instrumentId
+            }
+
+            when {
+                confirmation != null && user?.user?.id != confirmation.userId -> TradeSheet("正在恢复交易会话…") {
+                    SheetActions("返回修改", ::close)
+                }
+                state.submitting -> TradeSheet("正在提交委托…") {
+                    if (preview != null && instrument != null) PreviewSummary(preview, instrument)
+                }
+                clientOrderId != null && (state.recovering || state.recovery != null ||
+                    (submittedOrder == null && hasPendingIntent)) -> PendingReceipt(
+                        clientOrderId = clientOrderId,
+                        outcome = state.recovery,
+                        busy = state.recovering,
+                        close = ::close,
+                        recover = {
+                            desk.recoverConfirmation(clientOrderId, trade, session)
+                            if (desk.state.value.recovering) isCancelable = false
+                        },
+                        openOrder = {
+                            close()
+                            host.navigator.openOrderDetail(it.id)
+                        },
+                    )
+                submittedOrder != null -> {
+                    val latest = orders?.items?.firstOrNull { it.id == submittedOrder.id } ?: submittedOrder
+                    SubmittedReceipt(latest, ::close) {
+                        close()
+                        host.navigator.openOrderDetail(latest.id)
                     }
+                }
+                receipt is OrderSubmitOutcome.Rejected -> TradeSheet("委托未受理") {
+                    TradeText(receipt.message, 13, color = HarborTheme.colors.warn)
+                    SheetActions("返回修改", ::close)
+                }
+                receipt == OrderSubmitOutcome.SessionEnded -> TradeSheet("交易会话已结束") {
+                    TradeText(stringResource(DesignR.string.trade_session_ended), 13)
+                    SheetActions("返回修改", ::close)
+                }
+                confirmation != null && instrument != null -> ConfirmationSheet(confirmation, instrument, desk, ::close) {
+                    desk.submit(trade, session)
+                    if (desk.state.value.submitting) isCancelable = false
                 }
             }
         }
@@ -183,20 +167,39 @@ class TradeConfirmSheetFragment : DialogFragment() {
 }
 
 @Composable
-private fun PreviewSummary(preview: OrderPreview, instrument: String) {
-    HarborValue("标的", instrument)
-    HarborValue("方向", stringResource(preview.side.labelRes()))
-    HarborValue("限价", "HKD ${preview.limitPrice}")
-    HarborValue("数量", "${preview.quantity} 股")
-    HarborValue("预估成交额", "HKD ${preview.notional}")
-    HarborValue("预估佣金", "HKD ${preview.estimatedFee}")
-    HarborValue(if (preview.side == OrderSide.BUY) "预估总支出" else "预估净收入", "HKD ${preview.estimatedTotal}")
-    HarborValue("有效类型", if (preview.timeInForce == "DAY") "当日有效" else preview.timeInForce)
+private fun TradeSheet(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    val colors = HarborTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.raised,
+        contentColor = colors.ink,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+    ) {
+        Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.86f).dp).navigationBarsPadding()) {
+            TradeText(
+                title, 16,
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
+                    .semantics { heading() },
+                weight = FontWeight.Bold,
+            )
+            HorizontalDivider(color = colors.divider)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                content()
+            }
+        }
+    }
 }
 
 @Composable
-private fun ConfirmationControls(
+private fun ConfirmationSheet(
     confirmation: ActiveConfirmation,
+    instrument: String,
     desk: TradeDeskViewModel,
     close: () -> Unit,
     submit: () -> Unit,
@@ -209,26 +212,73 @@ private fun ConfirmationControls(
             delay(remaining.coerceAtMost(100L))
         }
     }
+    val colors = HarborTheme.colors
     val expired = remaining == 0L
-    Text(
-        if (expired) "确认已过期，请重新核对" else "剩余 ${(remaining + 999) / 1000} 秒",
-        color = if (expired) MaterialTheme.colorScheme.error else HarborTheme.colors.inkSecondary,
-    )
-    LinearProgressIndicator(progress = { remaining.toFloat() / CONFIRMATION_MS }, modifier = Modifier.fillMaxWidth())
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = close) { Text("返回草稿") }
-        Button(onClick = submit, enabled = !expired) { Text("确认下单") }
+    TradeSheet("委托二次确认") {
+        PreviewSummary(confirmation.preview, instrument)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TradeText(
+                if (expired) "确认已过期，请重新核对" else "剩余 ${(remaining + 999) / 1000} 秒",
+                12, color = if (expired) colors.warn else colors.inkSecondary, maxLines = 1,
+            )
+            TradeProgress(remaining.toFloat() / CONFIRMATION_MS, color = colors.warn)
+        }
+        SheetActions("返回修改", close, "确认提交", submit, confirmation.preview.side.tint(), enabled = !expired)
+    }
+}
+
+@Composable
+private fun PreviewSummary(preview: OrderPreview, instrument: String) {
+    val colors = HarborTheme.colors
+    Column(
+        Modifier.fillMaxWidth().background(colors.sunken, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SheetValue("标的", instrument)
+        SheetValue("方向", "限价${stringResource(preview.side.labelRes())}", preview.side.tint())
+        SheetValue("限价", "HKD ${preview.limitPrice}")
+        SheetValue("股数", "${preview.quantity} 股")
+        SheetValue("预估成交额", "HKD ${preview.notional}")
+        SheetValue("预估佣金", "HKD ${preview.estimatedFee}")
+        HorizontalDivider(color = colors.divider)
+        SheetValue(if (preview.side == OrderSide.BUY) "预估总支出" else "预估净收入", "HKD ${preview.estimatedTotal}")
+        SheetValue("有效类型", if (preview.timeInForce == "DAY") "当日有效" else preview.timeInForce)
+    }
+}
+
+@Composable
+private fun SheetValue(label: String, value: String, tint: ComposeColor = HarborTheme.colors.ink) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TradeText(label, 13, color = HarborTheme.colors.inkMuted)
+        TradeText(value, 13, color = tint, weight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SheetActions(
+    left: String,
+    leftAction: () -> Unit,
+    right: String? = null,
+    rightAction: () -> Unit = {},
+    tint: ComposeColor = HarborTheme.colors.accent,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TradeAction(left, leftAction, Modifier.weight(1f), height = 38.dp, radius = 10.dp, size = 13, enabled = !busy)
+        if (right != null) {
+            TradeAction(right, rightAction, Modifier.weight(1.6f), background = tint, color = HarborTheme.colors.onAccent,
+                height = 38.dp, radius = 10.dp, size = 13, enabled = enabled && !busy)
+        }
     }
 }
 
 @Composable
 private fun SubmittedReceipt(order: Order, close: () -> Unit, openOrder: () -> Unit) {
-    HarborHeading("委托已受理")
-    HarborValue("状态", stringResource(order.status.labelRes()))
-    HarborValue("成交进度", stringResource(DesignR.string.order_progress, order.filledQuantity, order.quantity))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = close) { Text("完成") }
-        Button(onClick = openOrder) { Text(stringResource(DesignR.string.trade_view_order)) }
+    TradeSheet("委托已受理") {
+        SheetValue("状态", stringResource(order.status.labelRes()))
+        SheetValue("成交进度", stringResource(DesignR.string.order_progress, order.filledQuantity, order.quantity))
+        SheetActions("完成", close, stringResource(DesignR.string.trade_view_order), openOrder)
     }
 }
 
@@ -247,19 +297,17 @@ private fun PendingReceipt(
         is PendingRecoveryOutcome.Retried -> outcome.order
         else -> null
     }
-    HarborHeading(if (outcome == null) "待确认委托" else context.recoveryMessage(outcome))
-    if (outcome == null || outcome is PendingRecoveryOutcome.StillUncertain) {
-        Text(stringResource(DesignR.string.trade_pending_hint))
-        Text("委托号末段 ${clientOrderId.takeLast(8)}", color = HarborTheme.colors.inkSecondary)
-    }
-    order?.let { HarborValue("状态", stringResource(it.status.labelRes())) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    TradeSheet(if (outcome == null) "提交结果确认中" else context.recoveryMessage(outcome)) {
         val canRetry = outcome == null || outcome is PendingRecoveryOutcome.StillUncertain
-        TextButton(onClick = close, enabled = !busy) { Text(if (canRetry) "稍后处理" else "完成") }
-        if (order != null) {
-            Button(onClick = { openOrder(order) }) { Text(stringResource(DesignR.string.trade_view_order)) }
-        } else if (canRetry) {
-            Button(enabled = !busy, onClick = recover) { Text(if (busy) "正在查单…" else "立即查单") }
+        if (canRetry) {
+            TradeText(stringResource(DesignR.string.trade_pending_hint), 13)
+            TradeText(clientOrderId, 11, color = HarborTheme.colors.inkMuted)
+        }
+        order?.let { SheetValue("状态", stringResource(it.status.labelRes())) }
+        when {
+            order != null -> SheetActions("完成", close, stringResource(DesignR.string.trade_view_order), { openOrder(order) })
+            canRetry -> SheetActions("稍后处理", close, if (busy) "正在查单…" else "立即查单", recover, busy = busy)
+            else -> SheetActions("完成", close)
         }
     }
 }

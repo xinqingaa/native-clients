@@ -1,18 +1,24 @@
 package dev.nativeclients.harbor.feature.devtools
 
+import android.app.Dialog
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.model.FaultConfig
-import dev.nativeclients.harbor.core.model.SessionState
 import dev.nativeclients.harbor.core.network.FaultsApi
+import dev.nativeclients.harbor.core.network.MARKET_DELAY_MS
+import dev.nativeclients.harbor.core.network.MARKET_ERROR_STATUS
+import dev.nativeclients.harbor.core.network.marketRule
 import dev.nativeclients.harbor.feature.devtools.databinding.FragmentDevToolsBinding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import dev.nativeclients.harbor.core.design.R as DesignR
 
@@ -24,8 +30,13 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
         val dependencies = host.devToolsEntry as DevToolsDependencies
         val frameMetrics = activity.window.frameMetricsTracker(activity)
         val dash = getString(DesignR.string.dash)
-        binding.back.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
-        binding.origin.text = getString(R.string.mock_origin, dependencies.baseUrl ?: dash)
+        binding.back.setOnClickListener { activity.onBackPressedDispatcher.onBackPressed() }
+        binding.guide.setOnClickListener {
+            val manager = childFragmentManager
+            if (!manager.isStateSaved && manager.findFragmentByTag(GUIDE_TAG) == null) {
+                DevToolsGuideDialog().showNow(manager, GUIDE_TAG)
+            }
+        }
         binding.hudEnabled.isChecked = dependencies.preferences.debugHudEnabled.value
         binding.hudEnabled.setOnClickListener {
             val enabled = binding.hudEnabled.isChecked
@@ -43,29 +54,19 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                     dependencies.startupMetrics.collect { metrics ->
                         binding.startup.text = getString(
                             R.string.startup_metrics,
-                            metrics.appCreateMs,
-                            metrics.activityCreateMs?.toString() ?: dash,
                             metrics.ttidMs?.toString() ?: dash,
                             metrics.ttfdMs?.toString() ?: dash,
-                            metrics.freshQuoteMs?.toString() ?: dash,
                         )
                     }
                 }
                 launch {
-                    dependencies.market.streamMetrics().collect {
-                        binding.stream.text = it.label(requireContext())
-                        binding.network.text = getString(R.string.network_generation, it.networkGeneration)
-                    }
-                }
-                launch {
-                    val session = dependencies.session
-                    combine(session.sessionState, session.privateStale, ::Pair).collect { (identity, stale) ->
-                        val label = identity.debugLabel(requireContext())
-                        binding.session.text = when (identity) {
-                            SessionState.Guest -> label
-                            is SessionState.Authenticated -> getString(R.string.session_details, label, identity.user.email, stale.toString())
+                    combine(dependencies.market.streamMetrics(), dependencies.session.sessionState, ::Pair)
+                        .collect { (stream, identity) ->
+                            binding.stream.text = stream.label(activity)
+                            binding.sessionNetwork.text = getString(
+                                R.string.session_network, identity.debugLabel(activity), stream.networkGeneration,
+                            )
                         }
-                    }
                 }
                 launch {
                     dependencies.preferences.debugHudEnabled.collect { binding.hudEnabled.isChecked = it }
@@ -83,51 +84,89 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                 }
                 launch {
                     frameMetrics.snapshot.collect { frames ->
-                        binding.frameMetrics.text = getString(
-                            R.string.s6_frame_metrics,
-                            frames.slowPercent, frames.p95Ms, frames.slowFrames, frames.totalFrames, frames.frozenFrames,
-                        )
+                        binding.frameMetrics.text = getString(R.string.s6_frame_metrics, frames.p95Ms, frames.slowPercent)
                     }
                 }
             }
         }
-        binding.bindFaultControls(dependencies.faultsApi)
+        binding.bindFaultControls(dependencies.faultsApi, dependencies.baseUrl ?: dash)
     }
 
-    private fun FragmentDevToolsBinding.bindFaultControls(api: FaultsApi?) {
-        val actions = mapOf(
-            refresh to FaultsApi::get,
-            marketSlow to FaultsApi::delayMarket,
-            marketError to FaultsApi::failMarket,
-            highFrequency to FaultsApi::enableHighFrequency,
-            silentHeartbeat to FaultsApi::silenceHeartbeat,
-            skipSequence to FaultsApi::skipNextSequence,
-            dropOrderReceipt to FaultsApi::dropNextOrderReceipt,
-            reset to FaultsApi::reset,
+    private fun FragmentDevToolsBinding.bindFaultControls(api: FaultsApi?, origin: String) {
+        val switches = mapOf(
+            marketClosed to FaultsApi::setMarketClosed,
+            allowOrderFill to FaultsApi::setAllowOrderFill,
+            marketSlow to FaultsApi::setMarketSlow,
+            marketError to FaultsApi::setMarketError,
+            silentHeartbeat to FaultsApi::setSilentHeartbeat,
+            dropOrderReceipt to FaultsApi::setDropOrderReceipt,
         )
+        val tickOptions = mapOf(tickNormal.id to 1500, tickFast.id to 200, tickStress.id to 50)
+        val configControls = switches.keys + listOf(tickNormal, tickFast, tickStress, skipSequence)
+        val originLabel = getString(R.string.mock_origin, origin)
+        var confirmed: FaultConfig? = null
+        var rendering = false
+        var requesting = false
+
+        fun updateEnabled() {
+            configControls.forEach { it.isEnabled = api != null && confirmed != null && !requesting }
+            refresh.isEnabled = api != null && !requesting
+            reset.isEnabled = refresh.isEnabled
+            reset.alpha = if (reset.isEnabled) 1f else 0.45f
+        }
+        updateEnabled()
+        faultsSummary.text = originLabel
         if (api == null) {
             faultsStatus.setText(R.string.faults_unconfigured)
-            actions.keys.forEach { it.isEnabled = false }
             return
         }
 
+        fun render(config: FaultConfig?) {
+            val marketRule = config?.marketRule
+            rendering = true
+            marketClosed.isChecked = config?.marketClosed == true
+            allowOrderFill.isChecked = config?.allowOrderFill == true
+            marketSlow.isChecked = marketRule?.delayMs == MARKET_DELAY_MS
+            marketError.isChecked = marketRule?.statusCode == MARKET_ERROR_STATUS
+            silentHeartbeat.isChecked = config?.wsDropPong == true
+            dropOrderReceipt.isChecked = config?.dropNextOrderCommitResponse == true
+            tickFrequency.check(tickOptions.entries.firstOrNull { it.value == config?.quoteTickIntervalMs }?.key ?: View.NO_ID)
+            rendering = false
+            faultsSummary.text = if (config == null) originLabel else "$originLabel\n${formatFaults(config)}"
+        }
+
         fun run(action: suspend (FaultsApi) -> FaultConfig) {
-            actions.keys.forEach { it.isEnabled = false }
+            if (rendering || requesting) return
+            requesting = true
+            updateEnabled()
             faultsStatus.setText(R.string.faults_loading)
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    faultsStatus.text = formatFaults(action(api))
+                    confirmed = action(api)
+                    faultsStatus.setText(R.string.faults_synced)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     faultsStatus.text = getString(R.string.faults_error, error.localizedMessage.orEmpty())
                 } finally {
-                    actions.keys.forEach { it.isEnabled = true }
+                    requesting = false
+                    if (isActive) {
+                        render(confirmed)
+                        updateEnabled()
+                    }
                 }
             }
         }
 
-        actions.forEach { (button, action) -> button.setOnClickListener { run(action) } }
+        switches.forEach { (control, action) ->
+            control.setOnCheckedChangeListener { _, checked -> run { action(it, checked) } }
+        }
+        tickFrequency.setOnCheckedChangeListener { _, id ->
+            tickOptions[id]?.let { interval -> run { it.setQuoteTickInterval(interval) } }
+        }
+        skipSequence.setOnClickListener { run(FaultsApi::skipNextSequence) }
+        refresh.setOnClickListener { run(FaultsApi::get) }
+        reset.setOnClickListener { run(FaultsApi::reset) }
         run(FaultsApi::get)
     }
 
@@ -136,6 +175,8 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
         append(getString(
             R.string.faults_config,
             config.quoteTickIntervalMs,
+            label(config.marketClosed),
+            label(config.allowOrderFill),
             label(config.wsDropPong),
             label(config.wsSkipNextSequence),
             label(config.dropNextOrderCommitResponse),
@@ -150,4 +191,17 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             append(getString(R.string.faults_rule, rule.path, details))
         }
     }
+
+    private companion object {
+        const val GUIDE_TAG = "devToolsGuide"
+    }
+}
+
+class DevToolsGuideDialog : DialogFragment() {
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.guide_title)
+            .setMessage(R.string.guide_message)
+            .setPositiveButton(DesignR.string.understood, null)
+            .create()
 }

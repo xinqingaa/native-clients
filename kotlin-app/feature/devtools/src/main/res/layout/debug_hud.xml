@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Harbor.Label"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/status_surface"
-    android:paddingHorizontal="@dimen/screen_gutter"
-    android:paddingVertical="4dp" />
+    android:background="@drawable/hud_surface"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="4dp">
+
+    <TextView android:id="@+id/metrics" style="@style/Harbor.CompactText"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"
+        android:ellipsize="end" android:lines="2"
+        android:fontFamily="monospace" android:textColor="@color/hud_ink" android:textSize="10sp" />
+
+    <Button android:id="@+id/open_dev_tools" style="@style/Harbor.CompactButton"
+        android:layout_height="30dp"
+        android:background="@drawable/hud_action_background" android:backgroundTint="@null"
+        android:paddingHorizontal="10dp" android:text="@string/hud_open_dev_tools"
+        android:textColor="#93C5FD" />
+</LinearLayout>

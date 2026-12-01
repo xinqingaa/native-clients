@@ -55,4 +55,15 @@ fun Context.changeColor(direction: Int, scheme: PriceColorScheme = PriceColorSch
     },
 )
 
+fun Context.changeSoftColor(direction: Int, scheme: PriceColorScheme): Int = getColor(
+    when {
+        direction == 0 -> R.color.sunken
+        (direction > 0) == (scheme == PriceColorScheme.CN_RED_UP) -> R.color.rise_soft
+        else -> R.color.fall_soft
+    },
+)
+
+fun Context.pillBackgroundColor(direction: Int, scheme: PriceColorScheme): Int =
+    if (direction == 0) getColor(R.color.ink_muted) else changeColor(direction, scheme)
+
 fun signed(value: String): String = if (value.toBigDecimal().signum() > 0) "+$value" else value

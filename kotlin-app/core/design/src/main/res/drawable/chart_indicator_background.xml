@@ -1,0 +1,9 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/touch_feedback">
+    <item>
+        <selector>
+            <item android:state_checked="true" android:drawable="@drawable/indicator_active" />
+            <item android:drawable="@drawable/indicator_idle" />
+        </selector>
+    </item>
+    <item android:id="@android:id/mask" android:drawable="@drawable/indicator_active" />
+</ripple>

@@ -1,0 +1,9 @@
+<resources>
+    <style name="Harbor.CommunityTab" parent="Harbor.CompactChoice">
+        <item name="android:layout_height">32dp</item>
+        <item name="android:background">@drawable/community_tab_indicator</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:textColor">@color/community_tab_ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

@@ -2,6 +2,8 @@ package dev.nativeclients.harbor.core.network
 
 import dev.nativeclients.harbor.core.model.FaultConfig
 import dev.nativeclients.harbor.core.model.RouteFaultRule
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -12,31 +14,41 @@ import org.json.JSONObject
 
 class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
     private val url = origin.newBuilder().addPathSegments("api/v1/dev/faults").build()
+    private val routeRulesLock = Mutex()
 
     suspend fun get(): FaultConfig = request(Request.Builder().url(url).get().build())
 
-    suspend fun delayMarket(): FaultConfig =
-        setMarketRule(RouteFaultRule(MARKET_PATH, method = "GET", delayMs = 5_000))
+    suspend fun setMarketClosed(closed: Boolean): FaultConfig = put("marketClosed", closed)
 
-    suspend fun failMarket(): FaultConfig =
-        setMarketRule(RouteFaultRule(MARKET_PATH, method = "GET", statusCode = 500))
+    suspend fun setAllowOrderFill(allowed: Boolean): FaultConfig = put("allowOrderFill", allowed)
 
-    suspend fun enableHighFrequency(): FaultConfig = put("quoteTickIntervalMs", 50)
+    suspend fun setQuoteTickInterval(intervalMs: Int): FaultConfig = put("quoteTickIntervalMs", intervalMs)
 
-    suspend fun silenceHeartbeat(): FaultConfig = put("wsDropPong", true)
+    suspend fun setMarketSlow(enabled: Boolean): FaultConfig =
+        updateMarketRule { it.copy(delayMs = if (enabled) MARKET_DELAY_MS else null) }
+
+    suspend fun setMarketError(enabled: Boolean): FaultConfig =
+        updateMarketRule { it.copy(statusCode = if (enabled) MARKET_ERROR_STATUS else null) }
+
+    suspend fun setSilentHeartbeat(enabled: Boolean): FaultConfig = put("wsDropPong", enabled)
 
     suspend fun skipNextSequence(): FaultConfig = put("wsSkipNextSequence", true)
 
-    suspend fun dropNextOrderReceipt(): FaultConfig = put("dropNextOrderCommitResponse", true)
+    suspend fun setDropOrderReceipt(enabled: Boolean): FaultConfig = put("dropNextOrderCommitResponse", enabled)
 
-    suspend fun reset(): FaultConfig = request(Request.Builder().url(url).delete().build())
-
-    private suspend fun setMarketRule(rule: RouteFaultRule): FaultConfig {
-        val otherRules = get().routeRules.filterNot {
-            it.path == MARKET_PATH && (it.method == null || it.method.equals("GET", ignoreCase = true))
-        }
-        return put("routeRules", JSONArray((otherRules + rule).map { it.toJson() }))
+    suspend fun reset(): FaultConfig = routeRulesLock.withLock {
+        request(Request.Builder().url(url).delete().build())
     }
+
+    private suspend fun updateMarketRule(update: (RouteFaultRule) -> RouteFaultRule): FaultConfig =
+        routeRulesLock.withLock {
+            val config = get()
+            val rule = update(config.marketRule ?: RouteFaultRule(MARKET_PATH, method = "GET"))
+            // The mock applies only the first matching rule, so use one rule for both faults.
+            val otherRules = config.routeRules.filterNot { it.matchesMarketGet() }
+            val rules = if (rule.delayMs == null && rule.statusCode == null) otherRules else otherRules + rule
+            if (rules == config.routeRules) config else put("routeRules", JSONArray(rules.map { it.toJson() }))
+        }
 
     private suspend fun put(key: String, value: Any): FaultConfig {
         val body = JSONObject().put(key, value).toString().toRequestBody(JSON_MEDIA_TYPE)
@@ -59,6 +71,8 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
             wsDropPong = data.getBoolean("wsDropPong"),
             wsSkipNextSequence = data.getBoolean("wsSkipNextSequence"),
             dropNextOrderCommitResponse = data.getBoolean("dropNextOrderCommitResponse"),
+            marketClosed = data.optBoolean("marketClosed", false),
+            allowOrderFill = data.optBoolean("allowOrderFill", true),
         )
     }
 
@@ -70,7 +84,16 @@ class FaultsApi(origin: HttpUrl, private val client: () -> OkHttpClient) {
         .put("once", once)
 
     private companion object {
-        const val MARKET_PATH = "/api/v1/market"
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }
+
+private const val MARKET_PATH = "/api/v1/market"
+const val MARKET_DELAY_MS = 5_000
+const val MARKET_ERROR_STATUS = 500
+
+val FaultConfig.marketRule: RouteFaultRule?
+    get() = routeRules.firstOrNull { it.matchesMarketGet() }
+
+private fun RouteFaultRule.matchesMarketGet() =
+    path == MARKET_PATH && (method == null || method.equals("GET", ignoreCase = true))
