@@ -1,42 +1,37 @@
 # Android 知识正文
 
-本目录沉淀面向**高级客户端开发 / 客户端架构师**的 Android 通用原理与工程场景专题，采用**「两层结构」**：以 6 篇通用场景深潜为主干（覆盖网络、并发与生命周期、渲染与混合栈、富媒体、持久化一致性、稳定性与构建/JNI 边界），辅以 2 篇按需后续补充的基础速查篇与 1 篇已归档语言参考。
+本目录沉淀面向**高级客户端开发 / 客户端架构师**的 Android 通用原理与工程场景体系，采用**「先筑底、再攻坚」的两层结构**：以 2 篇体系化的基础底座文档（`00-1` Android 平台与工具链、`00-2` Kotlin 语言与协程）打牢根基，再由 6 篇深度场景专题（`01`–`06`，每篇均含机制推演、线上排障实战与带折叠参考思路的自检追问）覆盖客户端核心硬仗。
 
-- **定位**：属于**外层通用原理文档**，围绕行业共性工程问题展开（机制 → 权衡 → 失效边界），正文去业务耦合；具体怎么读代码、做 Review、改功能和调试排障统一放在 [Kotlin App 工程文档](../../kotlin-app/README.md#工程内文档读码review修改与调试)。
-- **写作与配图规范**：全系列遵循仓库工作区 Skill [tech-article-and-svg](../../.agents/skills/tech-article-and-svg/SKILL.md)——每篇配套 1 张通用架构总览 SVG + 2–3 张「一图一事」专项机制 SVG，所有配图均经 XML 校验与无头渲染视觉自检。
+- **定位**：属于**外层通用原理文档**，围绕行业共性工程问题展开（底层协议与机制 → 权衡取舍 → 边界攻防与排障实战），正文去业务耦合；具体怎么读代码、做 Review、改功能和调试排障统一放在 [Kotlin App 工程文档](../../kotlin-app/README.md#工程内文档读码review修改与调试)。
+- **写作与配图规范**：全系列遵循仓库工作区 Skill [tech-article-and-svg](../../.agents/skills/tech-article-and-svg/SKILL.md)——全套共 **24 张去业务化矢量 SVG 配图**，均经 `xmllint` 与无头浏览器渲染视觉核验。
 - **能力域映射**：九大能力域总大纲仍保留在 [客户端知识索引](../README.md#九篇核心正文大纲)，便于横向回查与后续 iOS 阶段对照。
 
 ---
 
 ## 篇目与进度
 
-### 一、核心工程场景专题（6 篇已全部成文 · 共 19 张矢量 SVG）
+### 一、平台与语言基础底座（2 篇 · 共 5 张矢量 SVG，建议先通读筑底）
+
+| 篇 | 核心体系与底层机制 | 配图 | 状态 |
+| --- | --- | --- | --- |
+| [00-1 Android 平台底座、四大组件、构建工具链与现代生态](00-1-android-fundamentals.md) | 系统分层 / `Zygote` / `system_server` / Binder 一次拷贝与 1MB 限制、四大组件全景与 Fragment 双生命周期、`Looper`/`Handler`/`SyncBarrier`、**JDK / SDK / Gradle / AGP / NDK / CMake / ABI / JNI 工具链全景**、Jetpack 与现代生态、ART 与 GC 泄漏 | 3 张 SVG | 已完成 |
+| [00-2 Kotlin 语言完整体系与协程并发模型](00-2-kotlin-language-and-coroutines.md) | 编译产物与 `@Metadata` / Java 互操作边界、类型系统与空安全 / `data` / `sealed` / `value class`、函数式抽象与 `inline`/`reified`/属性委托、`suspend` CPS 状态机 / `Dispatcher` / `Job` vs `SupervisorJob` / `Mutex`/`Channel`/`select`、`Flow`/`StateFlow`/`SharedFlow` 与背压 | 2 张 SVG | 已完成 |
+
+### 二、核心工程场景专题（6 篇 · 共 19 张矢量 SVG，含排障实战与参考思路）
 
 | 篇 | 核心场景与底层问题 | 覆盖能力域 | 配图 | 状态 |
 | --- | --- | --- | --- | --- |
-| [01 实时网络、会话单飞与弱网恢复](01-realtime-network-and-ws.md) | OkHttp 连接与拦截器链路、401 Single-Flight 并发刷新、WebSocket 假死探测与跨网切换、`epoch`/`sequence` 缺口自愈与高频合批背压 | `04` `05` `08` | 4 张 SVG | 已完成 |
-| [02 并发模型、生命周期与进程重建](02-concurrency-lifecycle-and-process-death.md) | 协程结构化并发与调度器边界、三级作用域树（App/Session/UI）与切号防串写、冷启动 DAG 治理、`SavedStateHandle` 进程被杀恢复 | `01` `02` `04` | 3 张 SVG | 已完成 |
-| [03 渲染管线、列表流畅度与混合技术栈](03-rendering-lists-and-compose-interop.md) | `Choreographer` VSync 到 `RenderThread` 渲染管线、`RecyclerView` 局部刷新与 Canvas 零分配绘制、嵌套手势冲突、View 与 Jetpack Compose 混合治理 | `03` `08` | 3 张 SVG | 已完成 |
-| [04 富媒体管线：图片内存与短视频体验](04-media-images-and-short-video.md) | 下采样与 Bitmap 内存预算、Coil 三级缓存与列表回收、`ViewPager2` + `Media3` 播放器池复用、边播边存预缓冲与 Surface 切换取舍 | `03` `05` `08` | 3 张 SVG | 已完成 |
-| [05 持久化存储、无损迁移与数据一致性](05-storage-migration-and-consistency.md) | Room / DataStore / Keystore 存储分层与多账号隔离、Schema 导出与非破坏性 `Migration` 演进、防重幂等提交与断连丢回执查单恢复 | `05` `09` | 3 张 SVG | 已完成 |
-| [06 稳定性治理、构建 R8 与 JNI 边界](06-stability-build-r8-and-jni.md) | `StrictMode` 与主线程心跳看门狗（将 5s ANR 左移至 150ms）、Gradle 多模块与 R8 全模式裁剪及 `Retrace` 还原、C++ JNI 内存安全与 `.so` 不可裁剪盲区 | `06` `07` `08` `09` | 3 张 SVG | 已完成 |
-
-### 二、基础机制速查（2 篇已成文 · 共 4 张矢量 SVG，建议优先通读筑底）
-
-| 篇 | 核心基础与底层机制 | 配图 | 状态 |
-| --- | --- | --- | --- |
-| [00-1 Kotlin 核心机制与协程底层模型](00-1-kotlin-and-coroutines-essentials.md) | 空安全/密封类/扩展/`inline` 编译形态、`suspend` CPS 状态机、`Dispatcher` 线程池、`Job` vs `SupervisorJob` 协作取消、`Flow`/`StateFlow`/`SharedFlow` | 2 张 SVG | 已完成 |
-| [00-2 Android 平台底座、四大组件与主线程机制](00-2-android-platform-fundamentals.md) | Zygote / `system_server` / Binder 1MB 上限、四大组件定位与 Fragment 双生命周期、`Looper`/`Handler`/`MessageQueue` 同步屏障、ART 与 GC 泄漏 | 2 张 SVG | 已完成 |
-
-### 三、已归档参考
-
-| 篇 | 说明 | 状态 |
-| --- | --- | --- |
-| [01-1 Kotlin 语言与编译模型](01-1-kotlin-language.md) | Kotlin 语言特性、字节码形态与 Java/反射/R8 互操作边界的早期详细参考 | 已归档，按需回查 |
+| [01 实时网络、长连接保活与弱网恢复](01-realtime-network-and-ws.md) | OkHttp 连接池/拦截器链路、401 Single-Flight 并发刷新与极端边界、WebSocket 握手/半开假死/多网卡切网、`epoch`/`sequence` 缺口自愈、双轨背压合批与 `EventListener` 排障 | `04` `05` `08` | 4 张 SVG | 已完成 |
+| [02 并发调度、冷启动、组件生命周期与进程重建](02-concurrency-lifecycle-and-process-death.md) | 四层显式作用域与切号防串写、冷启动隐蔽成本与 DAG 编排、`ViewModel` 跨旋转与 `SavedStateHandle` 跨进程重建、深层页面恢复与 `Perfetto`/`am kill`/LeakCanary 排障 | `01` `02` `04` | 3 张 SVG | 已完成 |
+| [03 渲染管线、高频列表、自定义绘制与 Compose 互操作](03-rendering-lists-and-compose-interop.md) | VSync / 三重缓冲 / `RenderThread` / `FrameMetrics`、`RecyclerView` 四级缓存 / `GapWorker` / Payload 局部刷新、零分配 Canvas 与多指 `pointerId` 手势仲裁、Compose `SlotTable` 与混合栈治理 | `03` `08` | 3 张 SVG | 已完成 |
+| [04 多媒体性能治理：大图内存与短视频秒开架构](04-media-images-and-short-video.md) | Bitmap 下采样 / 色彩格式 / Hardware Bitmap 边界、多图列表取消与共享池、`MediaCodec` 硬件并发上限、`SimpleCache` + 512KB 预取 + 小播放器池、`DefaultLoadControl` / `AudioFocus` 与 `dumpsys media.codec` 排查 | `03` `05` `08` | 3 张 SVG | 已完成 |
+| [05 本地持久化、Schema 迁移与金融级幂等恢复](05-storage-migration-and-consistency.md) | DataStore 损坏自愈、Room WAL / Checkpoint / 多账号隔离、Keystore 厂商异常兜底、非破坏性 `Migration` 与改表重构、写前落盘 + 504 丢回执先查单状态机 | `05` `09` | 3 张 SVG | 已完成 |
+| [06 稳定性治理、构建 R8 与 JNI 边界](06-stability-build-r8-and-jni.md) | `StrictMode` 分阶段落地、150ms 心跳看门狗与 `traces.txt` 判读、R8 全模式与 `mapping`/`seeds`/`usage` 三件套、C++ JNI 静态/动态注册 / RAII / 局部引用 / 异常检查、`.so` 不裁剪盲区与 `ndk-stack` 还原 | `06` `07` `08` `09` | 3 张 SVG | 已完成 |
 
 ---
 
 ## 回查建议
 
-- **按问题排查**：网络/WS 断流看 `01`，切号串数据或后台杀进程丢失看 `02`，掉帧/手势打架/Compose 泄漏看 `03`，图片 OOM 或短视频起播慢看 `04`，数据库升级崩溃或重复提交看 `05`，主线程卡顿/包体膨胀/混淆还原/JNI 取舍看 `06`。
-- **结合源码下钻**：每篇末尾的「本仓库工程参考锚点」均直接链接到 `kotlin-app/` 中的真实实现与对应单元测试，建议先通读正文建立通用机制认知，再按需跳转源码核对细节。
+- **首次系统阅读**：强烈建议按 `00-1` → `00-2` → `01` → `02` → `03` → `04` → `05` → `06` 顺序通读，先建立平台协议、工具链与协程心智模型，再攻克真实场景。
+- **按问题排查**：工具链/四大组件/Binder 看 `00-1`，语言/协程/Flow 看 `00-2`，网络/WS 看 `01`，启动/切号/杀进程看 `02`，掉帧/手势/Compose 看 `03`，图片 OOM/短视频看 `04`，存储/迁移/防重看 `05`，ANR/R8/包体/JNI 看 `06`。
+- **结合源码下钻**：第 `01`–`06` 篇末尾的「本仓库工程参考锚点」均直接链接到 `kotlin-app/` 中的真实实现与对应单元测试，方便按需下钻核对。

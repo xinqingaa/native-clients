@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 476" width="1040" height="476" role="img">
+  <title>Android 构建工具链全景与 Binder 一次拷贝系统架构</title>
+  <desc>上半区展示 Gradle 与 AGP 统筹 JDK、Android SDK、CMake 与 NDK 按 ABI 编译打包并在运行期通过 JNI 协作的全链路；下半区展示 App 进程与 system_server 经 Binder 内核驱动一次拷贝通信的系统底座。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.75" y="0.75" width="1038.5" height="474.5" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="sans" font-size="17" font-weight="700" fill="#0F172A">Android 构建工具链全景（JDK / SDK / Gradle / NDK / CMake / JNI）与系统底座</text>
+  <text x="28" y="56" class="sans" font-size="12" fill="#475569">一次理清编译期工具谁调用谁、各自产出什么文件，以及运行期 App 进程如何通过 Binder 驱动与系统服务通信</text>
+
+  <!-- Upper Band: Toolchain -->
+  <rect x="28" y="72" width="984" height="232" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+
+  <!-- Orchestrator Header Pill -->
+  <rect x="44" y="84" width="952" height="30" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="520" y="104" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">总编排层：Gradle（通用构建引擎，运行在 JDK 上） + AGP（Android 官方构建插件，驱动以下三条编译管线）</text>
+
+  <!-- Lane 1: Kotlin/Java -> JDK -> D8/R8 -> DEX -->
+  <rect x="44" y="126" width="154" height="48" rx="7" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="121" y="146" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">Kotlin / Java 源码</text>
+  <text x="121" y="164" text-anchor="middle" class="mono" font-size="10.5" fill="#1E40AF">.kt / .java</text>
+
+  <line x1="200" y1="150" x2="230" y2="150" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#arr-b)"/>
+
+  <rect x="236" y="126" width="214" height="48" rx="7" fill="#EFF6FF" stroke="#60A5FA"/>
+  <text x="343" y="146" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">JDK（kotlinc / javac）</text>
+  <text x="343" y="164" text-anchor="middle" class="sans" font-size="10.5" fill="#1E40AF">编成 .class 字节码，依赖 android.jar</text>
+
+  <line x1="452" y1="150" x2="482" y2="150" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#arr-b)"/>
+
+  <rect x="488" y="126" width="212" height="48" rx="7" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="594" y="146" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0F172A">D8 / R8（优化混淆）</text>
+  <text x="594" y="164" text-anchor="middle" class="mono" font-size="10.5" fill="#334155">classes*.dex + mapping.txt</text>
+
+  <line x1="702" y1="150" x2="740" y2="150" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#arr-b)"/>
+
+  <!-- Lane 2: XML/Res -> SDK AAPT2 -> resources.arsc -->
+  <rect x="44" y="184" width="154" height="48" rx="7" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="121" y="204" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">XML 资源与清单</text>
+  <text x="121" y="222" text-anchor="middle" class="mono" font-size="10.5" fill="#047857">res/ · Manifest</text>
+
+  <line x1="200" y1="208" x2="230" y2="208" stroke="#0FA968" stroke-width="1.7" marker-end="url(#arr-g)"/>
+
+  <rect x="236" y="184" width="214" height="48" rx="7" fill="#ECFDF5" stroke="#34D399"/>
+  <text x="343" y="204" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">Android SDK（Build-Tools）</text>
+  <text x="343" y="222" text-anchor="middle" class="sans" font-size="10.5" fill="#047857">AAPT2 编译资源并生成 R 索引</text>
+
+  <line x1="452" y1="208" x2="482" y2="208" stroke="#0FA968" stroke-width="1.7" marker-end="url(#arr-g)"/>
+
+  <rect x="488" y="184" width="212" height="48" rx="7" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="594" y="204" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0F172A">合并清单与二进制资源</text>
+  <text x="594" y="222" text-anchor="middle" class="mono" font-size="10.5" fill="#334155">resources.arsc + flat res</text>
+
+  <line x1="702" y1="208" x2="740" y2="208" stroke="#0FA968" stroke-width="1.7" marker-end="url(#arr-g)"/>
+
+  <!-- Lane 3: C/C++ -> CMake -> NDK (ABI) -> .so -->
+  <rect x="44" y="242" width="154" height="48" rx="7" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="121" y="262" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">C / C++ 原生源码</text>
+  <text x="121" y="280" text-anchor="middle" class="mono" font-size="10.5" fill="#78350F">.cpp / CMakeLists</text>
+
+  <line x1="200" y1="266" x2="230" y2="266" stroke="#D97706" stroke-width="1.7" marker-end="url(#arr-a)"/>
+
+  <rect x="236" y="242" width="214" height="48" rx="7" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="343" y="262" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">CMake（构建脚本驱动）</text>
+  <text x="343" y="280" text-anchor="middle" class="sans" font-size="10.5" fill="#78350F">解析依赖、编译选项，驱动 NDK</text>
+
+  <line x1="452" y1="266" x2="482" y2="266" stroke="#D97706" stroke-width="1.7" marker-end="url(#arr-a)"/>
+
+  <rect x="488" y="242" width="212" height="48" rx="7" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="594" y="262" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">NDK（Clang + Bionic）</text>
+  <text x="594" y="280" text-anchor="middle" class="sans" font-size="10.5" fill="#7F1D1D">按 ABI 交叉编译 → lib/&lt;abi&gt;/*.so</text>
+
+  <line x1="702" y1="266" x2="740" y2="266" stroke="#D97706" stroke-width="1.7" marker-end="url(#arr-a)"/>
+
+  <!-- Right Convergence Box: APK / AAB + Runtime JNI -->
+  <rect x="746" y="126" width="250" height="164" rx="10" fill="#F8FAFC" stroke="#1F6FEB" stroke-width="1.6"/>
+  <rect x="758" y="136" width="226" height="28" rx="6" fill="#0F172A"/>
+  <text x="871" y="155" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#F8FAFC">打包签名 → APK / AAB</text>
+
+  <text x="871" y="186" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#1E3A8A">安装后运行期（手机端 ART）</text>
+  <rect x="762" y="198" width="218" height="32" rx="6" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="871" y="218" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#1E3A8A">ART 执行 .dex（Kotlin / Java）</text>
+
+  <text x="871" y="245" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#D97706">↕  JNI 跨语言协议（运行期桥梁）</text>
+
+  <rect x="762" y="253" width="218" height="28" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="871" y="271" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#92400E">CPU 直接执行对应 ABI 的 .so</text>
+
+  <!-- Lower Band: System Layers & Binder IPC -->
+  <rect x="28" y="320" width="984" height="136" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="46" y="346" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">运行期系统底座：Zygote 孵化与 Binder IPC 一次拷贝通信模型</text>
+
+  <rect x="46" y="362" width="248" height="76" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="170" y="384" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">App 独立沙箱进程</text>
+  <text x="170" y="404" text-anchor="middle" class="sans" font-size="11" fill="#1E40AF">Zygote fork（CoW）→ ActivityThread</text>
+  <text x="170" y="422" text-anchor="middle" class="sans" font-size="11" fill="#475569">通过 AIDL Proxy 打包 Parcel 发起调用</text>
+
+  <line x1="296" y1="400" x2="334" y2="400" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+  <rect x="340" y="362" width="336" height="76" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
+  <text x="508" y="384" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">Linux 内核 Binder 驱动（/dev/binder）</text>
+  <text x="508" y="404" text-anchor="middle" class="sans" font-size="11" fill="#047857">mmap 映射接收方内存 → 仅 1 次用户态到内核态拷贝</text>
+  <text x="508" y="422" text-anchor="middle" class="sans" font-size="11" fill="#991B1B">硬限制：单进程共享 ~1MB 事务缓冲（超限崩溃）</text>
+
+  <line x1="678" y1="400" x2="716" y2="400" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-g)"/>
+
+  <rect x="722" y="362" width="272" height="76" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="858" y="384" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">system_server 系统服务进程</text>
+  <text x="858" y="404" text-anchor="middle" class="sans" font-size="11" fill="#334155">AMS / ATMS · WMS · PMS（Stub 响应）</text>
+  <text x="858" y="422" text-anchor="middle" class="sans" font-size="11" fill="#475569">由 ServiceManager 统一实名注册与寻址</text>
+</svg>
