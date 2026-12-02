@@ -32,6 +32,8 @@ data class LabSwitch(val title: String, val checked: () -> Boolean, val setCheck
 
 interface DevToolsDependencies {
     val communityMedia: List<LabSwitch>
+    val mainThreadStalls: StateFlow<MainThreadStallSnapshot>
+    var nativeChartEnabled: Boolean
     val startupMetrics: StateFlow<StartupMetrics>
     val market: MarketStore
     val session: SessionStore

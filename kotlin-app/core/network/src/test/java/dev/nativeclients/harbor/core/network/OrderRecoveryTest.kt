@@ -72,6 +72,8 @@ class OrderRecoveryTest {
             server.submit = { previewId, clientId ->
                 val pending = cache.loadPendingOrders(user.id).single()
                 assertEquals(previewId to clientId, pending.previewId to pending.clientOrderId)
+                assertEquals(preview.expiresAt, pending.expiresAt)
+                assertEquals(0L, pending.lastCheckedAt)
                 assertNull(server.ledger.putIfAbsent(clientId, order))
                 throw ApiException("FAULT_DROPPED_RESPONSE", "回执丢失", 504)
             }
@@ -123,6 +125,27 @@ class OrderRecoveryTest {
                 assertTrue(trade.pendingIntents.value.isEmpty())
                 assertTrue(cache.loadPendingOrders(user.id).isEmpty())
                 assertTrue(server.ledger.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun recordsLookupTimeWhenRecoveryRemainsUncertain() = runBlocking {
+        withTimeout(5_000) {
+            val server = TestTradeApi()
+            server.submit = { _, _ -> throw ApiException("HTTP_ERROR", "超时", 504) }
+            withProcess(server) { sessions, trade ->
+                sessions.login(user.email, "")
+                val outcome = trade.submitOrder(preview, clientOrderId) as OrderSubmitOutcome.Uncertain
+                val beforeLookup = System.currentTimeMillis()
+
+                assertEquals(PendingRecoveryOutcome.StillUncertain("超时"), trade.recoverPendingOrder(clientOrderId))
+
+                val saved = cache.loadPendingOrders(user.id).single()
+                assertTrue(saved.lastCheckedAt >= beforeLookup)
+                assertEquals(outcome.intent.copy(lastCheckedAt = saved.lastCheckedAt), saved)
+                assertEquals(listOf(saved), trade.pendingIntents.value)
+                assertEquals(listOf(clientOrderId), server.lookups)
             }
         }
     }
@@ -214,14 +237,14 @@ class OrderRecoveryTest {
         override suspend fun loadTrades(accessToken: String) = TradesSnapshot(emptyList(), 2)
     }
 
-    private class MemoryCredentials : CredentialStore {
+    internal class MemoryCredentials : CredentialStore {
         @Volatile private var session: AuthSession? = null
         override suspend fun load() = session
         override suspend fun save(session: AuthSession) { this.session = session }
         override suspend fun clear() { session = null }
     }
 
-    private class MemoryCache : LocalCacheStore {
+    internal class MemoryCache : LocalCacheStore {
         private val pending = ConcurrentHashMap<Pair<String, String>, PendingOrderIntent>()
 
         override suspend fun loadMarketSeed(): WatchlistSeed? = null
@@ -233,7 +256,13 @@ class OrderRecoveryTest {
         override suspend fun saveAccount(userId: String, account: AccountSnapshot) = Unit
         override suspend fun loadPendingOrders(userId: String) = pending.values.filter { it.userId == userId }
         override suspend fun savePendingOrder(order: PendingOrderIntent) {
-            assertNull(pending.putIfAbsent(order.userId to order.clientOrderId, order))
+            pending.compute(order.userId to order.clientOrderId) { _, existing ->
+                if (existing != null) {
+                    assertTrue(order.lastCheckedAt > 0L)
+                    assertEquals(existing.copy(lastCheckedAt = order.lastCheckedAt), order)
+                }
+                order
+            }
         }
         override suspend fun removePendingOrder(userId: String, clientOrderId: String) {
             pending.remove(userId to clientOrderId)

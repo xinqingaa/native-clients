@@ -20,6 +20,7 @@ androidComponents.beforeVariants(androidComponents.selector().withBuildType("rel
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:chart-native"))
     implementation(project(":core:design"))
     implementation(project(":core:network"))
     implementation(project(":core:storage"))

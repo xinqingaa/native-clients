@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AppDependencies {
     val market: MarketStore
+    val chartIndicators: ChartIndicatorCalculator get() = ChartIndicators
     val session: SessionStore
     val trade: TradeStore
     val preferences: PreferencesStore

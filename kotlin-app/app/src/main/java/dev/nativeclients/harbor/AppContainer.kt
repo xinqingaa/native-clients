@@ -1,7 +1,10 @@
 package dev.nativeclients.harbor
 
 import android.app.Application
+import dev.nativeclients.harbor.core.chartnative.NativeChartIndicators
 import dev.nativeclients.harbor.core.model.AppDependencies
+import dev.nativeclients.harbor.core.model.ChartIndicatorCalculator
+import dev.nativeclients.harbor.core.model.ChartIndicators
 import dev.nativeclients.harbor.core.model.SessionStore
 import dev.nativeclients.harbor.core.model.TradeStore
 import dev.nativeclients.harbor.core.network.AuthApi
@@ -53,6 +56,11 @@ class AppContainer internal constructor(
     private val tradeManager by lazy { TradeManager(tradeApi, sessionManager, cache, scope, startupTracker::recordTask) }
     override val trade: TradeStore get() = tradeManager
     override val preferences by lazy { AppPreferences(application) }
+    @Volatile internal var nativeChartEnabled = false
+    override val chartIndicators = ChartIndicatorCalculator { candles ->
+        val engine = if (nativeChartEnabled) NativeChartIndicators else ChartIndicators
+        engine.compute(candles)
+    }
 
     override val market: PublicMarketStore by lazy {
         PublicMarketStore(
@@ -68,7 +76,5 @@ class AppContainer internal constructor(
         )
     }
     internal val startupGraph by lazy { StartupGraph(scope, preferences, market, sessionManager, startupTracker) }
-    internal val devToolsEntry by lazy {
-        createDevToolsEntry(origin, ::http, startupTracker.metrics, preferences, market, session)
-    }
+    internal val devToolsEntry = createDevToolsEntry(this, { origin }, ::http)
 }

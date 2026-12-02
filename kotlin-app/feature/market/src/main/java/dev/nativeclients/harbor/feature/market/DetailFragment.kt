@@ -25,7 +25,7 @@ import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.design.changeColor
 import dev.nativeclients.harbor.core.design.changeSoftColor
 import dev.nativeclients.harbor.core.design.signed
-import dev.nativeclients.harbor.core.model.ChartIndicators
+import dev.nativeclients.harbor.core.model.ChartIndicatorCalculator
 import dev.nativeclients.harbor.core.model.ChartOverlay
 import dev.nativeclients.harbor.core.model.ChartPeriod
 import dev.nativeclients.harbor.core.model.ChartSelection
@@ -123,7 +123,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
             binding.scroll.post { binding.scroll.smoothScrollTo(0, binding.detailPanels.top) }
         }
         binding.status.setOnRetryClick { market.retry() }
-        bindChart(binding, id)
+        bindChart(binding, id, host.dependencies.chartIndicators)
         bindPanels(binding, id, colorScheme)
 
         var displayedQuote: Quote? = null
@@ -179,7 +179,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
         }
     }
 
-    private fun bindChart(binding: FragmentDetailBinding, id: String) {
+    private fun bindChart(binding: FragmentDetailBinding, id: String, calculator: ChartIndicatorCalculator) {
         binding.scroll.chart = binding.chart
         binding.periods.check(PERIODS.entries.first { it.value == period }.key)
         binding.chartOverlays.check(OVERLAYS.entries.first { it.value == chartOverlay }.key)
@@ -240,7 +240,7 @@ class DetailFragment : Fragment(R.layout.fragment_detail) {
                     store.state.map { it.chart }.distinctUntilChanged().conflate().collect { series ->
                         if (series == null || series.selection != activeSelection) return@collect
                         val version = selectionVersion
-                        val indicators = withContext(Dispatchers.Default) { ChartIndicators.compute(series.candles) }
+                        val indicators = withContext(Dispatchers.Default) { calculator.compute(series.candles) }
                         val state = store.state.value
                         if (version == selectionVersion && state.selection == series.selection) {
                             binding.chart.submitSeries(series, indicators)

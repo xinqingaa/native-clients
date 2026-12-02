@@ -62,6 +62,8 @@ data class PendingOrderIntent(
     val limitPrice: String,
     val quantity: Long,
     val createdAt: Long,
+    val expiresAt: Long = 0L,
+    val lastCheckedAt: Long = 0L,
 )
 
 class ApiException(val code: String, override val message: String, val httpStatus: Int) : Exception(message)

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 370" width="1040" height="370" role="img" aria-labelledby="t21 d21">
+  <title id="t21">冷启动关键路径阻塞 vs 并行启动 DAG 隔离对比</title>
+  <desc id="d21">上方展示在 Application.onCreate 串行初始化与首屏耦合慢接口导致的启动阻塞；下方展示轻量外壳加并行异步启动图如何快速到达 TTID 与 TTFD。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .h2 { font-size: 13.5px; font-weight: 700; }
+      .node { font-size: 12px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 10.5px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 10.5px; font-weight: 700; }
+    </style>
+    <filter id="s21" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a21-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+    <marker id="a21-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a21-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="370" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="368" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">冷启动关键路径隔离：串行阻塞 vs 并行启动 DAG</text>
+
+  <!-- ==================== TOP: SERIAL ANTI-PATTERN ==================== -->
+  <g filter="url(#s21)">
+    <rect x="28" y="56" width="984" height="106" rx="12" fill="#FFFFFF" stroke="#FECACA"/>
+  </g>
+  <text x="48" y="80" class="sans h2" fill="#991B1B">✕ 反模式：主线程串行初始化 + 首屏等待非必要慢接口</text>
+
+  <rect x="48" y="96" width="186" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="141" y="117" text-anchor="middle" class="mono node" fill="#991B1B">App.onCreate</text>
+  <text x="141" y="134" text-anchor="middle" class="sans sub">同步建库 / 读磁盘 / 装 SDK</text>
+
+  <line x1="234" y1="120" x2="262" y2="120" stroke="#D93848" stroke-width="1.6" marker-end="url(#a21-red)"/>
+
+  <rect x="268" y="96" width="186" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="361" y="117" text-anchor="middle" class="sans node" fill="#991B1B">长时间白屏等待</text>
+  <text x="361" y="134" text-anchor="middle" class="sans sub">首帧 TTID 被严重推迟</text>
+
+  <line x1="454" y1="120" x2="482" y2="120" stroke="#D93848" stroke-width="1.6" marker-end="url(#a21-red)"/>
+
+  <rect x="488" y="96" width="234" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="605" y="117" text-anchor="middle" class="sans node" fill="#991B1B">首屏强依赖全部接口</text>
+  <text x="605" y="134" text-anchor="middle" class="sans sub">任一二级接口慢 5s → 整体卡死</text>
+
+  <line x1="722" y1="120" x2="750" y2="120" stroke="#D93848" stroke-width="1.6" marker-end="url(#a21-red)"/>
+
+  <rect x="756" y="96" width="236" height="48" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.3"/>
+  <text x="874" y="117" text-anchor="middle" class="mono node" fill="#991B1B">TTFD 极慢（&gt; 5s）</text>
+  <text x="874" y="134" text-anchor="middle" class="sans sub">首屏不可交互且易触发慢启动告警</text>
+
+  <!-- ==================== BOTTOM: PARALLEL STARTUP DAG ==================== -->
+  <g filter="url(#s21)">
+    <rect x="28" y="180" width="984" height="168" rx="12" fill="#FFFFFF" stroke="#A7F3D0"/>
+  </g>
+  <text x="48" y="204" class="sans h2" fill="#065F46">✓ 工程解：极轻同步外壳 → 秒出 TTID → 并行异步恢复 → 独立拉取非首屏</text>
+
+  <!-- Light App.onCreate -->
+  <rect x="48" y="244" width="150" height="58" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="123" y="268" text-anchor="middle" class="mono node" fill="#1E3A8A">App.onCreate</text>
+  <text x="123" y="287" text-anchor="middle" class="sans sub">仅建惰性容器外壳</text>
+
+  <line x1="198" y1="273" x2="226" y2="273" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#a21-blue)"/>
+
+  <!-- Fast TTID -->
+  <rect x="232" y="244" width="146" height="58" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.5"/>
+  <text x="305" y="268" text-anchor="middle" class="mono node" fill="#065F46">快速首帧 TTID</text>
+  <text x="305" y="287" text-anchor="middle" class="sans sub">绘制宿主与骨架屏</text>
+
+  <!-- Parallel Fan-out -->
+  <path d="M 378 273 L 408 273 L 408 232 L 434 232" fill="none" stroke="#1F6FEB" stroke-width="1.5" marker-end="url(#a21-blue)"/>
+  <line x1="378" y1="273" x2="434" y2="273" stroke="#1F6FEB" stroke-width="1.5" marker-end="url(#a21-blue)"/>
+  <path d="M 378 273 L 408 273 L 408 314 L 434 314" fill="none" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a21-blue)"/>
+
+  <!-- Branch 1: Cache & Session -->
+  <rect x="440" y="214" width="236" height="36" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="558" y="236" text-anchor="middle" class="sans node" fill="#1E3A8A">IO 并行：读本地缓存 + 恢复加密会话</text>
+
+  <!-- Branch 2: Critical的首屏 API -->
+  <rect x="440" y="256" width="236" height="36" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="558" y="278" text-anchor="middle" class="sans node" fill="#1E3A8A">网络并行：仅拉首屏必需核心数据</text>
+
+  <!-- Branch 3: Non-critical deferred -->
+  <rect x="440" y="298" width="236" height="36" rx="7" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="558" y="320" text-anchor="middle" class="sans sub">二级页慢接口：按需延后，绝不阻塞首屏</text>
+
+  <!-- Fan-in to TTFD -->
+  <path d="M 676 232 L 708 232 L 708 258 L 732 258" fill="none" stroke="#0FA968" stroke-width="1.6" marker-end="url(#a21-green)"/>
+  <path d="M 676 274 L 732 274" fill="none" stroke="#0FA968" stroke-width="1.6" marker-end="url(#a21-green)"/>
+
+  <!-- TTFD + Fresh -->
+  <rect x="738" y="230" width="254" height="72" rx="9" fill="#0F172A"/>
+  <text x="865" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#6EE7B7">reportFullyDrawn() · TTFD</text>
+  <text x="865" y="276" text-anchor="middle" class="sans" font-size="11.5" fill="#F8FAFC">缓存先亮屏 → 核心数据汇合可交互</text>
+  <text x="865" y="293" text-anchor="middle" class="sans" font-size="10.5" fill="#93C5FD">随后建立长连接推送实时新鲜态</text>
+</svg>

@@ -3,40 +3,44 @@ package dev.nativeclients.harbor
 import android.view.ViewGroup
 import androidx.lifecycle.LifecycleOwner
 import dev.nativeclients.harbor.core.design.DevToolsEntry
-import dev.nativeclients.harbor.core.model.MarketStore
-import dev.nativeclients.harbor.core.model.SessionStore
-import dev.nativeclients.harbor.core.model.StartupMetrics
 import dev.nativeclients.harbor.core.network.FaultsApi
-import dev.nativeclients.harbor.core.storage.AppPreferences
 import dev.nativeclients.harbor.feature.community.CommunityLab
 import dev.nativeclients.harbor.feature.devtools.DevToolsDependencies
-import dev.nativeclients.harbor.feature.devtools.LabSwitch
 import dev.nativeclients.harbor.feature.devtools.DevToolsFragment
+import dev.nativeclients.harbor.feature.devtools.LabSwitch
+import dev.nativeclients.harbor.feature.devtools.MainThreadStallWatchdog
 import dev.nativeclients.harbor.feature.devtools.installDebugHud
-import kotlinx.coroutines.flow.StateFlow
+import dev.nativeclients.harbor.feature.devtools.installStrictMode
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import dev.nativeclients.harbor.feature.devtools.R as DevToolsR
 
 internal fun createDevToolsEntry(
-    origin: HttpUrl?,
+    container: AppContainer,
+    origin: () -> HttpUrl?,
     client: () -> OkHttpClient,
-    metrics: StateFlow<StartupMetrics>,
-    preferences: AppPreferences,
-    market: MarketStore,
-    session: SessionStore,
-): DevToolsEntry = DebugDevToolsEntry(
-    origin?.toString(), origin?.let { FaultsApi(it, client) }, metrics, preferences, market, session,
-)
+): DevToolsEntry = DebugDevToolsEntry(container, origin, client)
 
 internal class DebugDevToolsEntry(
-    override val baseUrl: String?,
-    override val faultsApi: FaultsApi?,
-    override val startupMetrics: StateFlow<StartupMetrics>,
-    override val preferences: AppPreferences,
-    override val market: MarketStore,
-    override val session: SessionStore,
+    private val container: AppContainer,
+    origin: () -> HttpUrl?,
+    client: () -> OkHttpClient,
 ) : DevToolsEntry, DevToolsDependencies {
+    init {
+        installStrictMode()
+    }
+
+    override val mainThreadStalls = MainThreadStallWatchdog().apply { start() }.snapshot
+    override var nativeChartEnabled: Boolean
+        get() = container.nativeChartEnabled
+        set(value) { container.nativeChartEnabled = value }
+    override val baseUrl by lazy { origin()?.toString() }
+    override val faultsApi by lazy { origin()?.let { FaultsApi(it, client) } }
+    override val startupMetrics get() = container.startupTracker.metrics
+    override val preferences get() = container.preferences
+    override val market get() = container.market
+    override val session get() = container.session
+
     override val communityMedia = listOf(
         LabSwitch("原图原尺寸解码", { CommunityLab.imageBaseline }, { CommunityLab.imageBaseline = it }),
         LabSwitch("图片内存与磁盘缓存", { CommunityLab.cache }, { CommunityLab.cache = it }),

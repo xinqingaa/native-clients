@@ -15,7 +15,9 @@ import org.json.JSONObject
 
 class RoomLocalCacheStore(context: Context) : LocalCacheStore {
     private val database by lazy {
-        Room.databaseBuilder(context.applicationContext, HarborDatabase::class.java, "harbor.db").build()
+        Room.databaseBuilder(context.applicationContext, HarborDatabase::class.java, "harbor.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
     private val dao get() = database.cache()
 
@@ -65,9 +67,11 @@ class RoomLocalCacheStore(context: Context) : LocalCacheStore {
         dao.pendingOrders(userId).map(PendingOrderEntity::order)
 
     override suspend fun savePendingOrder(order: PendingOrderIntent) = database.withTransaction {
-        val existing = dao.pendingOrder(order.clientOrderId)
-        check(existing == null || existing.order == order) { "Pending order ID already in use" }
-        if (existing == null) dao.savePendingOrder(PendingOrderEntity(order))
+        val existing = dao.pendingOrder(order.clientOrderId)?.order
+        check(
+            existing == null || existing.copy(expiresAt = order.expiresAt, lastCheckedAt = order.lastCheckedAt) == order,
+        ) { "Pending order ID already in use" }
+        if (existing != order) dao.savePendingOrder(PendingOrderEntity(order))
     }
 
     override suspend fun removePendingOrder(userId: String, clientOrderId: String) =
@@ -86,7 +90,7 @@ private fun Position.toJson() = JSONObject()
     .put("averageCost", averageCost).put("cost", cost).put("marketValue", marketValue)
     .put("unrealizedPnL", unrealizedPnL).put("dailyPnL", dailyPnL)
 
-private fun JSONObject.toAccount(): AccountSnapshot {
+internal fun JSONObject.toAccount(): AccountSnapshot {
     val positions = getJSONArray("positions")
     return AccountSnapshot(
         getString("currency"), getString("cash"), getString("availableCash"), getString("frozenCash"),

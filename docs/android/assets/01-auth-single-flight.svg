@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" width="1040" height="430" role="img" aria-labelledby="t1 d1">
+  <title id="t1">并发 401 令牌轮换风暴与 Single-Flight 单飞刷新对比</title>
+  <desc id="d1">左侧展示无单飞锁时并发 401 引发两次刷新互踢下线；右侧展示按会话加锁与双重检查的单飞刷新流程。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .h2 { font-size: 14px; font-weight: 700; }
+      .lbl { font-size: 12px; font-weight: 600; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .msg { font-size: 11px; font-weight: 600; }
+    </style>
+    <filter id="sh" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="ar-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+    <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="430" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="428" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">并发 401 刷新风暴 vs Single-Flight 单飞刷新</text>
+
+  <!-- ==================== LEFT: WITHOUT SINGLE-FLIGHT ==================== -->
+  <g filter="url(#sh)">
+    <rect x="28" y="58" width="474" height="346" rx="12" fill="#FFFFFF" stroke="#FECACA"/>
+    <path d="M 28 70 Q 28 58 40 58 L 490 58 Q 502 58 502 70 L 502 96 L 28 96 Z" fill="#FEF2F2"/>
+  </g>
+  <text x="46" y="82" class="sans h2" fill="#991B1B">✕ 无单飞锁：Token 轮换引发“自杀踢下线”</text>
+
+  <!-- Lifelines Left -->
+  <rect x="46" y="112" width="84" height="28" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="88" y="130" text-anchor="middle" class="sans lbl">请求 A</text>
+  <line x1="88" y1="140" x2="88" y2="338" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <rect x="164" y="112" width="84" height="28" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="206" y="130" text-anchor="middle" class="sans lbl">请求 B</text>
+  <line x1="206" y1="140" x2="206" y2="338" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <rect x="372" y="112" width="110" height="28" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="427" y="130" text-anchor="middle" class="sans lbl">鉴权服务端</text>
+  <line x1="427" y1="140" x2="427" y2="338" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Step 1: Both 401 -->
+  <line x1="88" y1="164" x2="421" y2="164" stroke="#64748B" stroke-width="1.5" marker-end="url(#ar-slate)"/>
+  <text x="255" y="158" text-anchor="middle" class="mono msg" fill="#475569">A、B 携带旧 AT1 并发请求 → 双双 401</text>
+
+  <!-- Step 2: A refreshes -->
+  <line x1="88" y1="204" x2="421" y2="204" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#ar-blue)"/>
+  <text x="255" y="198" text-anchor="middle" class="mono msg" fill="#1F6FEB">A: refresh(RT1) → 签发 AT2 / RT2，作废 RT1</text>
+
+  <!-- Step 3: B also refreshes with old RT1 -->
+  <line x1="206" y1="250" x2="421" y2="250" stroke="#D93848" stroke-width="1.7" marker-end="url(#ar-red)"/>
+  <text x="314" y="244" text-anchor="middle" class="mono msg" fill="#D93848">B: 仍用旧 RT1 发起 refresh</text>
+
+  <!-- Step 4: Server detects replay -->
+  <line x1="427" y1="292" x2="212" y2="292" stroke="#D93848" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#ar-red)"/>
+  <text x="320" y="286" text-anchor="middle" class="sans msg" fill="#991B1B">判定旧 RT1 重放攻击 → 吊销整个会话！</text>
+
+  <rect x="46" y="348" width="438" height="40" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="265" y="373" text-anchor="middle" class="sans lbl" fill="#991B1B">后果：刚刷新的 AT2 被连坐吊销，用户无故掉登录</text>
+
+  <!-- ==================== RIGHT: WITH SINGLE-FLIGHT ==================== -->
+  <g filter="url(#sh)">
+    <rect x="526" y="58" width="486" height="346" rx="12" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <path d="M 526 70 Q 526 58 538 58 L 1000 58 Q 1012 58 1012 70 L 1012 96 L 526 96 Z" fill="#ECFDF5"/>
+  </g>
+  <text x="544" y="82" class="sans h2" fill="#065F46">✓ Single-Flight 单飞锁 + 双重检查 + 会话作用域</text>
+
+  <!-- Lifelines Right -->
+  <rect x="544" y="112" width="76" height="28" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="582" y="130" text-anchor="middle" class="sans lbl">请求 A/B</text>
+  <line x1="582" y1="140" x2="582" y2="338" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <rect x="668" y="112" width="142" height="28" rx="6" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="739" y="130" text-anchor="middle" class="mono lbl" fill="#1E3A8A">refreshMutex</text>
+  <line x1="739" y1="140" x2="739" y2="338" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <rect x="886" y="112" width="108" height="28" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="940" y="130" text-anchor="middle" class="sans lbl">鉴权服务端</text>
+  <line x1="940" y1="140" x2="940" y2="338" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Mutex block -->
+  <rect x="729" y="158" width="20" height="148" rx="4" fill="#DBEAFE" stroke="#60A5FA"/>
+
+  <!-- Step 1: A acquires lock -->
+  <line x1="582" y1="170" x2="725" y2="170" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#ar-blue)"/>
+  <text x="653" y="164" text-anchor="middle" class="sans msg" fill="#1F6FEB">A 持锁（B 挂起等待）</text>
+
+  <!-- Step 2: Single refresh call on sessionScope -->
+  <line x1="749" y1="196" x2="934" y2="196" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#ar-blue)"/>
+  <text x="842" y="190" text-anchor="middle" class="mono msg" fill="#1F6FEB">仅 1 次 refresh(RT1)</text>
+
+  <line x1="940" y1="226" x2="754" y2="226" stroke="#0FA968" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar-green)"/>
+  <text x="847" y="220" text-anchor="middle" class="mono msg" fill="#065F46">返回 AT2 / RT2（原子落盘）</text>
+
+  <!-- Step 3: B enters lock and short-circuits -->
+  <rect x="596" y="246" width="286" height="32" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="739" y="266" text-anchor="middle" class="sans msg" fill="#065F46">B 进锁比对：当前 AT2 ≠ 失效 AT1 → 直接复用！</text>
+
+  <!-- Step 4: Replay -->
+  <line x1="729" y1="298" x2="588" y2="298" stroke="#0FA968" stroke-width="1.6" marker-end="url(#ar-green)"/>
+  <text x="658" y="316" text-anchor="middle" class="sans msg" fill="#065F46">A、B 均用 AT2 无感重放</text>
+
+  <rect x="544" y="348" width="450" height="40" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="769" y="373" text-anchor="middle" class="sans lbl" fill="#065F46">关键：刷新挂在 SessionScope，调用方取消不打断令牌轮换</text>
+</svg>

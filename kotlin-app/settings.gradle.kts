@@ -27,6 +27,6 @@ dependencyResolutionManagement {
 rootProject.name = "Harbor"
 include(
     ":app",
-    ":core:model", ":core:design", ":core:network", ":core:storage",
+    ":core:model", ":core:design", ":core:network", ":core:storage", ":core:chart-native",
     ":feature:market", ":feature:community", ":feature:trade", ":feature:account", ":feature:devtools",
 )

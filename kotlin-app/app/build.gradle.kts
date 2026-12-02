@@ -25,6 +25,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        resourceConfigurations += listOf("zh", "en")
+        // AAPT2 的语言筛选需显式列出现有依赖提供的中英文地区变体。
+        resourceConfigurations += listOf(
+            "zh-rCN", "zh-rHK", "zh-rTW",
+            "en-rAU", "en-rCA", "en-rGB", "en-rIN", "en-rXC",
+        )
     }
 
     compileOptions {
@@ -44,12 +50,25 @@ android {
         }
         release {
             buildConfigField("String", "MARKET_BASE_URL", "\"\"")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    packaging {
+        resources.excludes += setOf(
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/LICENSE*",
+            "META-INF/NOTICE*",
+        )
     }
 }
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:chart-native"))
     implementation(project(":core:design"))
     implementation(project(":core:network"))
     implementation(project(":core:storage"))

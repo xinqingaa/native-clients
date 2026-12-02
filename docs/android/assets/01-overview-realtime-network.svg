@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 476" width="1040" height="476" role="img" aria-labelledby="ot1 od1">
+  <title id="ot1">Android 实时网络与弱网恢复通用分层架构总览</title>
+  <desc id="od1">从上到下展示表现与状态层、一致性与背压消费层、传输与会话控制层、系统多网络路由层的四层通用客户端架构与数据流向。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .layer-lbl { font-size: 11.5px; font-weight: 700; fill: #64748B; }
+      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .dark-t { font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .dark-s { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
+      .tag { font-size: 10.5px; font-weight: 600; }
+    </style>
+    <filter id="osh" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="oa-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="oa-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="oa-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="oa-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1040" height="476" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="474" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">Android 实时网络与弱网恢复 · 通用分层架构总览</text>
+
+  <!-- ==================== LAYER 1: UI / STATE ==================== -->
+  <g filter="url(#osh)">
+    <rect x="28" y="56" width="984" height="64" rx="11" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <text x="46" y="83" class="sans layer-lbl">表现与状态层</text>
+  <text x="46" y="101" class="mono tag" fill="#94A3B8">UI / ViewModel</text>
+
+  <rect x="180" y="68" width="254" height="40" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="307" y="93" text-anchor="middle" class="sans node" fill="#1E3A8A">不可变状态流（StateFlow）</text>
+
+  <rect x="454" y="68" width="254" height="40" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="581" y="93" text-anchor="middle" class="sans node" fill="#065F46">局部增量刷新（Payload）</text>
+
+  <rect x="728" y="68" width="266" height="40" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="861" y="93" text-anchor="middle" class="sans node" fill="#92400E">弱网陈旧态（保留旧数据）</text>
+
+  <!-- Connectors L2 -> L1 -->
+  <line x1="430" y1="150" x2="430" y2="124" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#oa-blue)"/>
+  <line x1="760" y1="150" x2="760" y2="124" stroke="#0FA968" stroke-width="1.7" marker-end="url(#oa-green)"/>
+
+  <!-- ==================== LAYER 2: CONSISTENCY & BACKPRESSURE ==================== -->
+  <g filter="url(#osh)">
+    <rect x="28" y="150" width="984" height="84" rx="11" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
+  </g>
+  <text x="46" y="186" class="sans layer-lbl">一致性与背压层</text>
+  <text x="46" y="204" class="mono tag" fill="#94A3B8">Data Pipeline</text>
+
+  <rect x="180" y="164" width="220" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="290" y="188" text-anchor="middle" class="sans node">一致性校验闸门</text>
+  <text x="290" y="207" text-anchor="middle" class="mono sub">epoch · seq · sessionId</text>
+
+  <line x1="400" y1="192" x2="424" y2="192" stroke="#475569" stroke-width="1.6" marker-end="url(#oa-slate)"/>
+
+  <rect x="430" y="164" width="258" height="56" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="559" y="188" text-anchor="middle" class="sans node" fill="#1E3A8A">可覆盖高频流 · 时间窗合批</text>
+  <text x="559" y="207" text-anchor="middle" class="sans sub">latest-wins 节流降频</text>
+
+  <rect x="706" y="164" width="288" height="56" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="850" y="188" text-anchor="middle" class="sans node" fill="#065F46">强一致基准帧 · 0 延迟直通</text>
+  <text x="850" y="207" text-anchor="middle" class="sans sub">全量 Snapshot / 关键状态变更</text>
+
+  <!-- Connectors L3 <-> L2 -->
+  <line x1="290" y1="264" x2="290" y2="238" stroke="#475569" stroke-width="1.7" marker-end="url(#oa-slate)"/>
+  <line x1="590" y1="264" x2="590" y2="238" stroke="#0FA968" stroke-width="1.7" marker-end="url(#oa-green)"/>
+  <path d="M 218 234 L 218 260" stroke="#D93848" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#oa-red)"/>
+  <text x="208" y="252" text-anchor="end" class="sans tag" fill="#D93848">缺口 / 满队熔断</text>
+
+  <!-- ==================== LAYER 3: TRANSPORT & SESSION ==================== -->
+  <g filter="url(#osh)">
+    <rect x="28" y="264" width="984" height="92" rx="11" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <text x="46" y="304" class="sans layer-lbl">传输与会话层</text>
+  <text x="46" y="322" class="mono tag" fill="#94A3B8">Transport &amp; Auth</text>
+
+  <rect x="180" y="278" width="246" height="64" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="303" y="303" text-anchor="middle" class="sans node" fill="#1E3A8A">HTTP 短连接与单飞鉴权</text>
+  <text x="303" y="324" text-anchor="middle" class="sans sub">连接池 · 超时 · 401 Single-Flight</text>
+
+  <rect x="446" y="278" width="286" height="64" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="589" y="303" text-anchor="middle" class="sans node" fill="#065F46">WebSocket 状态机与保活</text>
+  <text x="589" y="324" text-anchor="middle" class="sans sub">ping/pong 探活 · 有界队列 · 指数退避</text>
+
+  <rect x="752" y="278" width="242" height="64" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="873" y="303" text-anchor="middle" class="sans node" fill="#991B1B">会话作用域隔离屏障</text>
+  <text x="873" y="324" text-anchor="middle" class="sans sub">SessionScope 取消 · 切号防串数据</text>
+
+  <!-- Connector L4 -> L3 -->
+  <line x1="303" y1="384" x2="303" y2="360" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#oa-blue)"/>
+  <line x1="589" y1="384" x2="589" y2="360" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#oa-blue)"/>
+  <text x="602" y="375" class="sans tag" fill="#1F6FEB">路由变更触发抢占重连</text>
+
+  <!-- ==================== LAYER 4: ANDROID SYSTEM NETWORK ==================== -->
+  <g filter="url(#osh)">
+    <rect x="28" y="384" width="984" height="70" rx="12" fill="#0F172A"/>
+  </g>
+  <text x="46" y="415" class="sans" font-size="11.5" font-weight="700" fill="#93C5FD">Android 系统层</text>
+  <text x="46" y="433" class="mono tag" fill="#64748B">OS Network</text>
+
+  <rect x="180" y="396" width="260" height="46" rx="8" fill="#1E293B" stroke="#334155"/>
+  <text x="310" y="417" text-anchor="middle" class="sans dark-t">ConnectivityManager</text>
+  <text x="310" y="433" text-anchor="middle" class="sans dark-s">感知 Wi-Fi / 蜂窝多网络共存</text>
+
+  <rect x="460" y="396" width="262" height="46" rx="8" fill="#1E293B" stroke="#3B82F6" stroke-width="1.3"/>
+  <text x="591" y="417" text-anchor="middle" class="sans dark-t">Network 句柄路由绑定</text>
+  <text x="591" y="433" text-anchor="middle" class="mono dark-s" fill="#93C5FD">socketFactory + DNS + Pool</text>
+
+  <rect x="742" y="396" width="252" height="46" rx="8" fill="#1E293B" stroke="#334155"/>
+  <text x="868" y="417" text-anchor="middle" class="sans dark-t">前后台与 Doze 生命周期</text>
+  <text x="868" y="433" text-anchor="middle" class="sans dark-s">退后台释放 · 回前台快照追平</text>
+</svg>

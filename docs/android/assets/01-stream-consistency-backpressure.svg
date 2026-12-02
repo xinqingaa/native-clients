@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 360" width="1040" height="360" role="img" aria-labelledby="t3 d3">
+  <title id="t3">实时流一致性校验与高频背压双轨消费管线</title>
+  <desc id="d3">展示 WebSocket 收包有界缓冲、epoch 与 sequence 一致性校验、缺口重拉快照以及行情合批与强一致消息直通的双轨分发。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 11px; font-weight: 600; }
+    </style>
+    <filter id="sh3" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="p-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="p-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="p-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+    <marker id="p-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="360" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="358" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">实时流一致性屏障与高频背压双轨消费管线</text>
+
+  <!-- Stage 1: Bounded Channel -->
+  <g filter="url(#sh3)">
+    <rect x="28" y="114" width="182" height="96" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  </g>
+  <text x="119" y="142" text-anchor="middle" class="sans node" fill="#1E3A8A">有界收包缓冲</text>
+  <text x="119" y="164" text-anchor="middle" class="mono sub">Channel(64)</text>
+  <text x="119" y="185" text-anchor="middle" class="sans sub">IO 线程非阻塞入队</text>
+
+  <!-- Overflow fail-fast branch -->
+  <path d="M 119 210 L 119 276" stroke="#D93848" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#p-red)"/>
+  <text x="129" y="250" class="sans tag" fill="#D93848">队列满</text>
+
+  <line x1="210" y1="162" x2="254" y2="162" stroke="#475569" stroke-width="1.8" marker-end="url(#p-slate)"/>
+
+  <!-- Stage 2: Consistency Gate -->
+  <g filter="url(#sh3)">
+    <rect x="260" y="106" width="218" height="112" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  </g>
+  <text x="369" y="134" text-anchor="middle" class="sans node">一致性校验闸门</text>
+  <text x="369" y="156" text-anchor="middle" class="mono sub">1. epoch 匹配当前会话</text>
+  <text x="369" y="176" text-anchor="middle" class="mono sub">2. seq == lastSeq + 1</text>
+  <text x="369" y="196" text-anchor="middle" class="mono sub">3. sessionId 切号屏障</text>
+
+  <!-- Gap / Epoch mismatch branch -->
+  <path d="M 369 218 L 369 276" stroke="#D93848" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#p-red)"/>
+  <text x="379" y="250" class="sans tag" fill="#D93848">缺口 / 变更</text>
+
+  <!-- Bottom Recovery Box shared by Overflow & Gap -->
+  <rect x="28" y="282" width="450" height="50" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="253" y="312" text-anchor="middle" class="sans node" fill="#991B1B">快速熔断重连 → 拉取全量 Snapshot 重置序号基线</text>
+
+  <!-- Fork to Dual Track -->
+  <path d="M 478 142 L 516 142 L 516 112 L 552 112" fill="none" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#p-blue)"/>
+  <path d="M 478 182 L 516 182 L 516 226 L 552 226" fill="none" stroke="#0FA968" stroke-width="1.8" marker-end="url(#p-green)"/>
+
+  <!-- Track A: High-frequency coalescing -->
+  <g filter="url(#sh3)">
+    <rect x="558" y="66" width="248" height="92" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  </g>
+  <text x="682" y="92" text-anchor="middle" class="sans node" fill="#1E3A8A">轨道 A · 高频可覆盖增量</text>
+  <text x="682" y="114" text-anchor="middle" class="sans sub">行情报价 / K 线最新柱</text>
+  <text x="682" y="136" text-anchor="middle" class="mono tag" fill="#1F6FEB">160ms 窗口 · latest-wins 合批</text>
+
+  <!-- Track B: Immediate pass-through -->
+  <g filter="url(#sh3)">
+    <rect x="558" y="180" width="248" height="92" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  </g>
+  <text x="682" y="206" text-anchor="middle" class="sans node" fill="#065F46">轨道 B · 强一致 / 基准帧</text>
+  <text x="682" y="228" text-anchor="middle" class="sans sub">全量 Snapshot / 订单 / 账户变化</text>
+  <text x="682" y="250" text-anchor="middle" class="mono tag" fill="#0FA968">0 延迟直通 · 立即生效</text>
+
+  <!-- Merge to UI -->
+  <path d="M 806 112 L 836 112 L 836 162 L 856 162" fill="none" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#p-blue)"/>
+  <path d="M 806 226 L 836 226 L 836 176 L 856 176" fill="none" stroke="#0FA968" stroke-width="1.8" marker-end="url(#p-green)"/>
+
+  <!-- Stage 4: UI Layer -->
+  <g filter="url(#sh3)">
+    <rect x="862" y="106" width="150" height="126" rx="12" fill="#0F172A"/>
+  </g>
+  <text x="937" y="140" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">UI 局部刷新</text>
+  <text x="937" y="166" text-anchor="middle" class="mono" font-size="11" fill="#93C5FD">StateFlow</text>
+  <text x="937" y="188" text-anchor="middle" class="mono" font-size="11" fill="#6EE7B7">DiffUtil Payload</text>
+  <text x="937" y="212" text-anchor="middle" class="sans" font-size="11" fill="#CBD5E1">稳定 60fps 无闪烁</text>
+</svg>

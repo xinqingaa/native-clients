@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" width="1040" height="390" role="img" aria-labelledby="t22 d22">
+  <title id="t22">配置变更与进程被杀（Process Death）的四层状态恢复策略</title>
+  <desc id="d22">对比内存态、ViewModel、SavedStateHandle（Bundle）和磁盘持久化在旋转与后台进程被杀后的存活能力与恢复链路。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .th { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
+      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .ok { font-size: 12px; font-weight: 700; fill: #065F46; }
+      .no { font-size: 12px; font-weight: 700; fill: #991B1B; }
+    </style>
+    <filter id="s22" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a22-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="390" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="388" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#D93848"/>
+  <text x="43" y="37" class="sans h1">四层状态存储的存活边界与进程重建恢复链路</text>
+
+  <!-- Matrix Table -->
+  <g filter="url(#s22)">
+    <rect x="28" y="56" width="984" height="218" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <path d="M 28 68 Q 28 56 40 56 L 1000 56 Q 1012 56 1012 68 L 1012 94 L 28 94 Z" fill="#0F172A"/>
+  </g>
+  <text x="148" y="80" text-anchor="middle" class="sans th">状态承载层</text>
+  <text x="348" y="80" text-anchor="middle" class="sans th">屏幕旋转 / 切主题</text>
+  <text x="528" y="80" text-anchor="middle" class="sans th">后台进程被杀</text>
+  <text x="802" y="80" text-anchor="middle" class="sans th">正确职责定位与容量边界</text>
+
+  <!-- Row 1: View / Field -->
+  <line x1="28" y1="138" x2="1012" y2="138" stroke="#E2E8F0"/>
+  <text x="48" y="121" class="sans node">1. 视图 / 普通成员字段</text>
+  <rect x="304" y="104" width="88" height="24" rx="12" fill="#FEF2F2"/>
+  <text x="348" y="120" text-anchor="middle" class="sans no">✕ 丢失</text>
+  <rect x="484" y="104" width="88" height="24" rx="12" fill="#FEF2F2"/>
+  <text x="528" y="120" text-anchor="middle" class="sans no">✕ 丢失</text>
+  <text x="614" y="121" class="sans sub">仅放瞬态动画、绘制缓存等可随时重算的 UI 细节</text>
+
+  <!-- Row 2: ViewModel -->
+  <line x1="28" y1="184" x2="1012" y2="184" stroke="#E2E8F0"/>
+  <text x="48" y="166" class="mono node" fill="#1E3A8A">2. ViewModel 内存态</text>
+  <rect x="304" y="149" width="88" height="24" rx="12" fill="#ECFDF5"/>
+  <text x="348" y="165" text-anchor="middle" class="sans ok">✓ 存活</text>
+  <rect x="484" y="149" width="88" height="24" rx="12" fill="#FEF2F2"/>
+  <text x="528" y="165" text-anchor="middle" class="sans no">✕ 清空</text>
+  <text x="614" y="166" class="sans sub">承载大列表、已解析对象与协程流，避免旋转重复拉接口</text>
+
+  <!-- Row 3: SavedStateHandle -->
+  <line x1="28" y1="230" x2="1012" y2="230" stroke="#E2E8F0"/>
+  <text x="48" y="212" class="mono node" fill="#065F46">3. SavedStateHandle</text>
+  <rect x="304" y="195" width="88" height="24" rx="12" fill="#ECFDF5"/>
+  <text x="348" y="211" text-anchor="middle" class="sans ok">✓ 存活</text>
+  <rect x="484" y="195" width="88" height="24" rx="12" fill="#ECFDF5"/>
+  <text x="528" y="211" text-anchor="middle" class="sans ok">✓ 恢复</text>
+  <text x="614" y="212" class="sans sub">跨进程 Binder 序列化：仅存轻量 ID / 草稿 / 滚动锚点（&lt; 50KB）</text>
+
+  <!-- Row 4: Disk Persistence -->
+  <text x="48" y="256" class="mono node" fill="#92400E">4. Room / DataStore</text>
+  <rect x="304" y="239" width="88" height="24" rx="12" fill="#ECFDF5"/>
+  <text x="348" y="255" text-anchor="middle" class="sans ok">✓ 存活</text>
+  <rect x="484" y="239" width="88" height="24" rx="12" fill="#ECFDF5"/>
+  <text x="528" y="255" text-anchor="middle" class="sans ok">✓ 持久</text>
+  <text x="614" y="256" class="sans sub">承载未决事务、登录凭据与业务快照，彻底抵御杀进程与重启</text>
+
+  <!-- Bottom Recovery Chain -->
+  <g filter="url(#s22)">
+    <rect x="28" y="294" width="984" height="74" rx="12" fill="#EFF6FF" stroke="#93C5FD"/>
+  </g>
+  <text x="48" y="317" class="sans node" fill="#1E3A8A">进程被杀后冷重建的标准恢复顺序</text>
+
+  <rect x="48" y="328" width="210" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="153" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">1. 系统还回 Bundle 草稿与 ID</text>
+  <line x1="258" y1="342" x2="284" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+
+  <rect x="290" y="328" width="214" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="397" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">2. 磁盘恢复凭据与未决事务</text>
+  <line x1="504" y1="342" x2="530" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+
+  <rect x="536" y="328" width="214" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="643" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">3. 校验时效 / 幂等查单对账</text>
+  <line x1="750" y1="342" x2="776" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+
+  <rect x="782" y="328" width="210" height="28" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="887" y="346" text-anchor="middle" class="sans ok">4. 重拉数据无缝接续界面</text>
+</svg>

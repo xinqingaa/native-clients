@@ -59,6 +59,52 @@
 
             <LinearLayout style="@style/Harbor.LabCard">
                 <TextView style="@style/Harbor.LabTitle" android:accessibilityHeading="true"
+                    android:text="@string/performance_probes_title" />
+
+                <LinearLayout style="@style/Harbor.LabRow" android:orientation="vertical" android:gravity="start">
+                    <Button android:id="@+id/strict_mode_io" style="@style/Harbor.LabButton"
+                        android:layout_height="wrap_content" android:minHeight="36dp"
+                        android:text="@string/s9_disk_io" />
+                    <TextView android:id="@+id/strict_mode_status" style="@style/Harbor.LabMetric"
+                        android:lines="2" android:ellipsize="end" android:accessibilityLiveRegion="polite" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow" android:orientation="vertical" android:gravity="start">
+                    <Button android:id="@+id/stall_main_thread" style="@style/Harbor.LabButton"
+                        android:layout_height="wrap_content" android:minHeight="36dp"
+                        android:text="@string/s9_trigger_stall" />
+                    <TextView android:id="@+id/stall_readout" style="@style/Harbor.LabMetric"
+                        android:lines="2" android:ellipsize="end" android:accessibilityLiveRegion="polite"
+                        android:text="@string/s9_no_stalls" />
+                    <TextView android:id="@+id/stall_stack" style="@style/Harbor.LabMetric"
+                        android:lines="3" android:ellipsize="end" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow">
+                    <LinearLayout style="@style/Harbor.LabRowLabel">
+                        <TextView style="@style/Harbor.LabTitle" android:labelFor="@+id/native_chart_enabled"
+                            android:text="@string/s10_native_chart_enabled" />
+                        <TextView style="@style/Harbor.LabDescription" android:text="@string/s10_native_chart_description" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@id/native_chart_enabled"
+                        style="@style/Harbor.LabSwitch" />
+                </LinearLayout>
+                <View style="@style/Harbor.LabDivider" />
+
+                <LinearLayout style="@style/Harbor.LabRow" android:orientation="vertical" android:gravity="start"
+                    android:paddingBottom="0dp">
+                    <Button android:id="@+id/chart_benchmark" style="@style/Harbor.LabButton"
+                        android:layout_height="wrap_content" android:minHeight="36dp"
+                        android:text="@string/s10_benchmark" />
+                    <TextView android:id="@+id/chart_benchmark_report" style="@style/Harbor.LabMetric"
+                        android:lines="6" android:ellipsize="end" android:accessibilityLiveRegion="polite" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Harbor.LabCard">
+                <TextView style="@style/Harbor.LabTitle" android:accessibilityHeading="true"
                     android:text="@string/market_controls_title" />
 
                 <LinearLayout style="@style/Harbor.LabRow">

@@ -9,6 +9,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.nativeclients.harbor.core.model.Instrument
 import dev.nativeclients.harbor.core.model.PendingOrderIntent
 import dev.nativeclients.harbor.core.model.Quote
@@ -59,7 +61,11 @@ internal data class UserAccountEntity(
     val version: Int,
 )
 
-@Entity(tableName = "pending_orders", primaryKeys = ["clientOrderId"], indices = [Index("userId")])
+@Entity(
+    tableName = "pending_orders",
+    primaryKeys = ["clientOrderId"],
+    indices = [Index("userId"), Index(value = ["userId", "createdAt"])],
+)
 internal data class PendingOrderEntity(@Embedded val order: PendingOrderIntent)
 
 @Dao
@@ -115,9 +121,22 @@ internal interface HarborCacheDao {
         UserAccountEntity::class,
         PendingOrderEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 internal abstract class HarborDatabase : RoomDatabase() {
     abstract fun cache(): HarborCacheDao
+}
+
+// SQLite supplies zero for legacy rows. Room inserts both fields explicitly for new rows.
+internal val MIGRATION_1_2_STATEMENTS = listOf(
+    "ALTER TABLE pending_orders ADD COLUMN expiresAt INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE pending_orders ADD COLUMN lastCheckedAt INTEGER NOT NULL DEFAULT 0",
+    "CREATE INDEX IF NOT EXISTS index_pending_orders_userId_createdAt ON pending_orders (userId, createdAt)",
+)
+
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_1_2_STATEMENTS.forEach(db::execSQL)
+    }
 }

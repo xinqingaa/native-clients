@@ -130,6 +130,7 @@ class TradeManager(
             limitPrice = preview.limitPrice,
             quantity = preview.quantity,
             createdAt = System.currentTimeMillis(),
+            expiresAt = preview.expiresAt,
         )
         if (existing == null) {
             attempt { savePending(session, intent) }.onFailure {
@@ -172,8 +173,9 @@ class TradeManager(
         }.firstOrNull { it.clientOrderId == clientOrderId }
             ?: return PendingRecoveryOutcome.StillUncertain("未找到本地待确认委托")
 
+        val checkedAt = System.currentTimeMillis()
         val existing = attempt { findOrder(service, session, clientOrderId) }.getOrElse {
-            return stillUncertain(session, it)
+            return stillUncertainAfterLookup(session, intent, checkedAt, it)
         }
         if (existing != null) {
             settleIntent(session, intent, existing)
@@ -186,7 +188,7 @@ class TradeManager(
                 settleIntent(session, intent, message = failure.message)
                 return PendingRecoveryOutcome.ExpiredUnaccepted(failure.message)
             }
-            return stillUncertain(session, failure)
+            return stillUncertainAfterLookup(session, intent, checkedAt, failure)
         }
         settleIntent(session, intent, order)
         return PendingRecoveryOutcome.Retried(order)
@@ -222,8 +224,14 @@ class TradeManager(
         sessions.commit(session.sessionId) {
             withContext(NonCancellable) {
                 cache.savePendingOrder(intent)
-                state.pending.value = state.pending.value + intent
-                state.error.value = null
+                val pending = state.pending.value
+                val index = pending.indexOfFirst { it.clientOrderId == intent.clientOrderId }
+                if (index == -1) {
+                    state.pending.value = pending + intent
+                    state.error.value = null
+                } else {
+                    state.pending.value = pending.toMutableList().apply { this[index] = intent }
+                }
             }
         } ?: throw CancellationException("Session replaced")
     }
@@ -286,6 +294,17 @@ class TradeManager(
 
     private suspend fun stillUncertain(session: SessionContainer, failure: Throwable) =
         PendingRecoveryOutcome.StillUncertain(reportError(session, failure, "委托仍待确认，请稍后查单"))
+
+    private suspend fun stillUncertainAfterLookup(
+        session: SessionContainer,
+        intent: PendingOrderIntent,
+        checkedAt: Long,
+        failure: Throwable,
+    ): PendingRecoveryOutcome {
+        attempt { savePending(session, intent.copy(lastCheckedAt = checkedAt)) }
+            .onFailure { onDiagnostic("Save pending order lookup time", it) }
+        return stillUncertain(session, failure)
+    }
 
     private suspend fun reportError(session: SessionContainer, failure: Throwable?, fallback: String): String {
         val message = (failure as? ApiException)?.message ?: fallback

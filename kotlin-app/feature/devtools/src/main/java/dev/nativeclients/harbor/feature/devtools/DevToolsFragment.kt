@@ -10,6 +10,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dev.nativeclients.harbor.core.chartnative.ChartBenchmarkReport
+import dev.nativeclients.harbor.core.chartnative.ChartIndicatorBenchmark
 import dev.nativeclients.harbor.core.design.HarborHost
 import dev.nativeclients.harbor.core.network.FaultConfig
 import dev.nativeclients.harbor.core.network.VIDEO_LIMIT_BYTES_PER_SECOND
@@ -20,10 +22,14 @@ import dev.nativeclients.harbor.core.network.MARKET_DELAY_MS
 import dev.nativeclients.harbor.core.network.MARKET_ERROR_STATUS
 import dev.nativeclients.harbor.core.network.marketRule
 import dev.nativeclients.harbor.feature.devtools.databinding.FragmentDevToolsBinding
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.nativeclients.harbor.core.design.R as DesignR
 
 class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
@@ -51,6 +57,7 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             dependencies.market.setCoalescingEnabled(binding.coalescingEnabled.isChecked)
         }
         binding.resetFrameMetrics.setOnClickListener { frameMetrics.reset() }
+        binding.bindPerformanceControls(dependencies)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -91,6 +98,16 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
                         binding.frameMetrics.text = getString(R.string.s6_frame_metrics, frames.p95Ms, frames.slowPercent)
                     }
                 }
+                launch {
+                    dependencies.mainThreadStalls.collect { stall ->
+                        binding.stallReadout.text = if (stall.stallCount == 0) {
+                            getString(R.string.s9_no_stalls)
+                        } else {
+                            getString(R.string.s9_stall_readout, stall.lastStallMs, stall.stallCount)
+                        }
+                        binding.stallStack.text = stall.lastStackSummary
+                    }
+                }
             }
         }
         dependencies.communityMedia.forEach { item ->
@@ -101,6 +118,56 @@ class DevToolsFragment : Fragment(R.layout.fragment_dev_tools) {
             binding.communityLocal.addView(control)
         }
         binding.bindFaultControls(dependencies.faultsApi, dependencies.baseUrl ?: dash)
+    }
+
+    private fun FragmentDevToolsBinding.bindPerformanceControls(dependencies: DevToolsDependencies) {
+        strictModeIo.setOnClickListener {
+            try {
+                val probe = File.createTempFile("strict-mode-", ".probe", requireContext().cacheDir)
+                try {
+                    probe.writeText("Harbor StrictMode")
+                    probe.readText()
+                } finally {
+                    if (!probe.delete()) throw IOException("Could not delete the StrictMode probe file")
+                }
+                strictModeStatus.setText(R.string.s9_disk_io_done)
+            } catch (error: IOException) {
+                strictModeStatus.text = getString(R.string.s9_disk_io_error, error.localizedMessage.orEmpty())
+            }
+        }
+        stallMainThread.setOnClickListener { Thread.sleep(600) }
+
+        nativeChartEnabled.isChecked = dependencies.nativeChartEnabled
+        nativeChartEnabled.setOnCheckedChangeListener { _, enabled -> dependencies.nativeChartEnabled = enabled }
+        chartBenchmark.setOnClickListener {
+            chartBenchmark.isEnabled = false
+            chartBenchmarkReport.setText(R.string.s10_benchmark_running)
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val report = withContext(Dispatchers.Default) { ChartIndicatorBenchmark.run() }
+                    chartBenchmarkReport.text = formatChartBenchmark(report)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: LinkageError) {
+                    chartBenchmarkReport.text = getString(R.string.s10_benchmark_error, error.localizedMessage.orEmpty())
+                } finally {
+                    if (isActive) chartBenchmark.isEnabled = true
+                }
+            }
+        }
+    }
+
+    private fun formatChartBenchmark(report: ChartBenchmarkReport): String {
+        val kotlinLine = getString(R.string.s10_kotlin_time, report.kotlinMeanMs)
+        val total = report.jniTotalMeanMs
+        val compute = report.nativeComputeMeanMs
+        val comparison = report.comparison
+        if (total == null || compute == null || comparison == null) {
+            return "$kotlinLine\n${getString(R.string.s10_native_unavailable)}"
+        }
+        val speedup = report.speedup?.let { getString(R.string.s10_speedup, it) } ?: getString(DesignR.string.dash)
+        val accuracy = getString(if (comparison.isConsistent) R.string.s10_compare_passed else R.string.s10_compare_failed)
+        return "$kotlinLine\n" + getString(R.string.s10_native_result, total, compute, speedup, comparison.maxAbsDiff, accuracy)
     }
 
     private fun FragmentDevToolsBinding.bindFaultControls(api: FaultsApi?, origin: String) {
