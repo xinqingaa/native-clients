@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 450" width="1040" height="450" role="img">
+  <title>主线程卡顿预警机制与 R8 构建混淆还原闭环</title>
+  <desc>上半区展示主线程心跳看门狗如何在 150ms 提前抓取卡顿调用栈而非等到 5s 系统 ANR；下半区展示 Release 构建经 R8 裁剪混淆后通过 mapping.txt 与 Retrace 还原线上崩溃栈的完整闭环。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.75" y="0.75" width="1038.5" height="448.5" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="38" class="sans" font-size="17" font-weight="700" fill="#0F172A">主线程卡顿预警机制与 R8 构建混淆还原闭环</text>
+  <text x="28" y="58" class="sans" font-size="12" fill="#475569">左移风险：运行期提前在毫秒级抓取阻塞堆栈；发布期经 R8 瘦身混淆，并凭借归档映射表精准复原线上崩溃现场</text>
+
+  <!-- Upper Band: Stall Watchdog vs ANR -->
+  <rect x="28" y="76" width="984" height="156" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <text x="46" y="102" class="sans" font-size="13.5" font-weight="700" fill="#991B1B">A. 运行期防线：把 5 秒系统 ANR 左移为 150ms 级可定位预警</text>
+
+  <!-- Stage 1 -->
+  <rect x="46" y="118" width="202" height="94" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="147" y="142" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">主线程 Looper</text>
+  <text x="147" y="164" text-anchor="middle" class="sans" font-size="11" fill="#1E40AF">串行消费输入 / 渲染 / 回调</text>
+  <text x="147" y="184" text-anchor="middle" class="sans" font-size="11" fill="#475569">同步 I/O 或重锁立即堵死队列</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="250" y1="165" x2="286" y2="165" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- Stage 2 -->
+  <rect x="292" y="118" width="206" height="94" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="395" y="142" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#92400E">心跳看门狗线程</text>
+  <text x="395" y="164" text-anchor="middle" class="sans" font-size="11" fill="#78350F">每隔 50ms 向主线程投递探针</text>
+  <text x="395" y="184" text-anchor="middle" class="sans" font-size="11" fill="#78350F">独立于 Looper，不随 UI 卡死</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="500" y1="165" x2="536" y2="165" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <!-- Stage 3 -->
+  <rect x="542" y="118" width="212" height="94" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="648" y="142" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#991B1B">毫秒级卡顿捕获 (≥150ms)</text>
+  <text x="648" y="164" text-anchor="middle" class="mono" font-size="10.5" fill="#991B1B">mainThread.stackTrace</text>
+  <text x="648" y="184" text-anchor="middle" class="sans" font-size="11" fill="#7F1D1D">截取顶部核心帧，暴露真实元凶</text>
+
+  <!-- Arrow 3->4 (dashed escalation) -->
+  <line x1="756" y1="165" x2="792" y2="165" stroke="#D93848" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr-red)"/>
+
+  <!-- Stage 4 -->
+  <rect x="798" y="118" width="196" height="94" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+  <text x="896" y="142" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#F8FAFC">系统级 ANR 熔断</text>
+  <text x="896" y="164" text-anchor="middle" class="sans" font-size="11" fill="#FCA5A5">输入无响应 5s / 前台服务 20s</text>
+  <text x="896" y="184" text-anchor="middle" class="sans" font-size="11" fill="#CBD5E1">AMS 弹窗并收集 traces.txt</text>
+
+  <!-- Lower Band: R8 Pipeline & Retrace -->
+  <rect x="28" y="250" width="984" height="176" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="46" y="276" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">B. 发布期防线：R8 全模式编译裁剪、变体零残留与 Retrace 符号还原</text>
+
+  <!-- Step 1 -->
+  <rect x="46" y="292" width="184" height="68" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="138" y="317" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">多模块字节码输入</text>
+  <text x="138" y="338" text-anchor="middle" class="sans" font-size="11" fill="#1E40AF">仅打包业务与公共依赖</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="232" y1="326" x2="266" y2="326" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- Step 2 -->
+  <rect x="272" y="292" width="212" height="68" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+  <text x="378" y="317" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#F8FAFC">R8 (Full Mode) + 资源瘦身</text>
+  <text x="378" y="338" text-anchor="middle" class="sans" font-size="11" fill="#93C5FD">树摇 · 内联 · 重命名 · 合并 DEX</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="486" y1="326" x2="520" y2="326" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <!-- Step 3 -->
+  <rect x="526" y="292" width="204" height="68" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="628" y="317" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">精简 Release APK / AAB</text>
+  <text x="628" y="338" text-anchor="middle" class="sans" font-size="11" fill="#047857">0 调试残留 · 裁剪语种与无用类</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="732" y1="326" x2="766" y2="326" stroke="#D93848" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr-red)"/>
+
+  <!-- Step 4 -->
+  <rect x="772" y="292" width="222" height="68" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="883" y="317" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">线上混淆异常栈</text>
+  <text x="883" y="338" text-anchor="middle" class="mono" font-size="10.5" fill="#7F1D1D">s8.x3.a(SourceFile:0)</text>
+
+  <!-- Bottom Return Strip: mapping.txt -> Retrace -->
+  <path d="M 378 362 L 378 395 L 424 395" fill="none" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <rect x="430" y="378" width="286" height="34" rx="7" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="573" y="399" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#92400E">随 CI 归档 mapping.txt（按版本唯一对应）</text>
+
+  <line x1="718" y1="395" x2="758" y2="395" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <!-- Down arrow from Step 4 into Retrace -->
+  <line x1="883" y1="362" x2="883" y2="373" stroke="#D93848" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+  <rect x="764" y="378" width="230" height="34" rx="7" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+  <text x="879" y="399" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#065F46">Retrace 还原：原类名 + 源码行号</text>
+</svg>

@@ -4,6 +4,8 @@
 
 本文围绕 **HTTP 连接与并发鉴权、WebSocket 保活与 Android 切网机制、实时流一致性与背压治理** 三个递进场景，系统拆解 Android 客户端的底层运行机制与工业级解决方案。
 
+> **前置基础回查**：若对协程挂起、结构化取消、`StateFlow` 或 Android 主线程消息机制尚不熟，建议先花 10 分钟通读 [00-1 Kotlin 与协程底层](00-1-kotlin-and-coroutines-essentials.md) 与 [00-2 Android 平台底座](00-2-android-platform-fundamentals.md)。
+
 ![Android 实时网络与弱网恢复通用分层架构总览](assets/01-overview-realtime-network.svg)
 
 ---
@@ -17,6 +19,9 @@
 - **必须进程级复用 `OkHttpClient`**：每个 `OkHttpClient` 实例都持有独立的 `Dispatcher` 线程池和 `ConnectionPool`。反复新建实例不仅失去 HTTP/1.1 Keep-Alive 与 HTTP/2 多路复用收益，还会在弱网堆积时迅速耗尽系统文件描述符（FD）与线程数。需要局部定制超时或代理时，应当通过 `baseClient.newBuilder()` 派生，共享底层连接池与调度器。
 - **分段超时必须配合总超时**：只配 `connectTimeout` 和 `readTimeout` 在移动弱网上并不安全。如果服务端极慢地“滴水式”吐字节，每次间隔都没超过 `readTimeout`，单次请求可能悬垂数分钟。生产环境必须同时加上 `callTimeout` 给整条调用链路兜底，并按安全要求评估是否关闭自动重定向（`followRedirects(false)`）以防意外跨域或降级跳转。
 - **区分网络层重试与业务层幂等**：OkHttp 默认的 `retryOnConnectionFailure` 只覆盖连接尚未发出的底层传输失败；对于下单、支付、发帖这类**非幂等写请求**，绝不能依赖拦截器自动重试，否则一次响应超时就可能扣两次款。写请求的可靠恢复必须上移到业务层，通过客户端幂等键（`clientOrderId` / `requestId`）与服务端查单对账完成。
+- **看懂 OkHttp 拦截器责任链的位置差异**：一次请求从上到下依次经过 `Application Interceptor` → `RetryAndFollowUpInterceptor`（处理重定向、重连与 `Authenticator` 401 重试）→ `BridgeInterceptor`（补齐 Header/Gzip）→ `CacheInterceptor` → `ConnectInterceptor`（从连接池拿 Socket）→ `Network Interceptor` → `CallServerInterceptor`。因此，**业务通用 Header 与日志**应挂在应用层拦截器（整次调用只跑一次），而**真实网络耗时与重定向后的实际报文**只能在 `Network Interceptor` 里观测；把 401 自动刷新直接塞进 `Network Interceptor` 会破坏重试链路的语义清晰度。
+
+搞定了单次 HTTP 请求的连接与超时，紧接着就会在“有登录态的并发请求”里撞上第一个线上高发事故：Token 过期瞬间引发的并发刷新风暴。
 
 ### 1.2 并发 401 刷新风暴与 Single-Flight 单飞锁
 
@@ -36,13 +41,15 @@
 
 ## 2. 长连接保活、TCP 半开假死与 Android 切网机制
 
+HTTP 短请求解决的是“客户端主动拉取”，但行情、聊天、订单状态变更需要服务端实时推送，此时必须引入 WebSocket 长连接。与单次请求“发完就结束”不同，长连接要跨越几十分钟甚至数小时的移动网络波动，最先暴露出来的就是链路假死与多网卡切换问题。
+
 ### 2.1 为什么 TCP 断开时客户端经常“毫无察觉”？
 
-许多开发者以为只要监听了 WebSocket 的 `onFailure` / `onClosed`，断线就能立刻触发重连。但在真实移动网络中，最常见、最致命的是 **TCP 半开假死（Half-Open Connection）**：
+许多开发者以为只要监听了 WebSocket 的 `onFailure` / `onClosed`，断线就能立刻触发重连。但在真实移动网络中，最常见、最致命的是 **TCP 半开假死（Half-Open Connection）**，它的完整演变过程如下：
 
-- 手机从信号区进入地下室或电梯、家用路由器重启、或者运营商基站 NAT 网关在静默几分钟后悄悄回收了端口映射；
-- 此时中间链路已经断了，但**没有任何一方给手机发 TCP `FIN` 或 `RST` 包**；
-- 只要客户端不主动往这个 Socket 上写数据并要求对方回执，操作系统内核就会一直认为连接处于 `ESTABLISHED` 状态，上层回调纹丝不动，界面就卡在“看起来在线、其实早已僵死”的假活状态。
+1. 正常情况下，TCP 断开依赖双方交换 `FIN` 报文（四次挥手）或由对端内核返回 `RST` 复位包，客户端的读线程收到后才会立刻抛 `EOFException` / `SocketException` 触发 `onClosed` / `onFailure`；
+2. 但在移动场景下——手机进入地下室或电梯、家用路由器断电重启、或运营商基站 NAT 网关在静默几分钟后悄悄回收了端口映射表——**中间链路直接蒸发，没有任何一方给手机发 `FIN` 或 `RST` 包**；
+3. 只要客户端不主动往这个 Socket 上写字节并等待对端确认，本机 Linux 内核的 TCP 状态机就会一直停留在 `ESTABLISHED`，上层读协程无限挂起等待，界面卡在“看起来在线、其实早已失联”的假活状态。
 
 操作系统自带的 TCP Keep-Alive 探测周期通常长达小时级且常被运营商网关过滤，因此移动端长连接**必须依赖应用层双向心跳**（或协议层 Ping/Pong 配合显式超时）：
 

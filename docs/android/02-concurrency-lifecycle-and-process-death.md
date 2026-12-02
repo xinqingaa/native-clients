@@ -4,6 +4,8 @@
 
 本文围绕 **四层作用域与并发隔离、冷启动关键路径调度、组件生命周期与进程被杀（Process Death）恢复** 三个通用核心场景，梳理 Android 架构设计中最关键的寿命边界。
 
+> **前置基础回查**：本文大量依赖协程的 `SupervisorJob`、协作式取消以及 Android 的 `Binder` 1MB 上限与 `Fragment` 双生命周期，若尚未建立直觉，建议先阅读 [00-1 Kotlin 与协程底层](00-1-kotlin-and-coroutines-essentials.md) 与 [00-2 Android 平台底座](00-2-android-platform-fundamentals.md)。
+
 ![Android 应用寿命层次与结构化并发作用域总览](assets/02-overview-lifecycle-scope.svg)
 
 ---
@@ -35,15 +37,19 @@ Android 应用进程启动时，主线程由 `Looper` + `MessageQueue` + `Handle
 
 ### 1.3 视图收集的隐蔽陷阱：`launch` vs `repeatOnLifecycle`
 
-在 Fragment 中，绝对不要用 `lifecycleScope`（绑定的是 Fragment 实例寿命，而非视图寿命）去收集流，否则 Fragment 进返回栈后视图已销毁、订阅却仍在后台跑，回栈重建视图时还会叠加出重复订阅。
+在 Fragment 中收集 `StateFlow` 时，为什么所有官方指南都反复禁止直接写 `lifecycleScope.launch`？沿着真实的用户操作走一遍时序就能彻底看清：
 
-正确模式始终是在 `viewLifecycleOwner.lifecycleScope` 中配合 **`repeatOnLifecycle(Lifecycle.State.STARTED)`**：页面不可见（`onStop`）时自动取消上游收集、释放长连接或媒体订阅；回到前台（`onStart`）时自动无缝重连恢复。
+1. **错误写法踩坑路径**：用户打开页面 A（`onCreateView` → `onViewCreated`），你在 `onViewCreated` 里调用了 `lifecycleScope.launch { uiState.collect { ... } }`。接着用户点击跳转页面 B，A 被压入返回栈——此时 Android 会回调 A 的 `onDestroyView()` 销毁视图树以省内存，但 **A 的 Fragment 实例本身仍活在返回栈里，`lifecycleScope` 根本没有取消**！
+2. **后果爆发**：第一，A 在后台白白继续消费上游数据流并试图操作已销毁的视图引用（引发泄漏或空指针）；第二，当用户按返回键回到 A 时，系统重新回调 `onCreateView` → `onViewCreated`，代码又 `launch` 了一个**全新的收集协程**——页面每进出一次返回栈，后台订阅就多叠一层！
+3. **正确解法（两重保险）**：始终使用 **`viewLifecycleOwner.lifecycleScope`**（绑定视图寿命，进返栈触发 `onDestroyView()` 时彻底销毁协程，杜绝叠加）并配合 **`repeatOnLifecycle(Lifecycle.State.STARTED)`**：页面按 Home 退到后台进入 `onStop` 时，自动取消上游收集并释放长连接/媒体订阅；用户切回前台进入 `onStart` 时，自动重新启动收集并瞬间拿到 `StateFlow` 的最新值刷新画面。
 
 ---
 
 ## 2. 冷启动关键路径隔离：从 `Application` 到 TTFD
 
-冷启动是用户打开应用的第一印象，也是最容易被“顺手塞进 `Application.onCreate` 的初始化代码”拖垮的环节。
+用四层作用域管住任务寿命后，紧接着面临的现实问题是：**App 进程刚诞生那一刻，最顶层的 `AppScope` 里往往塞满了数据库、网络、本地偏好、加密凭据和第三方 SDK 的初始化。如果全部在主线程同步排成一串，用户在首屏看到的就是漫长白屏。**
+
+回顾 [00-2 Android 平台底座](00-2-android-platform-fundamentals.md#1-应用是如何诞生的zygotesystem_server-与-binder) 的进程启动链路：系统从 `Zygote` fork 出应用进程后，会依次执行所有清单声明的 `ContentProvider.onCreate()` → `Application.onCreate()` → 首屏 `Activity.onCreate()` → 首帧布局绘制。**这整条链路全跑在主线程上**，任何同步磁盘或网络等待都会直接拉长用户眼前的白屏。
 
 ### 2.1 读懂三个真实指标
 
@@ -63,14 +69,18 @@ Android 应用进程启动时，主线程由 `Looper` + `MessageQueue` + `Handle
 
 ## 3. 组件生命周期与进程被杀（Process Death）恢复
 
+优化完“用户主动点击图标”的冷启动，还有一种更隐蔽、杀伤力更大的“被动冷启动”常常在测试阶段被漏掉——**App 退到后台后进程被系统静默回收，用户切回来时系统直接重建到用户刚才停留的深层页面**。
+
 ### 3.1 为什么说 Process Death 是 Android 最容易漏测的雷区？
 
 很多客户端开发者对“屏幕旋转不丢状态”很熟悉（知道放进 `ViewModel` 就行），却常常忽略 Android 独有的高频真实场景——**后台进程被系统低内存回收（Low Memory Killer / Process Death）**。
 
-当用户在表单填到一半、或者停在支付/下单二次确认弹窗时，切出去回了一条微信、拍了一张照片，系统为了给相机腾内存，**悄无声息地杀掉了你的应用进程**，但依然在系统任务管理器里保留了你的 Activity 返回栈记录。几分钟后用户切回来：
-- Android 会创建一个**全新的进程、全新的 `Application`、全新的空单例容器和全新的 `ViewModel`**；
-- 同时，系统只把之前通过 `onSaveInstanceState` 写进跨进程 `Bundle` 的那一点点数据原样还给重建后的 Activity / Fragment / `SavedStateHandle`；
-- 如果你的页面直接假设“全局单例一定已经初始化好”或“上一个页面传进来的内存对象还在”，App 切回来瞬间就会崩溃或丢光用户输入！
+当用户在表单填到一半、或者停在支付/下单二次确认弹窗时，切出去回了一条微信、拍了一张照片，系统为了给相机腾内存，**悄无声息地杀掉了你的应用进程**，但依然在 `system_server`（AMS）的任务管理器里保留了你的 Activity 返回栈记录。理解它底层究竟发生了什么，就能一眼看穿为什么 `ViewModel` 保不住而 `SavedStateHandle` 能保住：
+
+1. **退后台瞬间（保存现场）**：App 退后台触发 `onStop()` 前后，系统会回调 `onSaveInstanceState(outState: Bundle)`；`SavedStateRegistry` 会收集所有注册的组件（包括 `ViewModel` 里的 `SavedStateHandle`）写进这个 `Bundle`，然后**通过 Binder IPC 序列化拷贝一份保存到 `system_server` 进程的内存里**。
+2. **后台被杀（内存归零）**：随后系统为了腾内存杀掉你的 App 进程——你的 `Application`、所有单例、`SessionScope`、以及所有 `ViewModel` 实例瞬间灰飞烟灭。
+3. **用户切回（跨进程还原）**：几分钟后用户从最近任务切回来，AMS 发现进程没了，于是重新让 `Zygote` fork 一个**全新进程**，直接拉起栈顶那个深层 Activity（**注意：不会重新走一遍启动页！**），并把之前暂存在 `system_server` 里的那份 `Bundle` 经 Binder 传回给新进程，自动灌回重建后的 `Activity`、`Fragment` 和 `SavedStateHandle`。
+4. **崩溃根因**：如果你的深层页面直接假设“全局单例里一定已经加载好用户数据”或“上一页传进来的内存对象还在”，切回来瞬间就会空指针崩溃，或者把用户辛辛苦苦填好的表单清成空白！
 
 ![配置变更与进程被杀（Process Death）的四层状态恢复策略](assets/02-process-death-recovery.svg)
 

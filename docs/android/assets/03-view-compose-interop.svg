@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 400" width="1040" height="400" role="img" aria-labelledby="t32 d32">
+  <title id="t32">View 与 Jetpack Compose 混合栈架构边界</title>
+  <desc id="d32">展示单一 Fragment 导航宿主、共享 ViewModel 状态流、唯一设计 Token 源、ComposeView 视图生命周期销毁策略以及禁止在 RecyclerView 行内嵌套 ComposeView 的边界。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .dt { font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
+    </style>
+    <filter id="s32" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a32-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a32-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="400" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="398" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">View 与 Jetpack Compose 混合栈工程边界</text>
+
+  <!-- Top Shared Host -->
+  <g filter="url(#s32)">
+    <rect x="28" y="56" width="984" height="58" rx="11" fill="#0F172A"/>
+  </g>
+  <text x="520" y="81" text-anchor="middle" class="sans dt">唯一导航宿主：Single Activity + Fragment 多返回栈</text>
+  <text x="520" y="100" text-anchor="middle" class="sans ds">不引入第二套 Navigation Compose 路由栈 · 统一转场、系统返回键与软键盘策略</text>
+
+  <!-- Down arrows to View & Compose -->
+  <line x1="274" y1="114" x2="274" y2="140" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#a32-blue)"/>
+  <line x1="766" y1="114" x2="766" y2="140" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a32-green)"/>
+
+  <!-- Left: View / XML Side -->
+  <g filter="url(#s32)">
+    <rect x="28" y="146" width="474" height="122" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+    <path d="M 28 158 Q 28 146 40 146 L 490 146 Q 502 146 502 158 L 502 182 L 28 182 Z" fill="#EFF6FF"/>
+  </g>
+  <text x="48" y="169" class="sans node" fill="#1E3A8A">View / XML 负责区域</text>
+  <text x="48" y="204" class="sans sub">• 高频列表（RecyclerView + DiffUtil Payload）</text>
+  <text x="48" y="226" class="sans sub">• 专业自定义 Canvas 图表与复杂手势仲裁</text>
+  <text x="48" y="248" class="mono sub" fill="#1E40AF">收集方式：repeatOnLifecycle(STARTED)</text>
+
+  <!-- Right: Compose Side -->
+  <g filter="url(#s32)">
+    <rect x="538" y="146" width="474" height="122" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.4"/>
+    <path d="M 538 158 Q 538 146 550 146 L 1000 146 Q 1012 146 1012 158 L 1012 182 L 538 182 Z" fill="#ECFDF5"/>
+  </g>
+  <text x="558" y="169" class="sans node" fill="#065F46">Jetpack Compose 负责区域（页面 / 弹层粒度）</text>
+  <text x="558" y="204" class="sans sub">• 复杂联动表单、倒计时确认抽屉、时间线与设置页</text>
+  <text x="558" y="226" class="mono sub" fill="#047857">策略：DisposeOnViewTreeLifecycleDestroyed</text>
+  <text x="558" y="248" class="mono sub" fill="#047857">收集方式：collectAsStateWithLifecycle()</text>
+
+  <!-- Bottom Shared Foundation (2 Bridges + 1 Redline) -->
+  <g filter="url(#s32)">
+    <rect x="28" y="288" width="314" height="88" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
+  </g>
+  <text x="48" y="314" class="sans node" fill="#1E3A8A">共享状态单一真相</text>
+  <text x="48" y="336" class="sans sub">View 与 Compose 读取同一份</text>
+  <text x="48" y="355" class="mono sub" fill="#1E40AF">ViewModel / Repository StateFlow</text>
+
+  <g filter="url(#s32)">
+    <rect x="362" y="288" width="316" height="88" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+  </g>
+  <text x="382" y="314" class="sans node" fill="#065F46">唯一设计 Token 源</text>
+  <text x="382" y="336" class="sans sub">Compose 主题桥接 XML 色彩资源</text>
+  <text x="382" y="355" class="sans sub">深浅色与业务色板双端零割裂</text>
+
+  <g filter="url(#s32)">
+    <rect x="698" y="288" width="314" height="88" rx="11" fill="#FEF2F2" stroke="#FCA5A5"/>
+  </g>
+  <text x="718" y="314" class="sans node" fill="#991B1B">严守粒度红线</text>
+  <text x="718" y="336" class="sans sub">混用停在页面与 BottomSheet 级</text>
+  <text x="718" y="355" class="sans sub">严禁在 RecyclerView 行内嵌 ComposeView</text>
+</svg>

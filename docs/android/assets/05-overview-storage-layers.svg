@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 398" width="1040" height="398" role="img" aria-labelledby="t50 d50">
+  <title id="t50">Android 本地持久化四层选型与安全边界总览</title>
+  <desc id="d50">对比 DataStore、Room/SQLite、Android Keystore AES-GCM 与文件磁盘缓存四类存储的适用场景、线程模型、账号隔离与安全红线。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 10.5px; font-weight: 700; }
+      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
+      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
+    </style>
+    <filter id="s50" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="398" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="396" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">Android 本地持久化四类载体选型与安全边界总览</text>
+
+  <!-- 4 Cards across -->
+  <!-- Card 1: DataStore -->
+  <g filter="url(#s50)">
+    <rect x="28" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
+    <path d="M 28 70 Q 28 58 40 58 L 248 58 Q 260 58 260 70 L 260 98 L 28 98 Z" fill="#EFF6FF"/>
+  </g>
+  <text x="144" y="83" text-anchor="middle" class="mono node" fill="#1E3A8A">Preferences DataStore</text>
+  <text x="44" y="122" class="sans node">轻量配置与用户偏好</text>
+  <text x="44" y="144" class="sans sub">• 主题模式 / 业务配色开关</text>
+  <text x="44" y="164" class="sans sub">• 异步协程 Flow，不阻塞主线程</text>
+  <text x="44" y="184" class="sans sub">• 原子写回，取代 SP 的 ANR 坑</text>
+  <rect x="44" y="246" width="200" height="30" rx="6" fill="#EFF6FF"/>
+  <text x="144" y="265" text-anchor="middle" class="sans tag" fill="#1E40AF">严禁存大列表或明文凭据</text>
+
+  <!-- Card 2: Room / SQLite -->
+  <g filter="url(#s50)">
+    <rect x="278" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+    <path d="M 278 70 Q 278 58 290 58 L 498 58 Q 510 58 510 70 L 510 98 L 278 98 Z" fill="#ECFDF5"/>
+  </g>
+  <text x="394" y="83" text-anchor="middle" class="mono node" fill="#065F46">Room / SQLite (WAL)</text>
+  <text x="294" y="122" class="sans node">结构化缓存与未决事务</text>
+  <text x="294" y="144" class="sans sub">• 支持事务原子性与复合索引</text>
+  <text x="294" y="164" class="sans sub">• 按 userId 隔离多账号数据</text>
+  <text x="294" y="184" class="sans sub">• 导出 schema + 无损 Migration</text>
+  <rect x="294" y="246" width="200" height="30" rx="6" fill="#ECFDF5"/>
+  <text x="394" y="265" text-anchor="middle" class="sans tag" fill="#065F46">严禁 fallback 清库丢事务</text>
+
+  <!-- Card 3: Keystore AES-GCM -->
+  <g filter="url(#s50)">
+    <rect x="528" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.3"/>
+    <path d="M 528 70 Q 528 58 540 58 L 748 58 Q 760 58 760 70 L 760 98 L 528 98 Z" fill="#FEF2F2"/>
+  </g>
+  <text x="644" y="83" text-anchor="middle" class="mono node" fill="#991B1B">Keystore + AES-GCM</text>
+  <text x="544" y="122" class="sans node">敏感令牌与会话凭据</text>
+  <text x="544" y="144" class="sans sub">• 密钥托管于系统硬件安全区</text>
+  <text x="544" y="164" class="sans sub">• 随机 IV + 认证加密防篡改</text>
+  <text x="544" y="184" class="sans sub">• 登出即刻清除，不进云备份</text>
+  <rect x="544" y="246" width="200" height="30" rx="6" fill="#FEF2F2"/>
+  <text x="644" y="265" text-anchor="middle" class="sans tag" fill="#991B1B">解密损坏安全降级回游客</text>
+
+  <!-- Card 4: Disk LRU File Cache -->
+  <g filter="url(#s50)">
+    <rect x="778" y="58" width="234" height="236" rx="12" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.3"/>
+    <path d="M 778 70 Q 778 58 790 58 L 1000 58 Q 1012 58 1012 70 L 1012 98 L 778 98 Z" fill="#FFFBEB"/>
+  </g>
+  <text x="895" y="83" text-anchor="middle" class="mono node" fill="#92400E">File / Disk LRU Cache</text>
+  <text x="794" y="122" class="sans node">大体积二进制媒体缓存</text>
+  <text x="794" y="144" class="sans sub">• 存放在应用 cacheDir 目录</text>
+  <text x="794" y="164" class="sans sub">• 图片磁盘缓存 / 视频 SimpleCache</text>
+  <text x="794" y="184" class="sans sub">• 固定上限自动 LRU 淘汰</text>
+  <rect x="794" y="246" width="202" height="30" rx="6" fill="#FFFBEB"/>
+  <text x="895" y="265" text-anchor="middle" class="sans tag" fill="#92400E">系统可随时清理，需可重建</text>
+
+  <!-- Bottom Invariant Strip -->
+  <g filter="url(#s50)">
+    <rect x="28" y="314" width="984" height="62" rx="11" fill="#0F172A"/>
+  </g>
+  <text x="520" y="339" text-anchor="middle" class="sans dt">核心数据铁律：所有本地存储均为「服务端真相的受控副本或待确认意图」</text>
+  <text x="520" y="360" text-anchor="middle" class="sans ds">严禁在主线程执行磁盘 I/O（Debug 用 StrictMode 兜底）· 私有表按 userId 分区 · 退出登录清理会话级状态</text>
+</svg>

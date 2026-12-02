@@ -2,15 +2,15 @@
 
 本目录承载海港港股模拟交易 Android 工程（Kotlin，View/XML 为主、Jetpack Compose 为辅），是当前仓库唯一活跃的原生客户端实现。
 
-> **当前真实状态（Phase 1–4 金融主线 S1–S8 已全部落地）**
+> **当前真实状态（Phase 1–6 全闭环 · 11 个一等模块 · S1–S14 全部落地）**
 >
-> 已按 [架构方案](../docs/architecture.md) 完成 **10 个一等核心模块**与完整港股行情/账户/交易/渲染闭环（**S1–S8**）：
-> - **持久化**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
+> 已按 [架构方案](../docs/architecture.md) 完成 **11 个一等模块**与完整港股行情、交易、富媒体社区及底层工程治理闭环（**S1–S14**）：
+> - **持久化与演进（S12）**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json` 与 `2.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表及非破坏性 `MIGRATION_1_2`）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
 > - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 提交前落盘 `pending_orders`、504 丢回执按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
 > - **高频渲染背压与专业 Canvas K 线（S6 / S7）**：`MarketFrameCoalescer` 160ms 最新值合批（快照与私有帧直通）、整数位掩码 DiffUtil Payload 局部刷新、零临时列表分配 `SparklineView`、Debug 专属 `FrameMetricsTracker` 120 帧慢帧/P95 观测与合批 A/B 开关（S6）；纯 Kotlin 原始 `FloatArray` 指标引擎 `ChartIndicators`（`VWAP`/`MA5·10·20`/`BOLL(20,2)`/`MACD(12,26,9)`/`RSI(6,12,24)`）、`ChartViewport` 历史视口时间锚定、`ChartScrollView` 无冲突横滑/双指缩放/十字线交互与严格零分配 `CandleChartView.onDraw`（S7）。
-> - **View/XML + Jetpack Compose 混合落地**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板（S8）；`:feature:devtools` 严格 `debugImplementation` 隔离（Release 零残留）。底层治理专项（Phase 6，S9–S12）待推进。
-
-> - **社区图文与路演（Phase 5，S13–S14）**：动态广场接入服务端分页、互动和真实多图，路演使用竖向 ViewPager2、Media3、邻页预缓冲与页面播放器池。运行前执行 `npm --prefix shared/services run media:generate`。验证与调试入口见[社区图文与路演工程手册](docs/community-media.md)。
+> - **View/XML + Jetpack Compose 混合落地（S8）**：仅在 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose（`compose-bom:2025.05.00`），保持单一 Fragment 导航栈、统一 `DisposeOnViewTreeLifecycleDestroyed` 与唯一 XML 色板；`:feature:devtools` 严格 `debugImplementation` 隔离（Release 零残留）。
+> - **社区图文与路演（Phase 5，S13–S14）**：动态广场接入服务端分页、互动和真实多图（含全屏 `ViewPager2` 缩放画廊），路演使用竖向 `ViewPager2`、Media3、`SimpleCache` 50MB LRU + 5 视频邻页预缓冲与页面播放器池。运行前执行 `npm --prefix shared/services run media:generate`。验证与调试入口见[社区图文与路演工程手册](docs/community-media.md)。
+> - **稳定性、构建 R8 与 Native JNI 边界（Phase 6，S9–S12）**：Debug 专属 `StrictMode` + 主线程 50ms 心跳看门狗（`>=150ms` 抓取顶部 12 帧调用栈，S9）；新增 `:core:chart-native` C++17 JNI 批处理模块与 Kotlin 对照基准（S10）；开启 Gradle 并行/缓存、R8 全模式裁剪与资源瘦身，并完成 `mapping.txt` 实测 `Retrace` 还原（S11）。
 
 ## 工程内文档（读码、Review、修改与调试）
 
@@ -19,7 +19,7 @@
 | 文档 | 解决什么问题 |
 | --- | --- |
 | [Flutter 视角读 Android 生态](docs/ecosystem-for-flutter-devs.md) | 本工程核心库与 Android 机制的白话翻译及与 Dart/Flutter 的真实差异 |
-| [代码阅读与 Review 指南](docs/code-reading-and-review.md) | 当前 10 模块源码地图、4 步读码顺序与 PR Review 6 条红线 |
+| [代码阅读与 Review 指南](docs/code-reading-and-review.md) | 当前 11 模块源码地图、4 步读码顺序与 PR Review 6 条红线 |
 | [功能修改与调试排障手册](docs/modify-and-debug.md) | 改字段/改规则/加页面/改渲染的落点，以及按症状打断点、查日志与复现故障 |
 | [DI 选型与 Hilt 对照](docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的原因与 Hilt 机制逐项对照 |
 | [Android 环境配置](docs/codex-setup.md) | Android Studio、SDK、JDK 与 Codex 配置 |
@@ -88,7 +88,7 @@ Debug 默认连接设备侧 `http://127.0.0.1:4317`，仅对该回环地址放�
 构建要求为 AGP 9.0.1（内置 Kotlin）、Gradle Wrapper 9.1.0、JDK 17–25、Android SDK Platform 36 和 Build-Tools 36.1.0。应用支持 API 26 及以上设备。一键启动还需要 Node.js 22 或更新版本。工具安装和 Gradle JVM 设置见[环境说明](docs/codex-setup.md)。也可在 `kotlin-app/` 手动构建和检查。
 
 ```bash
-./gradlew --no-daemon :core:model:test :core:network:testDebugUnitTest :feature:trade:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
+./gradlew --no-daemon :core:model:test :core:storage:testDebugUnitTest :core:network:testDebugUnitTest :core:chart-native:testDebugUnitTest :feature:trade:testDebugUnitTest :feature:community:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 ```
 
 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `dev.nativeclients.harbor.debug`）与 `app/build/outputs/apk/release/app-release-unsigned.apk`。若 macOS 终端走系统 HTTP 代理拉取依赖，可在 `./gradlew` 后附加 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port> -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=<port>`。
@@ -107,6 +107,14 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 6. **S5 弱网/心跳恢复**：在「开发者选项」点「心跳静默」或停止本地 mock 再启动，观察旧报价保留并标陈旧，恢复后自动重连并同步最新快照；结束后点「一键复位」。
 
 ## 当前验证
+
+- **2026-12-01（Phase 6，底层治理 S9–S12 + 6 篇通用架构专题）**：
+  - **S11 R8 全模式裁剪与 Retrace**：开启 `isMinifyEnabled = true`、`isShrinkResources = true`、`zh/en` 精简语种资源与 38 行最小化 `proguard-rules.pro` 后，Release APK 由开启前基线 **`12.02 MB`**（3 DEX / `resources.arsc` `1,021.6 KB`）降至 **`2.82 MB`**（**-76.5%**，合并为单 DEX、`resources.arsc` `200.8 KB`）；接入 `:core:chart-native`（`arm64-v8a` + `armeabi-v7a` 双 ABI `.so` 合计 `535.5 KB`）后最终 Release APK 为 **`3.35 MB`**。通过 Android SDK `r8.jar` 实测 `Retrace` 还原 `s8.x3.a(SourceFile:0)` → `TradeManager.access$findOrder(TradeManager.kt:22)`。
+  - **S12 Room `v1 → v2` 非破坏性迁移与兼容测试**：`HarborDatabase` 升级至 `version = 2` 并导出 [2.json](core/storage/schemas/dev.nativeclients.harbor.core.storage.HarborDatabase/2.json)，通过真实 `sqlite-jdbc` 执行 `1.json` DDL → 写入 5 张表 → 应用 `MIGRATION_1_2` → 校验表结构与 0 数据丢失；同步验证 4 个核心接口未知字段向前兼容与迁移后待确认订单不重复提交。
+  - **S9 稳定性看门狗与 S10 `:core:chart-native` C++ JNI**：新增 Debug 专属 `MainThreadMonitor`（`StrictMode` + 50ms 心跳 `>=150ms` 抓取顶部 12 帧）与 `:core:chart-native` C++17 JNI 模块（RAII 释放数组、10,000 根 K 线 Kotlin vs JNI 对照基准、`consumer-rules.pro`）。
+  - **全量构建、单测与产物审计**：离线执行 `./gradlew --no-daemon --offline :core:model:test :core:storage:testDebugUnitTest :core:network:testDebugUnitTest :core:chart-native:testDebugUnitTest :feature:trade:testDebugUnitTest :feature:community:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug` 一次通过（**1m 41s `BUILD SUCCESSFUL`**），**49/49 Android JVM 单测全绿**（`:core:model` 15、`:core:storage` 2、`:core:network` 16、`:core:chart-native` 5、`:feature:trade` 3、`:feature:community` 8）；Release APK 二进制审计确认 `feature/devtools`、`MainThreadStallWatchdog`、`installStrictMode`、`FaultsApi`、`FrameMetricsTracker`、`CommunityLab` 均为 **0 残留**。
+  - **真机观测**：无线 ADB 小米真机安装最新 `app-debug.apk`，冷启动 `328ms`，设备既有 `v1` 数据库经 `MIGRATION_1_2` 无缝升级，0 崩溃与 0 启动卡顿（临时签名 Release APK 因不同 `applicationId` 在锁屏态触发系统 `INSTALL_FAILED_USER_RESTRICTED`，待亮屏解锁后由用户手动确认安装）。
+  - **知识正文沉淀**：完成 [docs/android/](../docs/android/README.md) 全部 6 篇通用架构与场景专题（共 19 张去业务化矢量 SVG，均经 `xmllint` 与无头浏览器渲染视觉核验）。
 
 - **2026-12-01（Phase 5，社区 S13/S14）**：
   - Node mock 15 项测试通过。生成的 JPEG 与 H.264/AAC MP4 通过真实 HTTP 读取，视频 Range 实测 206。测试覆盖账号状态、游标、重复写入、区间字节和限速复位。
@@ -146,7 +154,8 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 | --- | --- |
 | [HarborApplication](app/src/main/java/dev/nativeclients/harbor/HarborApplication.kt) · [AppContainer](app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) | 进程入口与显式手工根容器，装配 Room、DataStore、Keystore、网络、会话与 Debug 变体入口 |
 | [SessionContainer](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionContainer.kt) · [SessionManager](core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionManager.kt) | 登录会话作用域容器、切号取消与 `sessionId` 写回屏障（S2）、并发 401 单飞刷新 |
-| [HarborDatabase](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/HarborDatabase.kt) · [EncryptedCredentialStore](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/EncryptedCredentialStore.kt) · [AppPreferences](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/AppPreferences.kt) | Room 5 张表（含 `userId` 隔离与导出 schema）、Keystore AES-GCM 加密凭据、DataStore 偏好 |
+| [HarborDatabase](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/HarborDatabase.kt) · [EncryptedCredentialStore](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/EncryptedCredentialStore.kt) · [AppPreferences](core/storage/src/main/java/dev/nativeclients/harbor/core/storage/AppPreferences.kt) | Room 5 张表（`v2` 非破坏性 `MIGRATION_1_2`、`1.json`/`2.json` 导出 schema 与 `userId` 隔离）、Keystore AES-GCM 加密凭据、DataStore 偏好 |
+| [NativeChartIndicators](core/chart-native/src/main/java/dev/nativeclients/harbor/core/chartnative/NativeChartIndicators.kt) · [chart_indicators.cpp](core/chart-native/src/main/cpp/chart_indicators.cpp) · [proguard-rules.pro](app/proguard-rules.pro) | S10 C++17 JNI 批处理指标与 RAII 数组释放、Kotlin/JNI 基准对照，以及 S11 最小化 R8 混淆规则 |
 | [StartupGraph](app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker](app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt) | 冷启动依赖编排（首帧后并发恢复偏好与加密会话）与启动耗时打点 |
 | [PublicMarketStore](core/network/src/main/java/dev/nativeclients/harbor/core/network/PublicMarketStore.kt) · [MarketFrameCoalescer](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketFrameCoalescer.kt) · [MarketStream](core/network/src/main/java/dev/nativeclients/harbor/core/network/MarketStream.kt) | S1 首屏解耦、S5 切网重建与私有 WS 认证、S6 160ms 高频背压合批与 `StreamTelemetry` |
 | [ChartIndicators](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartIndicators.kt) · [ChartViewport](core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartViewport.kt) · [CandleChartView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) · [ChartScrollView](feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ChartScrollView.kt) | S7 纯 Kotlin 原始数组指标引擎（`VWAP/MA/BOLL/MACD/RSI`）、历史视口锁定、无冲突手势与零分配 Canvas 绘制 |
@@ -157,6 +166,6 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`（Debug 应用 ID 为 `de
 | [HarborTheme](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborTheme.kt) · [HarborComposeView](core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborComposeView.kt) | Compose 与 XML 共享唯一色板 Token、动态涨跌色与强制 `DisposeOnViewTreeLifecycleDestroyed` 宿主封装（S8） |
 | [TradeDeskFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskFragment.kt) · [TradeDeskViewModel](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskViewModel.kt) · [TradeConfirmSheetFragment](feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeConfirmSheetFragment.kt) | Compose 交易台、五档填价、15 秒倒计时确认弹窗、待确认查单恢复区与 `SavedStateHandle` 进程重建恢复（S3） |
 | [AuthFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AuthFragment.kt) · [AccountFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/AccountFragment.kt) · [OrderDetailFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/OrderDetailFragment.kt) · [SettingsFragment](feature/account/src/main/java/dev/nativeclients/harbor/feature/account/SettingsFragment.kt) | 登录/注册/演示登录、持仓/委托/成交联动、Compose 委托状态时间线详情、Compose 设置页与 Debug 入口 |
-| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [FrameMetricsTracker](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/FrameMetricsTracker.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（启动/WS/Session/NET 指标、`FrameMetrics` 慢帧与合批 A/B 开关、HUD 与故障注入） |
+| [DevToolsFragment](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/DevToolsFragment.kt) · [MainThreadMonitor](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/MainThreadMonitor.kt) · [FrameMetricsTracker](feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/FrameMetricsTracker.kt) · [FaultsApi (debug)](core/network/src/debug/java/dev/nativeclients/harbor/core/network/FaultsApi.kt) | 仅 Debug 编译的开发者选项（S9 `StrictMode` 与主线程看门狗、S10 JNI 切换与基准、启动/WS/Session/NET 指标、`FrameMetrics` 慢帧与合批 A/B 开关、HUD 与故障注入） |
 
 行情与交易的数据契约见[共享接口说明](../shared/services/docs/api.md)。

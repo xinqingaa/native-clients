@@ -2,7 +2,7 @@
 
 本手册解决两个日常实操问题：**想改一个需求或规则时应该动哪里？线上或本地出了 Bug 应该怎么定位、打断点与复现？**
 
-> **演进提示**：模块入口见[代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-10-模块代码地图)。S13/S14 的修改落点、断点与真机复现见[社区图文与路演工程手册](community-media.md)。
+> **演进提示**：模块入口见[代码阅读与 Review 指南](code-reading-and-review.md#2-当前真实-11-模块代码地图)。S13/S14 的修改落点、断点与真机复现见[社区图文与路演工程手册](community-media.md)。
 
 ---
 
@@ -15,7 +15,9 @@
 | **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
 | **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `DialogFragment` 统一调用 `:core:design` 的 `composeContent(...)`（自动配置 `DisposeOnViewTreeLifecycleDestroyed` 与 `HarborTheme`）<br>2. 对应 `ViewModel` 用 `SavedStateHandle` 保存草稿并暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `HarborTheme.colors`，严禁硬编码色板） | 仅 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose；不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
 | **调整冷启动顺序或新增初始化项** | 1. `:app` 的 `StartupGraph` / `HarborApplication` / `AppContainer`<br>2. 明确归类为同步 / 异步并发 / 懒加载 | 对照修改前后 TTID/TTFD 打点，严禁在主线程引入磁盘/网络阻塞 |
-| **修改行情频率处理或 K 线绘制/手势** | 1. 合批背压与统计：`:core:network` 的 `MarketFrameCoalescer` / `PublicMarketStore`<br>2. 指标与视口状态机：`:core:model` 的 `ChartIndicators` / `ChartViewport`<br>3. 绘制与手势拦截：`:feature:market` 的 `CandleChartView` / `ChartScrollView` | 检查 `onDraw` 零临时对象分配、`pinnedToLatest == false` 时不被新 tick 拉回、手势不与父 `ChartScrollView` 冲突 |
+| **修改行情频率处理或 K 线绘制/手势** | 1. 合批背压与统计：`:core:network` 的 `MarketFrameCoalescer` / `PublicMarketStore`<br>2. 指标与视口状态机：`:core:model` 的 `ChartIndicators` / `ChartViewport`（JNI 对照在 `:core:chart-native`）<br>3. 绘制与手势拦截：`:feature:market` 的 `CandleChartView` / `ChartScrollView` | 检查 `onDraw` 零临时对象分配、`pinnedToLatest == false` 时不被新 tick 拉回、手势不与父 `ChartScrollView` 冲突 |
+| **升级 Room 表结构（S12）** | 1. 更新 `:core:storage` Entity 字段与 `HarborDatabase` 版本号<br>2. 编写非破坏性 `MIGRATION_X_Y` 并在 `HarborDatabase` 注册<br>3. 编译导出新 `N.json` schema 并补齐 `HarborDatabaseMigrationTest` | 严禁开启 `fallbackToDestructiveMigration()`；验证旧版本表记录 0 丢失 |
+| **调整混淆规则或 Native JNI 边界（S10/S11）** | 1. 应用级规则在 `app/proguard-rules.pro`；JNI 模块自保护在 `core/chart-native/consumer-rules.pro`<br>2. Native 算子在 `core/chart-native/src/main/cpp/chart_indicators.cpp` | 禁止宽泛整包 `-keep`；修改后复跑 `:app:assembleRelease` 拆包审计与 `Retrace` 栈还原 |
 
 ---
 
@@ -40,7 +42,8 @@
 | **旋转屏幕或后台杀进程后页面状态/交易草稿丢失** | 用 `adb shell am kill dev.nativeclients.harbor.debug`（App 退后台后执行）复现进程被杀 | 断点打在 `TradeDeskViewModel.restore()` / `TradeDeskSavedState` 读取 `SavedStateHandle` 处，以及 `TradeManager` 初始化扫描 Room `pending_orders` 处 |
 | **下单超时后担心重复下单或状态不同步** | 开启 mock 丢回执故障开关（`dropNextOrderCommitResponse: true`）复现，检查 `clientOrderId` 与 `GET /orders/by-client-id/{id}` 响应 | 断点打在 `TradeManager.submitOrder()` 提交前 `savePending` 落盘处与 `TradeManager.recoverPendingOrder()` 的 `findOrder` / 重试分支 |
 | **列表闪烁、滑动掉帧或 K 线拖动卡顿** | 1. 在「开发者选项」开启 20Hz 高频并切换「行情合批背压」做 A/B 对照<br>2. 观察顶部 HUD 与 `FrameMetricsTracker` 的 `IN/s · PUB/s · JANK% · P95`<br>3. 打开 Android Studio Profiler（CPU + Memory Allocation）检查 `onDraw` 分配 | 检查 `QuoteListAdapter` 整数位掩码 Payload 分支、`PublicMarketStore` 合批窗口、`ChartScrollView.onInterceptTouchEvent` 与 `CandleChartView.onDraw` 零临时分配 |
-| **Release 包崩溃或解析失败** | 用 Android Studio **Build → Analyze APK** 看包体组成；用 `retrace` + `mapping.txt` 还原混淆堆栈 | 检查 DTO 字段映射和实际启用的 R8 / Keep 规则 |
+| **Release 包崩溃、包体膨胀或解析失败** | 用 Android Studio **Build → Analyze APK** 检查 DEX / `resources.arsc` / `.so` 组成；用 SDK `r8.jar` 的 `Retrace` + `mapping.txt` 还原混淆堆栈 | 检查 DTO 字段映射、`proguard-rules.pro` / `consumer-rules.pro` 与实际打入的 ABI `.so` |
+| **主线程偶发卡顿、磁盘违规或验证 JNI 加速比（S9/S10）** | 1. Debug 包默认挂载 `StrictMode` 与 50ms 心跳看门狗，Logcat 过滤 `HarborStall` / `StrictMode`<br>2. 在「开发者选项」触发主线程 I/O 或 600ms 阻塞按钮验证捕获，点击「10,000 点指标基准」对比 Kotlin 与 JNI 耗时 | 确认所有看门狗与 `StrictMode` 均在 `:feature:devtools` 内且 Release 0 残留 |
 
 ### 2.3 配合共享 Mock 与开发者选项复现高阶故障（已可用）
 

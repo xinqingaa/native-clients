@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 436" width="1040" height="436" role="img" aria-labelledby="t40 d40">
+  <title id="t40">Android 多媒体性能治理通用分层总览</title>
+  <desc id="d40">左右对比多图长列表与竖屏短视频流在容器复用、解码硬件资源、本地缓存与生命周期释放四个层面的通用架构模型。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .h2 { font-size: 14px; font-weight: 700; }
+      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
+      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
+    </style>
+    <filter id="s40" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a40-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a40-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="436" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="434" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">Android 多媒体性能治理 · 双引擎通用分层总览</text>
+
+  <!-- Left Column: Image Feed -->
+  <g filter="url(#s40)">
+    <rect x="28" y="58" width="476" height="286" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
+    <path d="M 28 70 Q 28 58 40 58 L 492 58 Q 504 58 504 70 L 504 96 L 28 96 Z" fill="#EFF6FF"/>
+  </g>
+  <text x="48" y="82" class="sans h2" fill="#1E3A8A">① 多图长列表链路（防 Bitmap OOM 与滑动掉帧）</text>
+
+  <rect x="48" y="110" width="436" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="64" y="130" class="sans node">容器与视图复用</text>
+  <text x="64" y="147" class="sans sub">外层 RecyclerView + 内层共享 RecycledViewPool + 离屏取消请求</text>
+
+  <line x1="266" y1="158" x2="266" y2="174" stroke="#1F6FEB" stroke-width="1.5" marker-end="url(#a40-blue)"/>
+
+  <rect x="48" y="178" width="436" height="48" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="64" y="198" class="sans node" fill="#1E3A8A">按目标尺寸下采样解码</text>
+  <text x="64" y="215" class="sans sub">缩略图按 View 像素尺寸解码；大图预览独立加载原图并及时 dispose</text>
+
+  <line x1="266" y1="226" x2="266" y2="242" stroke="#1F6FEB" stroke-width="1.5" marker-end="url(#a40-blue)"/>
+
+  <rect x="48" y="246" width="436" height="48" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="64" y="266" class="sans node" fill="#065F46">内存 / 磁盘 / 网络三级缓存</text>
+  <text x="64" y="283" class="sans sub">严格限制内存 LRU 预算 · 滚动回看零重复解码与网络拉取</text>
+
+  <text x="48" y="324" class="mono sub" fill="#1E40AF">核心指标：Bitmap 内存峰值 · GC 频次 · 快速滚动 P95 帧耗时</text>
+
+  <!-- Right Column: Short Video Feed -->
+  <g filter="url(#s40)">
+    <rect x="536" y="58" width="476" height="286" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+    <path d="M 536 70 Q 536 58 548 58 L 1000 58 Q 1012 58 1012 70 L 1012 96 L 536 96 Z" fill="#ECFDF5"/>
+  </g>
+  <text x="556" y="82" class="sans h2" fill="#065F46">② 竖屏短视频链路（秒开 TTFF 与硬件解码器治理）</text>
+
+  <rect x="556" y="110" width="436" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="572" y="130" class="sans node">全屏翻页与可见性门控</text>
+  <text x="572" y="147" class="sans sub">ViewPager2 竖滑 · 仅前台可见单页起播 · 350ms 缓冲防抖</text>
+
+  <line x1="774" y1="158" x2="774" y2="174" stroke="#0FA968" stroke-width="1.5" marker-end="url(#a40-green)"/>
+
+  <rect x="556" y="178" width="436" height="48" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="572" y="198" class="sans node" fill="#065F46">极小播放器复用池（≤ 2 实例）</text>
+  <text x="572" y="215" class="sans sub">守住 SoC MediaCodec 并发上限 · 优先 SurfaceView 硬件直出</text>
+
+  <line x1="774" y1="226" x2="774" y2="242" stroke="#0FA968" stroke-width="1.5" marker-end="url(#a40-green)"/>
+
+  <rect x="556" y="246" width="436" height="48" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="572" y="266" class="sans node" fill="#1E3A8A">大窗口字节预取队列 + 磁盘 LRU 缓存</text>
+  <text x="572" y="283" class="sans sub">SimpleCache 50MB + 后台按序预取后续 3 条首段 512KB</text>
+
+  <text x="556" y="324" class="mono sub" fill="#047857">核心指标：首帧起播 TTFF · 二次卡顿率 · 离屏零解码器泄漏</text>
+
+  <!-- Bottom Shared Principle -->
+  <g filter="url(#s40)">
+    <rect x="28" y="362" width="984" height="54" rx="11" fill="#0F172A"/>
+  </g>
+  <text x="520" y="385" text-anchor="middle" class="sans dt">共同底层红线：数据缓存可以大窗口常驻磁盘，但解码器 / Surface / Bitmap 必须严格按可见性即时回收</text>
+  <text x="520" y="403" text-anchor="middle" class="sans ds">离屏即停止解码与网络拉流 · 退后台即归还硬解与音频焦点 · 避免隐性 OOM 与 MediaCodec 资源耗尽</text>
+</svg>

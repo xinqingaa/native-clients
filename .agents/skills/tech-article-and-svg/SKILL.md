@@ -54,7 +54,7 @@ description: >-
   - 正常态 / 成功 / 强一致：绿 `#0FA968`（浅底 `#ECFDF5`、边框 `#6EE7B7`、深字 `#065F46`）
   - 异常 / 熔断 / 风险：红 `#D93848`（浅底 `#FEF2F2`、边框 `#FCA5A5`、深字 `#991B1B`）
   - 警示 / 探测 / 陈旧态：琥珀 `#D97706`（浅底 `#FFFBEB`、边框 `#FCD34D`、深字 `#92400E`）
-  - 系统底层 / 关键管线强调带：深石板蓝 `#0F172A`（子卡片 `#1E293B`、边框 `#334155`、亮字 `#F8FAFC` / `#93C5FD`）
+  - 系统底层 / 关键管线强调带：深石板蓝 `#0F172A`（仅限单行总结条或单个关键节点，**严禁用于大面积嵌套容器底色**，多层嵌套容器须采用浅灰/浅蓝/纯白/浅绿等明亮色阶递进，保证清爽可读）
 - **字体与层级**：
   - 中文无衬线：`-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`
   - 代码/协议标识：`ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`

@@ -9,8 +9,6 @@
       .title { font-size: 13px; font-weight: 700; fill: #0F172A; }
       .sub { font-size: 11px; font-weight: 500; fill: #475569; }
       .tag { font-size: 10.5px; font-weight: 600; }
-      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
-      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
     </style>
     <filter id="s20" x="-3%" y="-3%" width="106%" height="110%">
       <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
@@ -23,34 +21,34 @@
   <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
   <text x="43" y="37" class="sans h1">Android 应用寿命层次与结构化并发作用域总览</text>
 
-  <!-- Nested Scope Boxes -->
+  <!-- Layer 1: Process / AppScope (Light Slate) -->
   <g filter="url(#s20)">
-    <rect x="28" y="58" width="984" height="248" rx="13" fill="#0F172A"/>
+    <rect x="28" y="58" width="984" height="248" rx="13" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
   </g>
-  <text x="48" y="84" class="mono dt" fill="#93C5FD">1. Process / AppScope（进程级：Application 创建 → 进程终止）</text>
-  <text x="992" y="84" text-anchor="end" class="sans ds">全局网络池 · 数据库 · 启动调度器</text>
+  <text x="48" y="83" class="mono title" fill="#0F172A">1. Process / AppScope（进程级：Application 创建 → 进程终止）</text>
+  <text x="992" y="83" text-anchor="end" class="sans sub">全局网络池 · 数据库 · 启动调度器</text>
 
-  <!-- SessionScope -->
-  <rect x="48" y="98" width="944" height="190" rx="11" fill="#1E293B" stroke="#3B82F6" stroke-width="1.4"/>
-  <text x="68" y="122" class="mono dt" fill="#6EE7B7">2. SessionScope（账号会话级：登录创建 → 切号 / 登出立即 cancel）</text>
-  <text x="972" y="122" text-anchor="end" class="sans ds">私有状态 · 令牌单飞刷新 · 写回隔离屏障</text>
+  <!-- Layer 2: SessionScope (Soft Blue) -->
+  <rect x="48" y="98" width="944" height="190" rx="11" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="68" y="122" class="mono title" fill="#1E3A8A">2. SessionScope（账号会话级：登录创建 → 切号 / 登出立即 cancel）</text>
+  <text x="972" y="122" text-anchor="end" class="sans sub" fill="#1E40AF">私有状态 · 令牌单飞刷新 · 写回隔离屏障</text>
 
-  <!-- ViewModelScope -->
-  <rect x="68" y="136" width="904" height="136" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
-  <text x="88" y="160" class="mono title" fill="#1E3A8A">3. ViewModelScope（页面逻辑级：跨配置变更 / 旋转存活 → 页面真正出栈清理）</text>
+  <!-- Layer 3: ViewModelScope (Crisp White) -->
+  <rect x="68" y="136" width="904" height="136" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+  <text x="88" y="160" class="mono title" fill="#1D4ED8">3. ViewModelScope（页面逻辑级：跨配置变更 / 旋转存活 → 页面真正出栈清理）</text>
   <text x="952" y="160" text-anchor="end" class="sans sub">UDF 状态机 · SavedStateHandle</text>
 
-  <!-- ViewLifecycleScope -->
-  <rect x="88" y="174" width="864" height="82" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+  <!-- Layer 4: ViewLifecycleScope (Soft Emerald) -->
+  <rect x="88" y="174" width="864" height="82" rx="9" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
   <text x="108" y="198" class="mono title" fill="#065F46">4. ViewLifecycleScope（视图渲染级：onCreateView → onDestroyView，配合 repeatOnLifecycle(STARTED)）</text>
 
-  <rect x="108" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <rect x="108" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
   <text x="236" y="232" text-anchor="middle" class="sans tag" fill="#065F46">可见期收集 StateFlow 更新视图</text>
 
-  <rect x="384" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <rect x="384" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
   <text x="512" y="232" text-anchor="middle" class="sans tag" fill="#065F46">退后台自动暂停订阅释放资源</text>
 
-  <rect x="660" y="212" width="272" height="32" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <rect x="660" y="212" width="272" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
   <text x="796" y="232" text-anchor="middle" class="sans tag" fill="#065F46">视图销毁即释放 Binding 与组合树</text>
 
   <!-- Bottom Event Survival Strip -->

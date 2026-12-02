@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 426" width="1040" height="426" role="img" aria-labelledby="t31 d31">
+  <title id="t31">RecyclerView 局部刷新复用与自定义 Canvas 手势冲突仲裁</title>
+  <desc id="d31">上方展示列表数据经 DiffUtil 位掩码 Payload 局部刷新与多级缓存复用的路径；下方展示嵌套滚动容器中横向手势接管与纵滑放行的事件仲裁机制。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .h2 { font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 10.5px; font-weight: 700; }
+    </style>
+    <filter id="s31" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a31-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a31-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="a31-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="426" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="424" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#0FA968"/>
+  <text x="43" y="37" class="sans h1">高性能列表局部刷新与嵌套手势冲突仲裁</text>
+
+  <!-- ==================== TOP: RECYCLERVIEW PAYLOAD + CACHE ==================== -->
+  <g filter="url(#s31)">
+    <rect x="28" y="56" width="984" height="162" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <text x="48" y="82" class="sans h2">① 高频列表更新：DiffUtil 整数位掩码 Payload + 共享 RecycledViewPool</text>
+
+  <rect x="48" y="98" width="186" height="98" rx="9" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="141" y="124" text-anchor="middle" class="sans node" fill="#1E3A8A">合批新快照提交</text>
+  <text x="141" y="145" text-anchor="middle" class="mono sub">submitList()</text>
+  <text x="141" y="166" text-anchor="middle" class="sans sub">后台线程 Diff 计算</text>
+  <text x="141" y="183" text-anchor="middle" class="sans sub">不阻塞主线程</text>
+
+  <line x1="234" y1="147" x2="262" y2="147" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#a31-blue)"/>
+
+  <rect x="268" y="98" width="224" height="98" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="380" y="124" text-anchor="middle" class="sans node" fill="#065F46">getChangePayload 位掩码</text>
+  <text x="380" y="146" text-anchor="middle" class="mono sub" fill="#047857">FLAG_PRICE | FLAG_CHART</text>
+  <text x="380" y="167" text-anchor="middle" class="sans sub">仅更新变化字段，不重绑整行</text>
+  <text x="380" y="184" text-anchor="middle" class="sans sub">避免 ItemAnimator 整行闪烁</text>
+
+  <line x1="492" y1="147" x2="520" y2="147" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a31-green)"/>
+
+  <rect x="526" y="98" width="466" height="98" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="544" y="122" class="sans node">RecyclerView 四级缓存（快速滑动零 inflate）</text>
+  <rect x="544" y="134" width="102" height="48" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="595" y="155" text-anchor="middle" class="mono tag" fill="#1E3A8A">Scrap</text>
+  <text x="595" y="172" text-anchor="middle" class="sans sub">屏幕内临时</text>
+
+  <rect x="656" y="134" width="102" height="48" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="707" y="155" text-anchor="middle" class="mono tag" fill="#1E3A8A">CacheViews</text>
+  <text x="707" y="172" text-anchor="middle" class="sans sub">刚离屏免 rebind</text>
+
+  <rect x="768" y="134" width="102" height="48" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <text x="819" y="155" text-anchor="middle" class="mono tag" fill="#065F46">ViewPool</text>
+  <text x="819" y="172" text-anchor="middle" class="sans sub">嵌套列表跨行共享</text>
+
+  <rect x="880" y="134" width="96" height="48" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="928" y="155" text-anchor="middle" class="mono tag" fill="#991B1B">Create</text>
+  <text x="928" y="172" text-anchor="middle" class="sans sub">兜底 inflate</text>
+
+  <!-- ==================== BOTTOM: TOUCH INTERCEPT ARBITRATION ==================== -->
+  <g filter="url(#s31)">
+    <rect x="28" y="236" width="984" height="168" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <text x="48" y="262" class="sans h2">② 纵向滚动容器 + 横向交互画布（自定义 Canvas）手势冲突仲裁</text>
+
+  <rect x="48" y="282" width="178" height="98" rx="9" fill="#0F172A"/>
+  <text x="137" y="312" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#93C5FD">ACTION_DOWN</text>
+  <text x="137" y="335" text-anchor="middle" class="sans" font-size="11.5" fill="#F8FAFC">记录起始坐标 (x0, y0)</text>
+  <text x="137" y="355" text-anchor="middle" class="sans" font-size="11" fill="#CBD5E1">暂不拦截，观察手势方向</text>
+
+  <!-- Branch Top: Horizontal / Pinch / LongPress -->
+  <path d="M 226 312 L 268 312 L 268 296 L 306 296" fill="none" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a31-green)"/>
+  <rect x="312" y="274" width="320" height="46" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="472" y="294" text-anchor="middle" class="sans node" fill="#065F46">|dx| &gt; |dy| / 双指缩放 / 长按十字线</text>
+  <text x="472" y="311" text-anchor="middle" class="mono sub" fill="#047857">parent.requestDisallowInterceptTouchEvent(true)</text>
+
+  <line x1="632" y1="297" x2="674" y2="297" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a31-green)"/>
+  <rect x="680" y="274" width="312" height="46" rx="8" fill="#ECFDF5" stroke="#34D399"/>
+  <text x="836" y="294" text-anchor="middle" class="sans node" fill="#065F46">子画布独占事件流直至 UP / CANCEL</text>
+  <text x="836" y="311" text-anchor="middle" class="sans sub">历史视口锚定时间点，不被实时新数据拉回</text>
+
+  <!-- Branch Bottom: Vertical scroll -->
+  <path d="M 226 348 L 268 348 L 268 362 L 306 362" fill="none" stroke="#D97706" stroke-width="1.7" marker-end="url(#a31-amber)"/>
+  <rect x="312" y="338" width="320" height="46" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="472" y="358" text-anchor="middle" class="sans node" fill="#92400E">|dy| &gt; |dx|（超出 touchSlop）</text>
+  <text x="472" y="375" text-anchor="middle" class="mono sub" fill="#92400E">requestDisallowInterceptTouchEvent(false)</text>
+
+  <line x1="632" y1="361" x2="674" y2="361" stroke="#D97706" stroke-width="1.7" marker-end="url(#a31-amber)"/>
+  <rect x="680" y="338" width="312" height="46" rx="8" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="836" y="358" text-anchor="middle" class="sans node" fill="#92400E">父 ScrollView 接管纵向滚动</text>
+  <text x="836" y="375" text-anchor="middle" class="sans sub">外层页面顺滑翻页，画布不误触拖动</text>
+</svg>

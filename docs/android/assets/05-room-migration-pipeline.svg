@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 364" width="1040" height="364" role="img" aria-labelledby="t51 d51">
+  <title id="t51">Room 无损 Schema 迁移与协议向前兼容闭环</title>
+  <desc id="d51">展示从 v1 导出 schema 建库、插入老数据、执行生产 Migration SQL、逐表校验 v2 schema 与老数据零丢失的工程化验证链路。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 10.5px; font-weight: 700; }
+    </style>
+    <filter id="s51" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a51-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a51-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="364" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="362" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#0FA968"/>
+  <text x="43" y="37" class="sans h1">Room 无损 Schema 迁移（v1 → v2）与自动化验证闭环</text>
+
+  <!-- Main Migration Flow -->
+  <g filter="url(#s51)">
+    <rect x="28" y="58" width="984" height="160" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+
+  <rect x="48" y="84" width="194" height="106" rx="9" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="145" y="109" text-anchor="middle" class="mono node" fill="#1E3A8A">1. 导出 1.json</text>
+  <text x="145" y="131" text-anchor="middle" class="sans sub">按 v1 真实 DDL 建库</text>
+  <text x="145" y="150" text-anchor="middle" class="sans sub">写入老版本 5 张表记录</text>
+  <text x="145" y="171" text-anchor="middle" class="mono tag" fill="#1F6FEB">exportSchema = true</text>
+
+  <line x1="242" y1="137" x2="274" y2="137" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#a51-blue)"/>
+
+  <rect x="280" y="84" width="224" height="106" rx="9" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="392" y="109" text-anchor="middle" class="mono node" fill="#92400E">2. 执行 MIGRATION_1_2</text>
+  <text x="392" y="131" text-anchor="middle" class="mono sub">ADD COLUMN ... DEFAULT 0</text>
+  <text x="392" y="150" text-anchor="middle" class="mono sub">CREATE INDEX (userId, ...)</text>
+  <text x="392" y="171" text-anchor="middle" class="sans tag" fill="#92400E">单测与生产共用同一 SQL 列表</text>
+
+  <line x1="504" y1="137" x2="536" y2="137" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a51-green)"/>
+
+  <rect x="542" y="84" width="212" height="106" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="648" y="109" text-anchor="middle" class="mono node" fill="#065F46">3. 核对 2.json 结构</text>
+  <text x="648" y="131" text-anchor="middle" class="mono sub">PRAGMA table_info</text>
+  <text x="648" y="150" text-anchor="middle" class="mono sub">PRAGMA index_list</text>
+  <text x="648" y="171" text-anchor="middle" class="sans tag" fill="#065F46">列类型 / 非空 / 主键 / 索引一致</text>
+
+  <line x1="754" y1="137" x2="786" y2="137" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a51-green)"/>
+
+  <rect x="792" y="84" width="200" height="106" rx="9" fill="#0F172A"/>
+  <text x="892" y="109" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#6EE7B7">4. 老数据零丢失验收</text>
+  <text x="892" y="133" text-anchor="middle" class="sans" font-size="11" fill="#F8FAFC">原未决事务字段完好</text>
+  <text x="892" y="153" text-anchor="middle" class="sans" font-size="11" fill="#CBD5E1">新列安全回填默认值 0</text>
+  <text x="892" y="173" text-anchor="middle" class="mono tag" fill="#93C5FD">老用户覆盖升级零闪退</text>
+
+  <!-- Bottom Compatibility Cards -->
+  <g filter="url(#s51)">
+    <rect x="28" y="236" width="480" height="104" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+  </g>
+  <text x="48" y="264" class="sans node" fill="#1E3A8A">向前兼容：服务端新增未知字段</text>
+  <text x="48" y="287" class="sans sub">显式按契约字段读取，忽略未知 JSON 属性，新服务端发布时老客户端绝不崩溃。</text>
+  <text x="48" y="310" class="sans sub">新增可选字段始终提供安全默认值，避免反序列化空指针。</text>
+
+  <g filter="url(#s51)">
+    <rect x="532" y="236" width="480" height="104" rx="12" fill="#FEF2F2" stroke="#FECACA"/>
+  </g>
+  <text x="552" y="264" class="sans node" fill="#991B1B">灰度回滚：老数据字段缺省仍可恢复</text>
+  <text x="552" y="287" class="sans sub">从 v1 迁移来的未决记录新时间戳为 0，恢复流程不依赖新字段也能按幂等 ID 查单。</text>
+  <text x="552" y="310" class="sans sub">绝不启用 fallbackToDestructiveMigration() 清空本地事务表。</text>
+</svg>

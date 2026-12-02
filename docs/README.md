@@ -2,7 +2,7 @@
 
 按九个能力域保留原生客户端底层原理的知识结构，用于回查机制与从真实工程问题反推查漏补缺。**当前阶段彻底聚焦 Android，iOS 正文与工程暂缓归档**，待 Android 阶段吃透完成后再重启 iOS。
 
-- [Android 已有正文与 16 篇规划](android/README.md)（当前活跃）
+- [Android 知识正文（2 篇基础底座 + 6 篇场景专题已全部成文）](android/README.md)（当前活跃）
 - [iOS 已有正文](ios/README.md)（当前暂停归档）
 - [架构方案](architecture.md) · [产品方案](product.md) · [Android 工程内阅读与 Review 手册](../kotlin-app/docs/code-reading-and-review.md)
 
@@ -16,8 +16,8 @@
 
 ## 当前推进状态
 
-- **Android（当前主线）**：上游产品边界、8 模块架构方案、12 项高阶工程场景与工程内阅读/Review/调试手册框架已定版；`kotlin-app/` 现有早期单模块公开行情初版架子，即将按新架构分阶段重构演进。
-- **iOS（当前暂停）**：保留既有 `docs/ios/` 原理正文与 `swift-app/` 工具准备文档，待 Android 完成后推进。
+- **Android（当前主线 · Phase 1–6 全闭环）**：已完成 **11 模块**完整客户端架构落地（含 S1–S14 全量工程场景、49 项离线 JVM 单元测试、R8 全模式瘦身与 Retrace 还原、Room `v1→v2` 无损迁移、Debug 零残留审计与 `:core:chart-native` C++ JNI 边界实测），并同步沉淀 [2 篇基础底座 + 6 篇通用 Android 架构场景专题](android/README.md)（共 23 张矢量 SVG 架构图）。
+- **iOS（当前暂停）**：保留既有 `docs/ios/` 原理正文与 `swift-app/` 工具准备文档，待 Android 阶段复盘完成后重启推进。
 
 ## 内容归属（两层文档体系）
 

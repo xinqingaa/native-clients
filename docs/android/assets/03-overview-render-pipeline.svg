@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 416" width="1040" height="416" role="img" aria-labelledby="t30 d30">
+  <title id="t30">Android 渲染管线与 16.6ms 帧预算总览</title>
+  <desc id="d30">展示硬件 VSync 唤醒 Choreographer、UI 线程执行输入/动画/测量布局绘制、同步 RenderNode 到 RenderThread 提交 GPU 以及 SurfaceFlinger 合成上屏的完整管线。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .tag { font-size: 10.5px; font-weight: 700; }
+      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
+      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
+    </style>
+    <filter id="s30" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="a30-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="a30-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="a30-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="416" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1038" height="414" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
+  <text x="43" y="37" class="sans h1">Android 帧渲染管线总览（60Hz · 16.6ms / 120Hz · 8.3ms 帧预算）</text>
+
+  <!-- Main Pipeline Card -->
+  <g filter="url(#s30)">
+    <rect x="28" y="56" width="984" height="218" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+
+  <!-- Stage 1: VSync + Choreographer -->
+  <rect x="46" y="76" width="160" height="104" rx="10" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="126" y="103" text-anchor="middle" class="mono node" fill="#1E3A8A">VSync 节拍</text>
+  <text x="126" y="125" text-anchor="middle" class="mono sub">Choreographer</text>
+  <text x="126" y="145" text-anchor="middle" class="sans sub">触发同步屏障</text>
+  <text x="126" y="164" text-anchor="middle" class="sans sub">唤醒主线程帧回调</text>
+
+  <line x1="206" y1="128" x2="234" y2="128" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#a30-blue)"/>
+
+  <!-- Stage 2: UI Thread -->
+  <rect x="240" y="76" width="290" height="104" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+  <text x="385" y="99" text-anchor="middle" class="sans node" fill="#065F46">UI 主线程（ViewRootImpl）</text>
+  <rect x="254" y="110" width="78" height="28" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <text x="293" y="128" text-anchor="middle" class="sans sub" fill="#065F46">Input 输入</text>
+  <rect x="342" y="110" width="84" height="28" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <text x="384" y="128" text-anchor="middle" class="sans sub" fill="#065F46">Animation</text>
+  <rect x="436" y="110" width="80" height="28" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <text x="476" y="128" text-anchor="middle" class="sans sub" fill="#065F46">Traversal</text>
+  <text x="385" y="162" text-anchor="middle" class="mono sub" fill="#047857">measure → layout → draw (录制 DisplayList)</text>
+
+  <line x1="530" y1="128" x2="558" y2="128" stroke="#0FA968" stroke-width="1.8" marker-end="url(#a30-green)"/>
+
+  <!-- Stage 3: RenderThread + GPU -->
+  <rect x="564" y="76" width="222" height="104" rx="10" fill="#0F172A"/>
+  <text x="675" y="103" text-anchor="middle" class="mono dt" fill="#93C5FD">RenderThread + GPU</text>
+  <text x="675" y="126" text-anchor="middle" class="sans ds">Sync 同步 RenderNode</text>
+  <text x="675" y="146" text-anchor="middle" class="sans ds">Skia / HWUI 光栅化</text>
+  <text x="675" y="165" text-anchor="middle" class="sans ds">dequeue / queue Buffer</text>
+
+  <line x1="786" y1="128" x2="814" y2="128" stroke="#0FA968" stroke-width="1.8" marker-end="url(#a30-green)"/>
+
+  <!-- Stage 4: SurfaceFlinger -->
+  <rect x="820" y="76" width="174" height="104" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.4"/>
+  <text x="907" y="103" text-anchor="middle" class="mono node" fill="#1E3A8A">SurfaceFlinger</text>
+  <text x="907" y="126" text-anchor="middle" class="sans sub">多图层（Layer）合成</text>
+  <text x="907" y="146" text-anchor="middle" class="sans sub">HWC 硬件叠加</text>
+  <text x="907" y="165" text-anchor="middle" class="sans sub">送入屏幕帧缓冲显示</text>
+
+  <!-- FrameMetrics Observation Band -->
+  <rect x="46" y="198" width="948" height="58" rx="9" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="64" y="221" class="sans node" fill="#92400E">掉帧（Jank）本质与观测点：任一阶段超时错过下一次 VSync，屏幕只能重复显示上一帧</text>
+  <text x="64" y="242" class="mono sub" fill="#92400E">FrameMetrics（API 24+）拆解耗时：UNKNOWN_DELAY · INPUT · LAYOUT_MEASURE · DRAW · SYNC · COMMAND_ISSUE</text>
+
+  <!-- Bottom 4 Jank Causes -->
+  <g filter="url(#s30)">
+    <rect x="28" y="292" width="984" height="102" rx="12" fill="#FFFFFF" stroke="#FECACA"/>
+  </g>
+  <text x="48" y="317" class="sans node" fill="#991B1B">四大高频掉帧根因</text>
+
+  <rect x="48" y="330" width="224" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="160" y="350" text-anchor="middle" class="sans node" fill="#991B1B">高频推流直打主线程</text>
+  <text x="160" y="368" text-anchor="middle" class="sans sub">每帧反复全量 diff / 重绘</text>
+
+  <rect x="288" y="330" width="224" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="400" y="350" text-anchor="middle" class="sans node" fill="#991B1B">onDraw 频繁分配对象</text>
+  <text x="400" y="368" text-anchor="middle" class="sans sub">触发年轻代 GC 抢占帧预算</text>
+
+  <rect x="528" y="330" width="224" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="640" y="350" text-anchor="middle" class="sans node" fill="#991B1B">列表嵌套与过度测量</text>
+  <text x="640" y="368" text-anchor="middle" class="sans sub">反复 inflate 新 ViewHolder</text>
+
+  <rect x="768" y="330" width="224" height="48" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="880" y="350" text-anchor="middle" class="sans node" fill="#991B1B">主线程 I/O 或锁等待</text>
+  <text x="880" y="368" text-anchor="middle" class="sans sub">Choreographer 根本排不上队</text>
+</svg>
