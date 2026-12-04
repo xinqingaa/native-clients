@@ -1,83 +1,118 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 420" width="1040" height="420" role="img">
-  <title>结构化并发：Job 与 SupervisorJob 异常传播对照</title>
-  <desc>左侧展示普通 Job 树中单个子协程失败导致父协程及所有兄弟协程联动取消；右侧展示 SupervisorJob 树中单个子协程失败被隔离，不影响父协程和兄弟协程。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img">
+  <title>结构化并发：普通 Job 与 SupervisorJob 异常传播边界及协作式取消</title>
+  <desc>左右对照普通 Job 树（任一子协程失败向上传播并连坐取消父协程及全部兄弟）与 SupervisorJob 树（单子失败向上隔离不连坐兄弟，但父取消仍级联向下）；底部展示协作式取消原理、ensureActive() 以及严禁吞掉 CancellationException 的防漏代码范式。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
     </marker>
-    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0.75" y="0.75" width="1038.5" height="418.5" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">结构化并发：普通 Job vs SupervisorJob 失败传播与协作式取消</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">严禁滥用 GlobalScope；任何协程都必须归属明确父作用域，并分清“全有或全无”与“故障隔离”</text>
 
-  <!-- Header -->
-  <text x="28" y="38" class="sans" font-size="17" font-weight="700" fill="#0F172A">结构化并发：普通 Job 与 SupervisorJob 的失败传播边界</text>
-  <text x="28" y="58" class="sans" font-size="12" fill="#475569">结构化并发保证“子任务绝不逃逸出父作用域”，但业务隔离场景必须选对 Job 类型，避免一个模块报错拖垮全局</text>
+  <!-- ==================== LEFT: Normal Job Tree ==================== -->
+  <rect x="32" y="92" width="656" height="364" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="46" y="104" width="628" height="32" rx="8" fill="#FEF2F2"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#991B1B">普通 Job / coroutineScope {}：双向联动、一损俱损</text>
 
-  <!-- Left Panel: Standard Job -->
-  <rect x="28" y="76" width="482" height="264" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
-  <rect x="42" y="88" width="454" height="28" rx="7" fill="#FEF2F2"/>
-  <text x="269" y="107" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#991B1B">普通 Job（全有或全无：双向联动取消）</text>
+  <!-- Parent Node -->
+  <rect x="220" y="154" width="280" height="58" rx="9" fill="#FEF2F2" stroke="#D93848" stroke-width="1.5"/>
+  <text x="360" y="178" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#991B1B">Parent Scope (普通 Job)</text>
+  <text x="360" y="198" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">被 Child 1 异常击中 → 整棵树取消</text>
 
-  <!-- Parent Job -->
-  <rect x="169" y="132" width="200" height="54" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.5"/>
-  <text x="269" y="155" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#991B1B">Parent Job</text>
-  <text x="269" y="174" text-anchor="middle" class="sans" font-size="11" fill="#7F1D1D">被子异常波及 → 取消整棵树</text>
+  <!-- Arrows between Parent and Children -->
+  <path d="M 280 214 L 200 282" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <path d="M 186 280 L 256 216" fill="none" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
+  <text x="150" y="250" class="sans" font-size="12" font-weight="700" fill="#D93848">1. 异常上报父</text>
 
-  <!-- Arrows -->
-  <line x1="210" y1="244" x2="240" y2="190" stroke="#D93848" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <text x="150" y="218" class="sans" font-size="10.5" font-weight="600" fill="#D93848">① 异常上报父级</text>
+  <line x1="360" y1="214" x2="360" y2="280" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
+  <line x1="440" y1="214" x2="528" y2="280" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
+  <text x="530" y="250" class="sans" font-size="12" font-weight="700" fill="#D93848">2. 级联杀兄弟</text>
 
-  <line x1="298" y1="190" x2="328" y2="244" stroke="#D93848" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-r)"/>
-  <text x="322" y="218" class="sans" font-size="10.5" font-weight="600" fill="#D93848">② 联动取消兄弟</text>
+  <!-- 3 Child Nodes -->
+  <rect x="52" y="284" width="190" height="82" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.4"/>
+  <text x="147" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#991B1B">Child 1 (抛出异常)</text>
+  <text x="147" y="330" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">失败即刻向上传染</text>
+  <text x="147" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#991B1B">async 未 await 也照样传播!</text>
 
-  <!-- Child A & B -->
-  <rect x="48" y="248" width="200" height="72" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
-  <text x="148" y="272" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">Child A（抛出异常）</text>
-  <text x="148" y="292" text-anchor="middle" class="sans" font-size="11" fill="#7F1D1D">如：非核心接口报错 500</text>
-  <text x="148" y="309" text-anchor="middle" class="sans" font-size="10.5" fill="#991B1B">未捕获异常直接向上传播</text>
+  <rect x="265" y="284" width="190" height="82" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+  <text x="360" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#92400E">Child 2 (被连坐取消)</text>
+  <text x="360" y="330" text-anchor="middle" class="sans" font-size="12" fill="#92400E">原本无错但立即取消</text>
+  <text x="360" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#92400E">抛出 CancellationException</text>
 
-  <rect x="290" y="248" width="200" height="72" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="390" y="272" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#475569">Child B（无辜被取消）</text>
-  <text x="390" y="292" text-anchor="middle" class="sans" font-size="11" fill="#64748B">如：正在跑的正常核心任务</text>
-  <text x="390" y="309" text-anchor="middle" class="mono" font-size="10.5" fill="#991B1B">CancellationException</text>
+  <rect x="478" y="284" width="190" height="82" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+  <text x="573" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#92400E">Child 3 (被连坐取消)</text>
+  <text x="573" y="330" text-anchor="middle" class="sans" font-size="12" fill="#92400E">立即释放无用关联请求</text>
+  <text x="573" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#92400E">父协程等待子树全停才结束</text>
 
-  <!-- Right Panel: SupervisorJob -->
-  <rect x="530" y="76" width="482" height="264" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
-  <rect x="544" y="88" width="454" height="28" rx="7" fill="#ECFDF5"/>
-  <text x="771" y="107" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">SupervisorJob（故障隔离：仅向下取消）</text>
+  <rect x="52" y="384" width="616" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="360" y="408" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">适用场景：“缺一不可”的多接口并发聚合（其中一个挂了，其余结果也毫无意义）</text>
+  <text x="360" y="428" text-anchor="middle" class="mono" font-size="11.5" fill="#475569">coroutineScope { val a = async {..}; val b = async {..}; merge(a.await(), b.await()) }</text>
 
-  <!-- Parent SupervisorJob -->
-  <rect x="671" y="132" width="200" height="54" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
-  <text x="771" y="155" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">SupervisorJob</text>
-  <text x="771" y="174" text-anchor="middle" class="sans" font-size="11" fill="#047857">AppScope / ViewModelScope 默认</text>
+  <!-- ==================== RIGHT: SupervisorJob Tree ==================== -->
+  <rect x="712" y="92" width="656" height="364" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="726" y="104" width="628" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="742" y="125" class="sans" font-size="15" font-weight="700" fill="#065F46">SupervisorJob / supervisorScope {}：单向隔离、不连坐兄弟</text>
 
-  <!-- Arrows -->
-  <line x1="712" y1="244" x2="742" y2="190" stroke="#D93848" stroke-width="1.8" stroke-dasharray="4,4"/>
-  <text x="646" y="218" class="sans" font-size="10.5" font-weight="600" fill="#991B1B">× 不向上波及父级</text>
+  <!-- Parent Node -->
+  <rect x="852" y="154" width="376" height="58" rx="9" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="1040" y="178" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#065F46">Supervisor Scope (viewModelScope / AppScope)</text>
+  <text x="1040" y="198" text-anchor="middle" class="sans" font-size="12" fill="#065F46">阻断子异常向上传播 · 但父主动取消仍级联向下</text>
 
-  <line x1="800" y1="190" x2="830" y2="244" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-g)"/>
-  <text x="822" y="218" class="sans" font-size="10.5" font-weight="600" fill="#065F46">✓ 兄弟继续存活</text>
+  <!-- Fault isolation barrier bar -->
+  <line x1="870" y1="242" x2="870" y2="280" stroke="#D93848" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <rect x="760" y="232" width="224" height="24" rx="5" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="872" y="249" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#991B1B">屏障：子异常自行消化，不连累父</text>
 
-  <!-- Child A & B -->
-  <rect x="550" y="248" width="200" height="72" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
-  <text x="650" y="272" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">Child A（独立失败）</text>
-  <text x="650" y="292" text-anchor="middle" class="sans" font-size="11" fill="#7F1D1D">自行 try/catch 转错误态 UI</text>
-  <text x="650" y="309" text-anchor="middle" class="sans" font-size="10.5" fill="#991B1B">（未捕获仍需 Handler 兜底）</text>
+  <line x1="1040" y1="214" x2="1040" y2="280" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <line x1="1120" y1="214" x2="1220" y2="280" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="1228" y="250" class="sans" font-size="12" font-weight="700" fill="#065F46">父取消才统一下发</text>
 
-  <rect x="792" y="248" width="200" height="72" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
-  <text x="892" y="272" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">Child B（正常运行）</text>
-  <text x="892" y="292" text-anchor="middle" class="sans" font-size="11" fill="#047857">长连接、首屏流完全不受影响</text>
-  <text x="892" y="309" text-anchor="middle" class="sans" font-size="10.5" fill="#065F46">仅当父级主动 cancel() 才停</text>
+  <!-- 3 Child Nodes -->
+  <rect x="732" y="284" width="190" height="82" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.3"/>
+  <text x="827" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#991B1B">Child 1 (独立失败)</text>
+  <text x="827" y="330" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">自行捕获或走根级 Handler</text>
+  <text x="827" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#991B1B">不会踢死父协程和兄弟</text>
 
-  <!-- Bottom Rule Strip -->
-  <rect x="28" y="356" width="984" height="44" rx="10" fill="#0F172A"/>
-  <text x="520" y="383" text-anchor="middle" class="sans" font-size="12.5" font-weight="600" fill="#F8FAFC">协作式取消铁律：协程取消通过抛出 CancellationException 实现，catch (e: Exception) 后必须重新抛出，严禁吞掉取消信号</text>
+  <rect x="945" y="284" width="190" height="82" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="1040" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">Child 2 (毫发无损)</text>
+  <text x="1040" y="330" text-anchor="middle" class="sans" font-size="12" fill="#065F46">独立面板或后台任务</text>
+  <text x="1040" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">继续正常运行直到结束</text>
+
+  <rect x="1158" y="284" width="190" height="82" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="1253" y="308" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">Child 3 (毫发无损)</text>
+  <text x="1253" y="330" text-anchor="middle" class="sans" font-size="12" fill="#065F46">唯有页面销毁 / 切号</text>
+  <text x="1253" y="350" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">cancel 父树时才一并取消</text>
+
+  <rect x="732" y="384" width="616" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="1040" y="408" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">适用场景：独立 UI 子模块并发渲染、会话/进程常驻协调器（viewModelScope 默认即为此模式）</text>
+  <text x="1040" y="428" text-anchor="middle" class="mono" font-size="11.5" fill="#065F46">陷阱：async(SupervisorJob()) 若传给子构建器无效，Supervisor 必须作为父作用域使用！</text>
+
+  <!-- ==================== BOTTOM: Cooperative Cancellation Redlines ==================== -->
+  <rect x="32" y="472" width="1336" height="126" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+  <rect x="46" y="484" width="1308" height="28" rx="7" fill="#0F172A"/>
+  <text x="62" y="503" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">协作式取消三条铁律：cancel() 仅是打标请求，真正停下来靠以下机制配合</text>
+
+  <rect x="46" y="524" width="424" height="60" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="60" y="546" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">1. 计算循环主动检查 ensureActive()</text>
+  <text x="60" y="568" class="sans" font-size="12" fill="#334155">CPU 密集循环无挂起点，须手动判 isActive 否则退不掉</text>
+
+  <rect x="488" y="524" width="424" height="60" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="502" y="546" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">2. catch (e: Exception) 必放行 CancellationException</text>
+  <text x="502" y="568" class="mono" font-size="11.5" font-weight="600" fill="#991B1B">if (e is CancellationException) throw e // 禁吞取消信号</text>
+
+  <rect x="930" y="524" width="424" height="60" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="944" y="546" class="sans" font-size="12.5" font-weight="700" fill="#92400E">3. 不可中断收尾用 withContext(NonCancellable)</text>
+  <text x="944" y="568" class="sans" font-size="12" fill="#334155">关闭文件句柄或临界写盘放此上下文，但严禁塞长网络调用</text>
 </svg>

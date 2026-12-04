@@ -1,75 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 448" width="1040" height="448" role="img" aria-labelledby="t20 d20">
-  <title id="t20">Android 应用寿命层次与并发作用域总览</title>
-  <desc id="d20">展示 Process/AppScope、SessionScope、ViewModelScope、ViewLifecycleScope 四层作用域的嵌套寿命以及在不同系统事件下的销毁边界。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 650" width="1400" height="650" role="img">
+  <title>Android 应用寿命层次与结构化并发作用域总览</title>
+  <desc>左侧以真实现包含关系展示四层显式作用域寿命包络（AppScope 包含 SessionScope 包含 ViewModelScope 包含 ViewLifecycleScope）与防长持短原则；右侧展示切号防串写双保险（原子递增 sessionGeneration + 提交临界区锁校验）、订阅暂停与业务持久化分离，以及 Fragment 双生命周期收集铁律。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .title { font-size: 13px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .tag { font-size: 10.5px; font-weight: 600; }
     </style>
-    <filter id="s20" x="-3%" y="-3%" width="106%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="448" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="446" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="648" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 应用寿命层次与结构化并发作用域总览</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">按「任务应该随谁一起死亡」划定四层显式作用域边界，彻底消灭关页泄漏与切号跨账号污染</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
-  <text x="43" y="37" class="sans h1">Android 应用寿命层次与结构化并发作用域总览</text>
+  <!-- ==================== LEFT HALF: 4 Nested Lifetime Envelopes ==================== -->
+  <rect x="32" y="92" width="700" height="476" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="672" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">四层显式作用域寿命包络（铁律：长寿命容器绝不持有短寿命引用）</text>
 
-  <!-- Layer 1: Process / AppScope (Light Slate) -->
-  <g filter="url(#s20)">
-    <rect x="28" y="58" width="984" height="248" rx="13" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
-  </g>
-  <text x="48" y="83" class="mono title" fill="#0F172A">1. Process / AppScope（进程级：Application 创建 → 进程终止）</text>
-  <text x="992" y="83" text-anchor="end" class="sans sub">全局网络池 · 数据库 · 启动调度器</text>
+  <!-- Level 1: AppScope -->
+  <rect x="48" y="150" width="668" height="404" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <rect x="64" y="162" width="144" height="24" rx="6" fill="#0F172A"/>
+  <text x="136" y="179" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#FFFFFF">1. AppScope</text>
+  <text x="220" y="179" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">进程创建 → 进程被杀（AppContainer · 仅公共配置与底座）</text>
+  <text x="64" y="204" class="sans" font-size="12" fill="#475569">✓ OkHttp基座 · Room · 冷启动编排 · 公共行情流 ｜ ✕ 禁止放依赖当前账号的私有请求或单页回调</text>
 
-  <!-- Layer 2: SessionScope (Soft Blue) -->
-  <rect x="48" y="98" width="944" height="190" rx="11" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
-  <text x="68" y="122" class="mono title" fill="#1E3A8A">2. SessionScope（账号会话级：登录创建 → 切号 / 登出立即 cancel）</text>
-  <text x="972" y="122" text-anchor="end" class="sans sub" fill="#1E40AF">私有状态 · 令牌单飞刷新 · 写回隔离屏障</text>
+  <!-- Level 2: SessionScope -->
+  <rect x="68" y="218" width="628" height="320" rx="11" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.5"/>
+  <rect x="84" y="230" width="160" height="24" rx="6" fill="#1F6FEB"/>
+  <text x="164" y="247" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#FFFFFF">2. SessionScope</text>
+  <text x="256" y="247" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">登录成功 → 登出/切号立即 cancel() 整棵重建</text>
+  <text x="84" y="272" class="sans" font-size="12" fill="#1E3A8A">✓ 私有接口 · 401 单飞刷新 · 私有 WS · 未决事务查单恢复（SessionContainer）</text>
 
-  <!-- Layer 3: ViewModelScope (Crisp White) -->
-  <rect x="68" y="136" width="904" height="136" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
-  <text x="88" y="160" class="mono title" fill="#1D4ED8">3. ViewModelScope（页面逻辑级：跨配置变更 / 旋转存活 → 页面真正出栈清理）</text>
-  <text x="952" y="160" text-anchor="end" class="sans sub">UDF 状态机 · SavedStateHandle</text>
+  <!-- Level 3: ViewModelScope -->
+  <rect x="88" y="286" width="588" height="236" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <rect x="104" y="298" width="176" height="24" rx="6" fill="#D97706"/>
+  <text x="192" y="315" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">3. ViewModelScope</text>
+  <text x="292" y="315" class="sans" font-size="12.5" font-weight="700" fill="#92400E">页面入栈 → 彻底出栈（跨旋转存活，杀进程归零）</text>
+  <text x="104" y="340" class="sans" font-size="12" fill="#92400E">✓ 页面 UDF 状态机 · 分页加载 · 表单协调 ｜ ✕ 严禁持有 Activity / View / Context</text>
 
-  <!-- Layer 4: ViewLifecycleScope (Soft Emerald) -->
-  <rect x="88" y="174" width="864" height="82" rx="9" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
-  <text x="108" y="198" class="mono title" fill="#065F46">4. ViewLifecycleScope（视图渲染级：onCreateView → onDestroyView，配合 repeatOnLifecycle(STARTED)）</text>
+  <!-- Level 4: ViewLifecycleScope -->
+  <rect x="108" y="354" width="548" height="150" rx="9" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <rect x="124" y="366" width="204" height="24" rx="6" fill="#0FA968"/>
+  <text x="226" y="383" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">4. viewLifecycleOwner</text>
+  <text x="340" y="383" class="sans" font-size="12.5" font-weight="700" fill="#065F46">onCreateView → onDestroyView（进返回栈即灭）</text>
+  <text x="124" y="410" class="sans" font-size="12.5" fill="#334155">• 唯一合法 UI 收集边界：viewLifecycleOwner.repeatOnLifecycle(STARTED)</text>
+  <text x="124" y="434" class="sans" font-size="12.5" fill="#334155">• 退后台 onStop 暂停收集、回前台 onStart 自动重收；退栈销毁视图立即取消</text>
+  <text x="124" y="458" class="sans" font-size="12.5" fill="#991B1B">• 严禁在此放关键提交（退栈瞬间取消导致写盘中断）；onDestroyView 须清空 Binding</text>
+  <text x="124" y="484" class="mono" font-size="11.5" font-weight="700" fill="#065F46">上游省电分离：行情观察流可用 WhileSubscribed(5000) 无人订阅 5 秒后断流</text>
 
-  <rect x="108" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
-  <text x="236" y="232" text-anchor="middle" class="sans tag" fill="#065F46">可见期收集 StateFlow 更新视图</text>
+  <!-- ==================== RIGHT HALF: Guardrails & Separation ==================== -->
+  <rect x="752" y="92" width="616" height="476" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="766" y="104" width="588" height="32" rx="8" fill="#FEF2F2"/>
+  <text x="782" y="125" class="sans" font-size="15" font-weight="700" fill="#991B1B">并发防串写临界区屏障与核心工程边界</text>
 
-  <rect x="384" y="212" width="256" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
-  <text x="512" y="232" text-anchor="middle" class="sans tag" fill="#065F46">退后台自动暂停订阅释放资源</text>
+  <!-- Guard 1: Account Switch Double Lock -->
+  <rect x="766" y="148" width="588" height="170" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.3"/>
+  <text x="782" y="172" class="sans" font-size="13.5" font-weight="700" fill="#991B1B">1. 为什么切号仅调 SessionScope.cancel() 还不够？（双保险临界区）</text>
+  <text x="782" y="196" class="sans" font-size="12.5" fill="#334155">协作式取消无法阻止「刚跨过挂起点正准备切线程写盘」的旧账号 A 慢回包。</text>
+  <rect x="782" y="210" width="556" height="64" rx="7" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="796" y="232" class="mono" font-size="12" font-weight="700" fill="#0F172A">commitMutex.withLock {</text>
+  <text x="796" y="250" class="mono" font-size="12" font-weight="700" fill="#991B1B">  if (requestGen != currentSessionGen) return null // 同锁内校代次并写盘</text>
+  <text x="796" y="268" class="mono" font-size="12" font-weight="700" fill="#0F172A">  writeBlock() // 严禁校验后再次挂起让出锁！</text>
+  <text x="782" y="302" class="sans" font-size="12" font-weight="600" fill="#991B1B">切号动作：同一把锁内先递增 sessionGeneration + cancel() 旧 SessionScope + 清缓存</text>
 
-  <rect x="660" y="212" width="272" height="32" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
-  <text x="796" y="232" text-anchor="middle" class="sans tag" fill="#065F46">视图销毁即释放 Binding 与组合树</text>
+  <!-- Guard 2: Cancel Subscription vs Business Transaction -->
+  <rect x="766" y="330" width="588" height="114" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.3"/>
+  <text x="782" y="354" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">2. 「停止界面订阅」与「终止已受理业务」必须彻底解耦</text>
+  <text x="782" y="378" class="sans" font-size="12.5" fill="#334155">• 观察类流（行情订阅）：无可见观察者时经 WhileSubscribed(5000) 省电暂停</text>
+  <text x="782" y="402" class="sans" font-size="12.5" fill="#1E3A8A">• 已提交写意图（下单/提交）：先本地落盘再交 SessionScope 后台完成查单闭环，</text>
+  <text x="792" y="424" class="sans" font-size="12.5" fill="#1E3A8A">用户离开当前页绝不取消业务本身，回来重订结果流即可</text>
 
-  <!-- Bottom Event Survival Strip -->
-  <g filter="url(#s20)">
-    <rect x="28" y="324" width="984" height="102" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-  </g>
-  <text x="48" y="350" class="sans title">四类系统事件对各层作用域的销毁影响</text>
+  <!-- Guard 3: DI Assembly -->
+  <rect x="766" y="456" width="588" height="96" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="782" y="480" class="sans" font-size="13.5" font-weight="700" fill="#065F46">3. 依赖装配选型（作用域容器透明落地）</text>
+  <text x="782" y="504" class="sans" font-size="12.5" fill="#334155">• 显式作用域容器（AppContainer + SessionContainer）：零注解黑盒，切号销毁肉眼可见</text>
+  <text x="782" y="528" class="sans" font-size="12.5" fill="#065F46">• 超大型多团队可用 Hilt 自动生成图，但四层作用域寿命铁律完全一致</text>
 
-  <rect x="48" y="364" width="224" height="46" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <text x="160" y="384" text-anchor="middle" class="sans title" fill="#1E3A8A">屏幕旋转 / 切深浅色</text>
-  <text x="160" y="401" text-anchor="middle" class="sans sub">仅销毁第 4 层，1–3 层存活</text>
-
-  <rect x="288" y="364" width="224" height="46" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
-  <text x="400" y="384" text-anchor="middle" class="sans title" fill="#92400E">页面出栈 / 关闭</text>
-  <text x="400" y="401" text-anchor="middle" class="sans sub">销毁第 3、4 层，1–2 层存活</text>
-
-  <rect x="528" y="364" width="224" height="46" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
-  <text x="640" y="384" text-anchor="middle" class="sans title" fill="#991B1B">退出 / 切换账号</text>
-  <text x="640" y="401" text-anchor="middle" class="sans sub">立即取消第 2 层，阻断旧写回</text>
-
-  <rect x="768" y="364" width="224" height="46" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.3"/>
-  <text x="880" y="384" text-anchor="middle" class="sans title" fill="#991B1B">后台进程被杀（Kill）</text>
-  <text x="880" y="401" text-anchor="middle" class="sans sub">1–4 层全清，靠 Bundle + 磁盘重建</text>
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="584" width="1336" height="44" rx="10" fill="#0F172A"/>
+  <text x="700" y="611" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">排查泄漏与串号铁律：沿 LeakCanary 引用链找首个本该更早死去的所有者，并在提交临界区卡死 sessionGeneration 校验</text>
 </svg>

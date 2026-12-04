@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 940" width="1640" height="940" role="img">
+  <title>Android 全栈生态与运行架构全景图</title>
+  <desc>左右分域表达 Android 真实架构关系：左侧为设备运行期四层依赖栈（应用与双 UI 层、Kotlin 与多线程并发层、Android 系统服务与 ART 层、Linux 内核与硬件 HAL 层），右侧为开发机构建与交付流水线并跨期装载到运行期。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1638" height="938" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="46" class="sans" font-size="22" font-weight="700" fill="#0F172A">Android 全栈生态与运行架构全景图</text>
+  <text x="32" y="72" class="sans" font-size="13.5" fill="#475569">明确区分「运行期自顶向下依赖栈（左）」与「开发机构建交付流水线（右）」，厘清每一层的真正职责边界</text>
+
+  <!-- ==================== LEFT DOMAIN: Runtime Stack ==================== -->
+  <rect x="32" y="94" width="1144" height="814" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="46" y="106" width="1116" height="32" rx="8" fill="#F1F5F9"/>
+  <text x="64" y="127" class="sans" font-size="15" font-weight="700" fill="#0F172A">设备运行期四层依赖栈（上层架构依托下层系统与运行时托底）</text>
+
+  <!-- LAYER 1: App & Dual UI -->
+  <rect x="46" y="150" width="1116" height="196" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/>
+  <text x="64" y="176" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">应用工程与双 UI 交互层</text>
+  <text x="1144" y="176" text-anchor="end" class="sans" font-size="12" fill="#1E40AF">页面宿主 · 状态驱动 · 多模块治理</text>
+
+  <rect x="64" y="190" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="80" y="216" class="sans" font-size="14" font-weight="700" fill="#0F172A">组件宿主与双 UI 体系</text>
+  <text x="80" y="242" class="sans" font-size="12.5" fill="#334155">• Context 边界 · 单 Activity + Fragment</text>
+  <text x="80" y="266" class="sans" font-size="12.5" fill="#334155">• View：MeasureSpec / U 型事件分发</text>
+  <text x="80" y="290" class="sans" font-size="12.5" fill="#334155">• Compose：三阶段 + Snapshot 局部重组</text>
+  <text x="80" y="315" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">双寿命：viewLifecycleOwner 收集与置空</text>
+
+  <rect x="430" y="190" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="446" y="216" class="sans" font-size="14" font-weight="700" fill="#0F172A">Jetpack 状态寿命与 UDF</text>
+  <text x="446" y="242" class="sans" font-size="12.5" fill="#334155">• ViewModel(跨旋转) vs SavedState(抗杀)</text>
+  <text x="446" y="266" class="sans" font-size="12.5" fill="#334155">• UI → Domain(按需) → Data(SSOT)</text>
+  <text x="446" y="290" class="sans" font-size="12.5" fill="#334155">• 不可变 UiState + 独立一次性 Effect</text>
+  <text x="446" y="315" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">装配：显式作用域容器 vs Hilt · 返回调度</text>
+
+  <rect x="796" y="190" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="812" y="216" class="sans" font-size="14" font-weight="700" fill="#0F172A">多模块拓扑与主流基建</text>
+  <text x="812" y="242" class="sans" font-size="12.5" fill="#334155">• :app → 平级 :feature → :core(纯 JVM)</text>
+  <text x="812" y="266" class="sans" font-size="12.5" fill="#334155">• internal 隔离 + implementation 防重编</text>
+  <text x="812" y="290" class="sans" font-size="12.5" fill="#334155">• OkHttp / Room / DataStore / Coil / Media3</text>
+  <text x="812" y="315" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">后台演进：顺应省电，必达任务交 WorkManager</text>
+
+  <!-- LAYER 2: Kotlin & Concurrency -->
+  <rect x="46" y="362" width="1116" height="162" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+  <text x="64" y="388" class="sans" font-size="14.5" font-weight="700" fill="#065F46">Kotlin 语言与多线程并发层</text>
+  <text x="1144" y="388" text-anchor="end" class="sans" font-size="12" fill="#047857">类型安全 · CPS 状态机 · 响应式流背压</text>
+
+  <rect x="64" y="402" width="348" height="108" rx="9" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="80" y="427" class="sans" font-size="14" font-weight="700" fill="#0F172A">编译形态与数据建模</text>
+  <text x="80" y="452" class="sans" font-size="12.5" fill="#334155">• @Metadata · KSP 编译期取代运行反射</text>
+  <text x="80" y="476" class="sans" font-size="12.5" fill="#334155">• 原始数组免装箱 · sealed / value class</text>
+  <text x="80" y="498" class="sans" font-size="12.5" fill="#334155">• inline / reified · by lazy 线程陷阱</text>
+
+  <rect x="430" y="402" width="348" height="108" rx="9" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="446" y="427" class="sans" font-size="14" font-weight="700" fill="#0F172A">协程 CPS 与多线程共享内存</text>
+  <text x="446" y="452" class="sans" font-size="12.5" fill="#334155">• Continuation 状态机挂起不阻塞线程</text>
+  <text x="446" y="476" class="sans" font-size="12.5" fill="#334155">• Main / Default / IO · Job vs Supervisor</text>
+  <text x="446" y="498" class="sans" font-size="12.5" fill="#334155">• 禁吞取消信号 · Mutex / Channel / select</text>
+
+  <rect x="796" y="402" width="348" height="108" rx="9" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="812" y="427" class="sans" font-size="14" font-weight="700" fill="#0F172A">响应式 Flow 与背压治理</text>
+  <text x="812" y="452" class="sans" font-size="12.5" fill="#334155">• 冷流 flowOn 仅切上游 · flatMapLatest</text>
+  <text x="812" y="476" class="sans" font-size="12.5" fill="#334155">• StateFlow(状态) vs SharedFlow(事件)</text>
+  <text x="812" y="498" class="sans" font-size="12.5" fill="#334155">• WhileSubscribed(5s) · buffer / conflate</text>
+
+  <!-- LAYER 3: System Services & ART -->
+  <rect x="46" y="540" width="1116" height="196" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4"/>
+  <text x="64" y="566" class="sans" font-size="14.5" font-weight="700" fill="#92400E">Android 系统服务与 ART 运行时层</text>
+  <text x="1144" y="566" text-anchor="end" class="sans" font-size="12" fill="#B45309">进程孵化 · 跨进程通信 · 消息循环与渲染引擎</text>
+
+  <rect x="64" y="580" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="80" y="606" class="sans" font-size="14" font-weight="700" fill="#0F172A">进程孵化与系统服务管家</text>
+  <text x="80" y="632" class="sans" font-size="12.5" fill="#334155">• init → Zygote(fork CoW 共享内存页)</text>
+  <text x="80" y="656" class="sans" font-size="12.5" fill="#334155">• system_server：AMS / WMS / PMS / IMS</text>
+  <text x="80" y="680" class="sans" font-size="12.5" fill="#334155">• Binder mmap 一次拷贝 + PID/UID 校验</text>
+  <text x="80" y="705" class="sans" font-size="11.5" font-weight="600" fill="#D93848">红线：1MB 共享事务上限（超限必崩）</text>
+
+  <rect x="430" y="580" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="446" y="606" class="sans" font-size="14" font-weight="700" fill="#0F172A">主线程消息循环与帧合成</text>
+  <text x="446" y="632" class="sans" font-size="12.5" fill="#334155">• Looper + MessageQueue(when 链表)</text>
+  <text x="446" y="656" class="sans" font-size="12.5" fill="#334155">• epoll_wait 零空转休眠与 eventfd 唤醒</text>
+  <text x="446" y="680" class="sans" font-size="12.5" fill="#334155">• SyncBarrier 异步绘制插队 + IdleHandler</text>
+  <text x="446" y="705" class="sans" font-size="11.5" font-weight="600" fill="#B45309">VSync → RenderThread → SurfaceFlinger</text>
+
+  <rect x="796" y="580" width="348" height="140" rx="9" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="812" y="606" class="sans" font-size="14" font-weight="700" fill="#0F172A">ART 虚拟机与 JNI 原生桥接</text>
+  <text x="812" y="632" class="sans" font-size="12.5" fill="#334155">• 解释 + JIT + Profile-AOT(dex2oat)</text>
+  <text x="812" y="656" class="sans" font-size="12.5" fill="#334155">• Baseline Profile 加速首次安装冷启</text>
+  <text x="812" y="680" class="sans" font-size="12.5" fill="#334155">• Concurrent Copying GC &amp; GC Roots</text>
+  <text x="812" y="705" class="sans" font-size="11.5" font-weight="600" fill="#B45309">运行期装载 .dex，通过 JNI 调用 lib*.so</text>
+
+  <!-- LAYER 4: Kernel & HAL -->
+  <rect x="46" y="752" width="1116" height="140" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="64" y="778" class="sans" font-size="14.5" font-weight="700" fill="#0F172A">Linux 内核与硬件抽象层（HAL）</text>
+  <text x="1144" y="778" text-anchor="end" class="sans" font-size="12" fill="#475569">操作系统底层隔离 · 芯片硬件能力边界</text>
+
+  <rect x="64" y="794" width="256" height="82" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="80" y="818" class="sans" font-size="13" font-weight="700" fill="#0F172A">内核驱动与进程隔离</text>
+  <text x="80" y="841" class="sans" font-size="12" fill="#475569">Binder IPC 驱动 · Ashmem</text>
+  <text x="80" y="861" class="sans" font-size="12" fill="#475569">Linux UID 沙箱 · LMKD 查杀</text>
+
+  <rect x="338" y="794" width="256" height="82" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="354" y="818" class="sans" font-size="13" font-weight="700" fill="#0F172A">图形与显示合成</text>
+  <text x="354" y="841" class="sans" font-size="12" fill="#475569">Skia 2D · OpenGL / Vulkan</text>
+  <text x="354" y="861" class="sans" font-size="12" fill="#475569">HWC 硬件叠加 · BufferQueue</text>
+
+  <rect x="612" y="794" width="256" height="82" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="628" y="818" class="sans" font-size="13" font-weight="700" fill="#0F172A">多媒体硬解与外设</text>
+  <text x="628" y="841" class="sans" font-size="12" fill="#475569">SoC VPU / MediaCodec 并发上限</text>
+  <text x="628" y="861" class="sans" font-size="12" fill="#475569">Audio / Camera HAL 硬件抽象</text>
+
+  <rect x="886" y="794" width="258" height="82" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="902" y="818" class="sans" font-size="13" font-weight="700" fill="#0F172A">安全与系统电源约束</text>
+  <text x="902" y="841" class="sans" font-size="12" fill="#475569">Keystore TEE 硬件隔离区</text>
+  <text x="902" y="861" class="sans" font-size="12" fill="#475569">Scoped Storage · Doze 冻结</text>
+
+  <!-- ==================== BRIDGE ARROW: Host -> Runtime ==================== -->
+  <line x1="1234" y1="646" x2="1182" y2="646" stroke="#1F6FEB" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+  <text x="1208" y="620" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">安装</text>
+  <text x="1208" y="636" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">装载</text>
+  <text x="1208" y="666" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">.dex</text>
+  <text x="1208" y="681" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">.so</text>
+
+  <!-- ==================== RIGHT DOMAIN: Build & Delivery Pipeline ==================== -->
+  <rect x="1238" y="94" width="370" height="814" rx="14" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="1250" y="106" width="346" height="32" rx="8" fill="#0F172A"/>
+  <text x="1423" y="127" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#F8FAFC">开发机构建与交付流水线（编译期）</text>
+
+  <!-- Step 1 -->
+  <rect x="1256" y="156" width="334" height="108" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="1274" y="182" class="sans" font-size="14" font-weight="700" fill="#0F172A">① 源码与多端资源输入</text>
+  <text x="1274" y="207" class="sans" font-size="12.5" fill="#334155">• Kotlin / Java 源码与 KSP 注解</text>
+  <text x="1274" y="230" class="sans" font-size="12.5" fill="#334155">• XML 布局、限定符与多模块清单</text>
+  <text x="1274" y="252" class="sans" font-size="12.5" fill="#334155">• C/C++ 源码与 CMakeLists.txt</text>
+
+  <line x1="1423" y1="266" x2="1423" y2="292" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- Step 2 -->
+  <rect x="1256" y="296" width="334" height="108" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="1274" y="322" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">② JDK + Gradle + AGP 总指挥</text>
+  <text x="1274" y="347" class="sans" font-size="12.5" fill="#1E40AF">• JDK 驱动 Gradle 依赖图与任务 DAG</text>
+  <text x="1274" y="370" class="sans" font-size="12.5" fill="#1E40AF">• AGP 总控并行与增量构建缓存</text>
+  <text x="1274" y="392" class="sans" font-size="12.5" fill="#1E40AF">• Manifest Merger 合并与变体隔离</text>
+
+  <line x1="1423" y1="406" x2="1423" y2="432" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- Step 3 -->
+  <rect x="1256" y="436" width="334" height="126" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1274" y="462" class="sans" font-size="14" font-weight="700" fill="#065F46">③ 托管轨（JVM → ART 产物）</text>
+  <text x="1274" y="487" class="sans" font-size="12.5" fill="#334155">• kotlinc + KSP 生成强类型代码</text>
+  <text x="1274" y="510" class="sans" font-size="12.5" fill="#334155">• D8 / R8 Full Mode 裁剪内联混淆</text>
+  <text x="1274" y="533" class="sans" font-size="12.5" fill="#334155">• SDK AAPT2 编译资源与语种瘦身</text>
+  <text x="1274" y="553" class="mono" font-size="11.5" font-weight="600" fill="#047857">→ classes*.dex · resources.arsc · mapping</text>
+
+  <line x1="1423" y1="564" x2="1423" y2="590" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- Step 4 -->
+  <rect x="1256" y="594" width="334" height="126" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="1274" y="620" class="sans" font-size="14" font-weight="700" fill="#92400E">④ 原生轨（Native 交叉编译）</text>
+  <text x="1274" y="645" class="sans" font-size="12.5" fill="#334155">• CMake 生成 Ninja 构建脚本</text>
+  <text x="1274" y="668" class="sans" font-size="12.5" fill="#334155">• NDK Clang 按目标 ABI 交叉编译</text>
+  <text x="1274" y="691" class="sans" font-size="12.5" fill="#D93848" font-weight="600">• 盲区：R8 不裁剪生成的 .so 文件</text>
+  <text x="1274" y="711" class="mono" font-size="11.5" font-weight="600" fill="#B45309">→ lib/&lt;abi&gt;/*.so · debug-symbols</text>
+
+  <line x1="1423" y1="722" x2="1423" y2="748" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- Step 5 -->
+  <rect x="1256" y="752" width="334" height="138" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.4"/>
+  <text x="1274" y="778" class="sans" font-size="14" font-weight="700" fill="#0F172A">⑤ 签名对齐与按需交付</text>
+  <text x="1274" y="803" class="sans" font-size="12.5" fill="#334155">• Android SDK apksigner 签名与对齐</text>
+  <text x="1274" y="826" class="sans" font-size="12.5" fill="#334155">• 通用 APK（多 ABI 体积叠加）</text>
+  <text x="1274" y="849" class="sans" font-size="12.5" font-weight="600" fill="#0FA968">• AAB（商店按设备架构下发单 ABI）</text>
+  <text x="1274" y="874" class="sans" font-size="11.5" fill="#475569">• 归档 mapping 与符号包备线上还原</text>
+</svg>

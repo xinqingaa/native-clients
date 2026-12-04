@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 680" width="1400" height="680" role="img">
+  <title>Android Context 能力边界、Activity 跳转交错时序与 Fragment 双生命周期</title>
+  <desc>展示 Application/Activity/Service 三类 Context 能力差异、Activity A 到 B 交错生命周期、其余三大组件定位，以及 Fragment 实例寿命与 viewLifecycleOwner 双生命周期隔离。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1398" height="678" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android Context 能力边界、Activity 交错时序与 Fragment 双生命周期</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">组件均由系统 AMS 跨 Binder 实例化并驱动回调；分清宿主寿命与视图寿命，是防泄漏与防阻塞的第一道红线</text>
+
+  <!-- ==================== TOP LEFT: Context Capabilities ==================== -->
+  <rect x="32" y="92" width="540" height="328" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <rect x="46" y="104" width="512" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="124" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">Context 三类宿主能力与绝对红线（装饰器包装 ContextImpl）</text>
+
+  <!-- Card 1: Application Context -->
+  <rect x="46" y="146" width="512" height="78" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <rect x="60" y="158" width="144" height="24" rx="6" fill="#0FA968"/>
+  <text x="132" y="175" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">Application Context</text>
+  <text x="218" y="174" class="sans" font-size="12.5" font-weight="600" fill="#065F46">进程级寿命：创建至进程销毁，可安全注入长生命周期单例</text>
+  <text x="60" y="205" class="sans" font-size="12.5" fill="#065F46">✓ 读资源 · Room/DataStore · 起 Service ｜ ✕ 无 Window 与页面主题，禁弹 Dialog</text>
+
+  <!-- Card 2: Activity Context -->
+  <rect x="46" y="236" width="512" height="84" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <rect x="60" y="248" width="144" height="24" rx="6" fill="#1F6FEB"/>
+  <text x="132" y="265" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">Activity Context</text>
+  <text x="218" y="264" class="sans" font-size="12.5" font-weight="600" fill="#1E3A8A">窗口级寿命：随页生灭，唯一持 PhoneWindow/Theme</text>
+  <text x="60" y="294" class="sans" font-size="12.5" fill="#1E3A8A">✓ 视图膨胀 inflate · Dialog · 跳转 ｜ ✕ 严禁传给全局单例或异步回调（拽死整树泄漏）</text>
+
+  <!-- Card 3: Service Context -->
+  <rect x="46" y="332" width="512" height="74" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <rect x="60" y="344" width="144" height="24" rx="6" fill="#D97706"/>
+  <text x="132" y="361" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">Service Context</text>
+  <text x="218" y="360" class="sans" font-size="12.5" font-weight="600" fill="#92400E">组件运行期寿命：脱离窗口执行，常用于前台通知服务</text>
+  <text x="60" y="388" class="sans" font-size="12.5" fill="#92400E">✓ 访问系统服务 · 前台通知 ｜ ✕ 仍跑主线程（耗时照样 ANR），纯后台常驻被严限</text>
+
+  <!-- ==================== TOP RIGHT: Activity A->B & Other 3 Components ==================== -->
+  <rect x="596" y="92" width="772" height="328" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <rect x="610" y="104" width="744" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="624" y="124" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">Activity A → B 跳转交错时序与其余组件边界</text>
+
+  <!-- Interleaved sequence box -->
+  <rect x="610" y="146" width="744" height="162" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="626" y="170" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">A 跳全屏 B 真实交错时序（并非 A 先 Stop 完才建 B）</text>
+
+  <!-- 3 Nodes in Sequence -->
+  <rect x="626" y="186" width="194" height="78" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="723" y="208" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#991B1B">1. A.onPause()</text>
+  <text x="723" y="230" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">阻塞 B 启动！必须极速返回</text>
+  <text x="723" y="250" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">禁同步写盘/网络/抢锁</text>
+
+  <line x1="822" y1="225" x2="854" y2="225" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="858" y="186" width="236" height="78" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="976" y="208" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#065F46">2. B.Create → Start → Resume</text>
+  <text x="976" y="230" text-anchor="middle" class="sans" font-size="12" fill="#065F46">B 窗口完成绘制与聚焦上屏</text>
+  <text x="976" y="250" text-anchor="middle" class="sans" font-size="12" fill="#065F46">单壳多页架构推荐 singleTask</text>
+
+  <line x1="1096" y1="225" x2="1128" y2="225" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="1132" y="186" width="206" height="78" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="1235" y="208" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">3. A.onStop() + SaveState</text>
+  <text x="1235" y="230" text-anchor="middle" class="sans" font-size="12" fill="#1E3A8A">A 完全被遮挡后安全触发</text>
+  <text x="1235" y="250" text-anchor="middle" class="sans" font-size="12" fill="#1E3A8A">重型释放/传感器暂停放此处</text>
+
+  <text x="626" y="294" class="sans" font-size="12" fill="#475569">注：仅半透明弹窗覆盖时 A 停在 onPause() 不进 onStop()；带返回值的跨页跳转统一用 ActivityResultContracts</text>
+
+  <!-- Service / Receiver / Provider 3 mini pills -->
+  <rect x="610" y="320" width="238" height="86" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="624" y="342" class="mono" font-size="13" font-weight="700" fill="#0F172A">Service</text>
+  <text x="624" y="364" class="sans" font-size="12" fill="#334155">前台感知任务需常驻通知</text>
+  <text x="624" y="386" class="sans" font-size="12" fill="#1F6FEB">可延迟必达任务改交 WorkManager</text>
+
+  <rect x="863" y="320" width="238" height="86" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="877" y="342" class="mono" font-size="13" font-weight="700" fill="#0F172A">BroadcastReceiver</text>
+  <text x="877" y="364" class="sans" font-size="12" fill="#334155">onReceive 主线程限时约 10s</text>
+  <text x="877" y="386" class="sans" font-size="12" fill="#1F6FEB">禁静态隐式广播；切网用 Callback</text>
+
+  <rect x="1116" y="320" width="238" height="86" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="1130" y="342" class="mono" font-size="13" font-weight="700" fill="#0F172A">ContentProvider</text>
+  <text x="1130" y="364" class="sans" font-size="12" fill="#334155">文件共享走 FileProvider URI</text>
+  <text x="1130" y="386" class="sans" font-size="12" fill="#D93848">早于 Application.onCreate 抢跑</text>
+
+  <!-- ==================== BOTTOM WIDE: Fragment Dual Lifecycle ==================== -->
+  <rect x="32" y="438" width="1336" height="210" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <rect x="46" y="450" width="1308" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="60" y="470" class="sans" font-size="14.5" font-weight="700" fill="#065F46">单 Activity + Fragment replace 返回栈：实例寿命 vs 视图寿命双轨分离铁律</text>
+
+  <!-- Track 1: Instance Lifecycle -->
+  <text x="60" y="510" class="sans" font-size="13" font-weight="700" fill="#475569">实例寿命（lifecycleScope）</text>
+  <rect x="270" y="492" width="1064" height="36" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="340" y="515" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#0F172A">onCreate()</text>
+  <line x1="400" y1="510" x2="1190" y2="510" stroke="#64748B" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <rect x="692" y="497" width="220" height="26" rx="5" fill="#F1F5F9"/>
+  <text x="802" y="515" text-anchor="middle" class="sans" font-size="12.5" font-weight="600" fill="#475569">压入返回栈期间实例依然存活</text>
+  <text x="1264" y="515" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#0F172A">onDestroy()</text>
+
+  <!-- Track 2: View Lifecycle -->
+  <text x="60" y="566" class="sans" font-size="13" font-weight="700" fill="#065F46">视图寿命（viewLifecycleOwner）</text>
+
+  <!-- First View Lifetime -->
+  <rect x="316" y="544" width="330" height="40" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="481" y="569" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">onCreateView ── STARTED ── onDestroyView</text>
+
+  <!-- Gap: View Destroyed in BackStack -->
+  <rect x="658" y="544" width="292" height="40" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="804" y="569" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">在栈内视图已销毁（旧 Binding 须置 null）</text>
+
+  <!-- Pop Back Stack: Recreated View -->
+  <rect x="962" y="544" width="308" height="40" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="1116" y="569" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">弹出返回栈重走 onCreateView ── 销毁</text>
+
+  <!-- Bottom rule bar inside Fragment container -->
+  <rect x="46" y="598" width="1308" height="38" rx="8" fill="#0F172A"/>
+  <text x="700" y="622" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#F8FAFC">铁律：收集 Flow 必须绑 viewLifecycleOwner.repeatOnLifecycle(STARTED)，并在 onDestroyView() 清空 Binding，杜绝退栈重建协程翻倍与视图泄漏</text>
+</svg>

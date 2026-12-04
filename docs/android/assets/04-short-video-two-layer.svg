@@ -1,110 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 444" width="1040" height="444" role="img" aria-labelledby="t42 d42">
-  <title id="t42">短视频秒开两层分离架构：大窗口字节预取队列与小播放器池</title>
-  <desc id="d42">展示数据层的五视频滑动窗口预取队列与 50MB SimpleCache 磁盘 LRU，与解码层的最多双实例 ExoPlayer 复用池及 350ms 缓冲防抖分离协作。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img">
+  <title>短视频秒开两层分离架构：大窗口字节预取队列与小播放器池</title>
+  <desc>展示工业界标准的短视频两层解耦架构：第一层为大窗口字节预取层（MP4 faststart moov 前置、剥离 CDN 动态签名稳定缓存键、单例 SimpleCache 50MB LRU 与 CacheWriter 滑窗串行预取 N+1..N+3 并支持即时中止）；第二层为极小硬解播放器复用池（ExoPlayer ≤2 实例死守 MediaCodec 并发红线、DefaultPreloadManager、LoadControl 缓冲三角、350ms 防抖与不可逆 Retire 退役出口）。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .h2 { font-size: 13.5px; font-weight: 700; }
-      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .tag { font-size: 10.5px; font-weight: 700; }
-      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
-      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
     </style>
-    <filter id="s42" x="-3%" y="-3%" width="106%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="a42-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="a42-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
-    <marker id="a42-light" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#93C5FD"/>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="444" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="442" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">短视频秒开两层分离架构：大窗口字节预取层 + 极小硬解播放器池</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">把「磁盘字节缓存」与「稀缺 MediaCodec 硬解实例」彻底解耦——靠字节预取实现几十毫秒秒开，用极小可退役池保住硬件并发红线</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#0FA968"/>
-  <text x="43" y="37" class="sans h1">短视频秒开两层分离架构：大窗口字节缓存 + 小硬解播放器池</text>
+  <!-- ==================== LAYER 1: Large Window Byte Prefetch ==================== -->
+  <rect x="32" y="92" width="1336" height="222" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="1308" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">第一层｜大窗口字节预取队列（0 个 MediaCodec 硬解占用 · 纯本地磁盘 SimpleCache 50MB LRU）</text>
 
-  <!-- ==================== LAYER A: DATA CACHE & PREFETCH (LARGE WINDOW) ==================== -->
-  <g filter="url(#s42)">
-    <rect x="28" y="56" width="984" height="176" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
-  </g>
-  <text x="48" y="82" class="sans h2" fill="#1E3A8A">第一层 · 数据字节层（大窗口：5+ 视频热备，0 硬件解码器占用）</text>
+  <!-- Step 1A: Faststart + Cache Key -->
+  <rect x="46" y="148" width="420" height="150" rx="9" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="62" y="172" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">单 URL faststart + 稳定缓存键契约</text>
+  <text x="62" y="196" class="sans" font-size="12.5" fill="#334155">• 转码 +faststart 将 moov 元数据前置到 mdat 之前</text>
+  <text x="62" y="218" class="sans" font-size="12.5" fill="#334155">• 预取首段字节（如 512KB）即含全索引 + 首几秒 IDR</text>
+  <text x="62" y="242" class="sans" font-size="12.5" font-weight="600" fill="#991B1B">• CacheKey 必剥离 CDN 动态签名参数（私有需隔账号）</text>
+  <text x="62" y="266" class="mono" font-size="11.5" fill="#1F6FEB">共用进程唯一 SimpleCache + CacheDataSource.Factory</text>
+  <text x="62" y="286" class="sans" font-size="11.5" fill="#475569">遇 200 非 Range 响应须从 0 重写防文件头拼接损坏</text>
 
-  <!-- 5-Video Window Pills -->
-  <rect x="48" y="98" width="114" height="52" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
-  <text x="105" y="120" text-anchor="middle" class="mono node" fill="#065F46">index - 1</text>
-  <text x="105" y="139" text-anchor="middle" class="sans sub">已播留盘 · 回滑秒开</text>
+  <line x1="468" y1="223" x2="496" y2="223" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <rect x="174" y="98" width="128" height="52" rx="8" fill="#1F6FEB"/>
-  <text x="238" y="120" text-anchor="middle" class="mono dt">index（当前播放）</text>
-  <text x="238" y="139" text-anchor="middle" class="sans ds">优先保障带宽</text>
+  <!-- Step 1B: Serial Window Queue -->
+  <rect x="500" y="148" width="526" height="150" rx="9" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.3"/>
+  <text x="516" y="172" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">滑窗串行预取队列（绝不抢占当前页首帧带宽）</text>
 
-  <rect x="314" y="98" width="116" height="52" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
-  <text x="372" y="120" text-anchor="middle" class="mono node" fill="#1E3A8A">index + 1</text>
-  <text x="372" y="139" text-anchor="middle" class="sans sub">首段 512KB + 预解析</text>
+  <!-- 4 item window slots -->
+  <rect x="516" y="190" width="112" height="52" rx="7" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <text x="572" y="212" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#065F46">N（当前页）</text>
+  <text x="572" y="230" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">已稳出首帧</text>
 
-  <rect x="442" y="98" width="110" height="52" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <text x="497" y="120" text-anchor="middle" class="mono node" fill="#1E3A8A">index + 2</text>
-  <text x="497" y="139" text-anchor="middle" class="sans sub">串行预取 512KB</text>
+  <line x1="630" y1="216" x2="646" y2="216" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#arr-blue)"/>
 
-  <rect x="564" y="98" width="110" height="52" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <text x="619" y="120" text-anchor="middle" class="mono node" fill="#1E3A8A">index + 3</text>
-  <text x="619" y="139" text-anchor="middle" class="sans sub">串行预取 512KB</text>
+  <rect x="650" y="190" width="112" height="52" rx="7" fill="#FFFFFF" stroke="#1F6FEB" stroke-width="1.2"/>
+  <text x="706" y="212" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#1E3A8A">N+1 优先</text>
+  <text x="706" y="230" text-anchor="middle" class="sans" font-size="11.5" fill="#1F6FEB">CacheWriter 落盘</text>
 
-  <!-- Arrow from Window to SimpleCache -->
-  <line x1="674" y1="124" x2="708" y2="124" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#a42-blue)"/>
+  <line x1="764" y1="216" x2="780" y2="216" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#arr-blue)"/>
 
-  <!-- SimpleCache Box -->
-  <rect x="714" y="92" width="278" height="122" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.4"/>
-  <text x="853" y="118" text-anchor="middle" class="mono node" fill="#1E3A8A">SimpleCache（进程单例）</text>
-  <text x="853" y="139" text-anchor="middle" class="sans sub">50MB 磁盘 LRU 淘汰</text>
-  <text x="853" y="159" text-anchor="middle" class="sans sub">MP4 faststart (moov 在文件头)</text>
-  <text x="853" y="179" text-anchor="middle" class="sans sub">CacheDataSource 读盘 + Range 续传</text>
-  <text x="853" y="199" text-anchor="middle" class="mono tag" fill="#1F6FEB">离窗立即取消 CacheWriter + OkHttp Call</text>
+  <rect x="784" y="190" width="112" height="52" rx="7" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="840" y="212" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#475569">N+2 首段</text>
+  <text x="840" y="230" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">串行队列排队</text>
 
-  <!-- Prefetch Rule Note -->
-  <rect x="48" y="166" width="626" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
-  <text x="64" y="186" class="sans node">带宽保护与提前分页：当前视频出首帧后再顺序预取 +1 → +2 → +3</text>
-  <text x="64" y="204" class="sans sub">列表滑至倒数第 3 条即提前拉取下一页元数据，消除分页边界等待</text>
+  <line x1="898" y1="216" x2="914" y2="216" stroke="#93C5FD" stroke-width="1.6" marker-end="url(#arr-blue)"/>
 
-  <!-- Vertical Connection Layer A -> Layer B -->
-  <line x1="853" y1="214" x2="853" y2="256" stroke="#0FA968" stroke-width="1.8" marker-end="url(#a42-green)"/>
-  <text x="866" y="244" class="sans tag" fill="#065F46">本地磁盘 0 RTT 命中</text>
+  <rect x="918" y="190" width="94" height="52" rx="7" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="965" y="212" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#475569">N+3 首段</text>
+  <text x="965" y="230" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">零硬解占用</text>
 
-  <!-- ==================== LAYER B: DECODER / PLAYER POOL (SMALL POOL) ==================== -->
-  <g filter="url(#s42)">
-    <rect x="28" y="260" width="984" height="162" rx="12" fill="#0F172A"/>
-  </g>
-  <text x="48" y="287" class="sans" font-size="13.5" font-weight="700" fill="#6EE7B7">第二层 · 解码与渲染层（极小池：≤ 2 个 ExoPlayer，严守 Android MediaCodec 并发上限）</text>
+  <text x="516" y="266" class="sans" font-size="12" font-weight="600" fill="#1E3A8A">• 划离窗口瞬间同步取消 Job + 中断阻塞 CacheWriter 与底层 HTTP Call</text>
+  <text x="516" y="286" class="sans" font-size="12" fill="#334155">• 倒数第 3 条提前分页拉下一批元数据，回滑 0 RTT 本地直接秒播</text>
 
-  <rect x="48" y="306" width="280" height="94" rx="9" fill="#1E293B" stroke="#3B82F6" stroke-width="1.3"/>
-  <text x="188" y="331" text-anchor="middle" class="mono dt" fill="#93C5FD">DefaultPreloadManager</text>
-  <text x="188" y="353" text-anchor="middle" class="sans ds">等 +1 首段 512KB 落盘后</text>
-  <text x="188" y="372" text-anchor="middle" class="sans ds">直接读本地盘预解析 MediaSource</text>
-  <text x="188" y="390" text-anchor="middle" class="sans ds">不额外抢占网络带宽</text>
+  <line x1="1028" y1="223" x2="1054" y2="223" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
 
-  <line x1="328" y1="353" x2="362" y2="353" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#a42-light)"/>
+  <!-- Step 1C: Local Hit Output -->
+  <rect x="1058" y="148" width="296" height="150" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1074" y="172" class="sans" font-size="13.5" font-weight="700" fill="#065F46">预取完成 → 驱动第二层解析</text>
+  <text x="1074" y="198" class="sans" font-size="12.5" fill="#334155">• 仅当 N+1 首段字节落盘后</text>
+  <text x="1074" y="220" class="mono" font-size="12" font-weight="600" fill="#065F46">• 才交 DefaultPreloadManager</text>
+  <text x="1082" y="240" class="sans" font-size="12" fill="#334155">直接从本地磁盘预解析出画框</text>
+  <text x="1074" y="266" class="sans" font-size="12" font-weight="700" fill="#0FA968">• 彻底消灭未下先解堵死网卡</text>
+  <text x="1074" y="286" class="sans" font-size="11.5" fill="#065F46">避免弱网边下边播抢占当前流</text>
 
-  <rect x="368" y="306" width="286" height="94" rx="9" fill="#1E293B" stroke="#10B981" stroke-width="1.3"/>
-  <text x="511" y="331" text-anchor="middle" class="mono dt" fill="#6EE7B7">ExoPlayer 复用池（≤ 2）</text>
-  <text x="511" y="353" text-anchor="middle" class="sans ds">切页即 detach 归还复用</text>
-  <text x="511" y="372" text-anchor="middle" class="sans ds">避免 5 实例撑爆 SoC VPU 黑屏</text>
-  <text x="511" y="390" text-anchor="middle" class="sans ds">优先 SurfaceView 降功耗</text>
+  <!-- Vertical Handshake Channel -->
+  <line x1="700" y1="316" x2="700" y2="352" stroke="#0FA968" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="440" y="322" width="520" height="24" rx="5" fill="#F8FAFC"/>
+  <text x="700" y="339" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">严格解耦交界：磁盘命中即秒开渲染，硬解池永远不超过 2 个活跃解码器实例</text>
 
-  <line x1="654" y1="353" x2="688" y2="353" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#a42-light)"/>
+  <!-- ==================== LAYER 2: Small Hardware Decoder Pool ==================== -->
+  <rect x="32" y="356" width="1336" height="236" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="46" y="368" width="1308" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="62" y="389" class="sans" font-size="15" font-weight="700" fill="#065F46">第二层｜极小硬解播放器复用池（ExoPlayer ≤ 2 实例）与不可逆 Retire 退役闭环</text>
 
-  <rect x="694" y="306" width="298" height="94" rx="9" fill="#1E293B" stroke="#F59E0B" stroke-width="1.3"/>
-  <text x="843" y="331" text-anchor="middle" class="sans dt" fill="#FCD34D">350ms 缓冲防抖体验层</text>
-  <text x="843" y="353" text-anchor="middle" class="sans ds">首帧前保持第 0 帧封面无缝过渡</text>
-  <text x="843" y="372" text-anchor="middle" class="sans ds">本地盘 30–80ms 出帧零闪烁</text>
-  <text x="843" y="390" text-anchor="middle" class="sans ds">仅真实弱网 &gt; 350ms 才显 Loading</text>
+  <!-- Card 2A: Pool Recycle Lifecycle -->
+  <rect x="46" y="412" width="420" height="164" rx="9" fill="#F8FAFC" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="62" y="436" class="sans" font-size="13.5" font-weight="700" fill="#065F46">切页租借 / 归还规范 + 350ms 防抖</text>
+  <text x="62" y="460" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">pause() → detach Surface → stop() → clear()</text>
+  <text x="62" y="484" class="sans" font-size="12.5" fill="#334155">• 归还后仅保核心对象复用，释放高额帧缓存</text>
+  <text x="62" y="508" class="sans" font-size="12.5" fill="#334155">• 切页瞬间先贴第 0 帧封面，前 350ms 不弹转圈</text>
+  <text x="62" y="532" class="sans" font-size="12.5" fill="#065F46">• 本地磁盘命中几十毫秒直出首帧，体验零卡顿</text>
+  <text x="62" y="556" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">默认选 SurfaceView（独立硬件层）；圆角变形才用 Texture</text>
+
+  <!-- Card 2B: LoadControl + AudioFocus -->
+  <rect x="482" y="412" width="420" height="164" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="498" y="436" class="sans" font-size="13.5" font-weight="700" fill="#92400E">LoadControl 三角水位 &amp; AudioFocus 四态分离</text>
+  <text x="498" y="460" class="sans" font-size="12.5" fill="#334155">• min/maxBufferMs vs bufferForPlaybackMs 平衡</text>
+  <text x="506" y="480" class="sans" font-size="12" fill="#475569">（压低起播加速出画 vs 抬高防重缓冲 vs 划走省流量）</text>
+  <text x="498" y="506" class="sans" font-size="12.5" fill="#334155">• AudioFocus 拆 4 态：用户意图/前台/系统焦点/就绪</text>
+  <text x="498" y="530" class="sans" font-size="12" fill="#92400E">• 回调校租约代数，防手动暂停后来电挂断自动误播</text>
+  <text x="498" y="556" class="sans" font-size="11.5" font-weight="600" fill="#92400E">onPause / 切 Tab 立即释焦点并停播，禁止后台偷跑声音</text>
+
+  <!-- Card 2C: Fatal Codec Retire Exit -->
+  <rect x="918" y="412" width="436" height="164" rx="9" fill="#FEF2F2" stroke="#D93848" stroke-width="1.4"/>
+  <text x="934" y="436" class="sans" font-size="13.5" font-weight="700" fill="#991B1B">硬解异常出口：不可逆 Retire() 退役销毁</text>
+  <text x="934" y="460" class="sans" font-size="12.5" fill="#334155">• 503 / EOF 等网络波动可按限额退避重试</text>
+  <text x="934" y="484" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">• 收到 MediaCodec 不可恢复错误 → 绝不回复用池！</text>
+  <text x="934" y="508" class="mono" font-size="11.5" font-weight="700" fill="#0F172A">lease.invalidate(); pool.remove(player);</text>
+  <text x="934" y="528" class="mono" font-size="11.5" font-weight="700" fill="#991B1B">player.setVideoSurface(null); player.release();</text>
+  <text x="934" y="556" class="sans" font-size="12" font-weight="600" fill="#991B1B">杜绝“一个坏解码器污染全池导致后续全屏黑屏”故障</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="606" width="1336" height="38" rx="9" fill="#0F172A"/>
+  <text x="700" y="630" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#F8FAFC">验收口径：用 adb dumpsys media.codec 核查硬解并发上限内（≤ 2），区分本地命中 vs 冷缓存的 TTFF 真实分布</text>
 </svg>

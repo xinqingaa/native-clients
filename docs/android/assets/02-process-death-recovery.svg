@@ -1,94 +1,120 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" width="1040" height="390" role="img" aria-labelledby="t22 d22">
-  <title id="t22">配置变更与进程被杀（Process Death）的四层状态恢复策略</title>
-  <desc id="d22">对比内存态、ViewModel、SavedStateHandle（Bundle）和磁盘持久化在旋转与后台进程被杀后的存活能力与恢复链路。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 630" width="1400" height="630" role="img">
+  <title>配置变更 vs 进程被杀（Process Death）的四层状态恢复策略</title>
+  <desc>上半区左右对照配置变更（屏幕旋转保留同进程 ViewModel 堆实例）与 Process Death（后台被 LMKD 杀进程内存清零，由系统从 SavedStateHandle/Bundle 重建并直达栈顶深层页面）；下半区展示四层存储载体存活决策表与栈顶直达三态恢复及过期时间语义安全退避。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .th { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
-      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .ok { font-size: 12px; font-weight: 700; fill: #065F46; }
-      .no { font-size: 12px; font-weight: 700; fill: #991B1B; }
     </style>
-    <filter id="s22" x="-3%" y="-3%" width="106%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="a22-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="390" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="388" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="628" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">配置变更 vs 进程被杀（Process Death）四层状态恢复架构</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">屏幕旋转只换 Activity 壳、Process Death 却会抹除全部堆内存并直接从栈顶拉起深层页——恢复策略绝不能混为一谈</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#D93848"/>
-  <text x="43" y="37" class="sans h1">四层状态存储的存活边界与进程重建恢复链路</text>
+  <!-- ==================== TOP LEFT: Config Change (Rotation) ==================== -->
+  <rect x="32" y="92" width="656" height="218" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="628" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="124" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">路径 A｜配置变更（旋转 / 深浅色：同进程内交接 ViewModel）</text>
 
-  <!-- Matrix Table -->
-  <g filter="url(#s22)">
-    <rect x="28" y="56" width="984" height="218" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <path d="M 28 68 Q 28 56 40 56 L 1000 56 Q 1012 56 1012 68 L 1012 94 L 28 94 Z" fill="#0F172A"/>
-  </g>
-  <text x="148" y="80" text-anchor="middle" class="sans th">状态承载层</text>
-  <text x="348" y="80" text-anchor="middle" class="sans th">屏幕旋转 / 切主题</text>
-  <text x="528" y="80" text-anchor="middle" class="sans th">后台进程被杀</text>
-  <text x="802" y="80" text-anchor="middle" class="sans th">正确职责定位与容量边界</text>
+  <rect x="48" y="148" width="184" height="82" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="140" y="172" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">旧 Activity 销毁</text>
+  <text x="140" y="194" text-anchor="middle" class="sans" font-size="12" fill="#334155">匹配横屏/夜间资源</text>
+  <text x="140" y="214" text-anchor="middle" class="mono" font-size="11.5" fill="#1F6FEB">保留堆内存与容器</text>
 
-  <!-- Row 1: View / Field -->
-  <line x1="28" y1="138" x2="1012" y2="138" stroke="#E2E8F0"/>
-  <text x="48" y="121" class="sans node">1. 视图 / 普通成员字段</text>
-  <rect x="304" y="104" width="88" height="24" rx="12" fill="#FEF2F2"/>
-  <text x="348" y="120" text-anchor="middle" class="sans no">✕ 丢失</text>
-  <rect x="484" y="104" width="88" height="24" rx="12" fill="#FEF2F2"/>
-  <text x="528" y="120" text-anchor="middle" class="sans no">✕ 丢失</text>
-  <text x="614" y="121" class="sans sub">仅放瞬态动画、绘制缓存等可随时重算的 UI 细节</text>
+  <line x1="234" y1="189" x2="270" y2="189" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- Row 2: ViewModel -->
-  <line x1="28" y1="184" x2="1012" y2="184" stroke="#E2E8F0"/>
-  <text x="48" y="166" class="mono node" fill="#1E3A8A">2. ViewModel 内存态</text>
-  <rect x="304" y="149" width="88" height="24" rx="12" fill="#ECFDF5"/>
-  <text x="348" y="165" text-anchor="middle" class="sans ok">✓ 存活</text>
-  <rect x="484" y="149" width="88" height="24" rx="12" fill="#FEF2F2"/>
-  <text x="528" y="165" text-anchor="middle" class="sans no">✕ 清空</text>
-  <text x="614" y="166" class="sans sub">承载大列表、已解析对象与协程流，避免旋转重复拉接口</text>
+  <rect x="274" y="148" width="194" height="82" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <text x="371" y="172" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">NonConfiguration</text>
+  <text x="371" y="194" text-anchor="middle" class="sans" font-size="12" fill="#065F46">将原 ViewModelStore</text>
+  <text x="371" y="214" text-anchor="middle" class="sans" font-size="12" fill="#065F46">零拷贝交接给新页</text>
 
-  <!-- Row 3: SavedStateHandle -->
-  <line x1="28" y1="230" x2="1012" y2="230" stroke="#E2E8F0"/>
-  <text x="48" y="212" class="mono node" fill="#065F46">3. SavedStateHandle</text>
-  <rect x="304" y="195" width="88" height="24" rx="12" fill="#ECFDF5"/>
-  <text x="348" y="211" text-anchor="middle" class="sans ok">✓ 存活</text>
-  <rect x="484" y="195" width="88" height="24" rx="12" fill="#ECFDF5"/>
-  <text x="528" y="211" text-anchor="middle" class="sans ok">✓ 恢复</text>
-  <text x="614" y="212" class="sans sub">跨进程 Binder 序列化：仅存轻量 ID / 草稿 / 滚动锚点（&lt; 50KB）</text>
+  <line x1="470" y1="189" x2="506" y2="189" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- Row 4: Disk Persistence -->
-  <text x="48" y="256" class="mono node" fill="#92400E">4. Room / DataStore</text>
-  <rect x="304" y="239" width="88" height="24" rx="12" fill="#ECFDF5"/>
-  <text x="348" y="255" text-anchor="middle" class="sans ok">✓ 存活</text>
-  <rect x="484" y="239" width="88" height="24" rx="12" fill="#ECFDF5"/>
-  <text x="528" y="255" text-anchor="middle" class="sans ok">✓ 持久</text>
-  <text x="614" y="256" class="sans sub">承载未决事务、登录凭据与业务快照，彻底抵御杀进程与重启</text>
+  <rect x="510" y="148" width="164" height="82" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="592" y="172" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">新 Activity 秒恢复</text>
+  <text x="592" y="194" text-anchor="middle" class="sans" font-size="12" fill="#334155">按 key 拿回同一实例</text>
+  <text x="592" y="214" text-anchor="middle" class="sans" font-size="12" fill="#0FA968">内存列表协程不断</text>
 
-  <!-- Bottom Recovery Chain -->
-  <g filter="url(#s22)">
-    <rect x="28" y="294" width="984" height="74" rx="12" fill="#EFF6FF" stroke="#93C5FD"/>
-  </g>
-  <text x="48" y="317" class="sans node" fill="#1E3A8A">进程被杀后冷重建的标准恢复顺序</text>
+  <rect x="48" y="244" width="626" height="50" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="64" y="274" class="sans" font-size="12.5" font-weight="600" fill="#92400E">铁律：因为 ViewModel 活得比旧 Activity/View 更长，ViewModel 严禁持有 View / Binding / Context 引用</text>
 
-  <rect x="48" y="328" width="210" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
-  <text x="153" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">1. 系统还回 Bundle 草稿与 ID</text>
-  <line x1="258" y1="342" x2="284" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+  <!-- ==================== TOP RIGHT: Process Death ==================== -->
+  <rect x="712" y="92" width="656" height="218" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="726" y="104" width="628" height="30" rx="8" fill="#FEF2F2"/>
+  <text x="742" y="124" class="sans" font-size="14.5" font-weight="700" fill="#991B1B">路径 B｜后台杀进程（Process Death：堆归零 · 不经首页直达栈顶）</text>
 
-  <rect x="290" y="328" width="214" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
-  <text x="397" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">2. 磁盘恢复凭据与未决事务</text>
-  <line x1="504" y1="342" x2="530" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+  <rect x="728" y="148" width="194" height="82" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="825" y="172" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#92400E">1. onStop + SaveState</text>
+  <text x="825" y="194" text-anchor="middle" class="sans" font-size="12" fill="#334155">退后台前经 Bundle +</text>
+  <text x="825" y="214" text-anchor="middle" class="sans" font-size="12" fill="#92400E">Binder(1MB) 暂存系统</text>
 
-  <rect x="536" y="328" width="214" height="28" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
-  <text x="643" y="346" text-anchor="middle" class="sans sub" fill="#1E3A8A">3. 校验时效 / 幂等查单对账</text>
-  <line x1="750" y1="342" x2="776" y2="342" stroke="#1F6FEB" stroke-width="1.6" marker-end="url(#a22-blue)"/>
+  <line x1="924" y1="189" x2="956" y2="189" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
 
-  <rect x="782" y="328" width="210" height="28" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
-  <text x="887" y="346" text-anchor="middle" class="sans ok">4. 重拉数据无缝接续界面</text>
+  <rect x="960" y="148" width="186" height="82" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.3"/>
+  <text x="1053" y="172" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#991B1B">2. LMKD 静默杀进程</text>
+  <text x="1053" y="194" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">容器单例/ViewModel</text>
+  <text x="1053" y="214" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">全归零（不走 onCleared）</text>
+
+  <line x1="1148" y1="189" x2="1180" y2="189" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
+
+  <rect x="1184" y="148" width="170" height="82" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.2"/>
+  <text x="1269" y="172" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">3. 切回：直达栈顶页</text>
+  <text x="1269" y="194" text-anchor="middle" class="sans" font-size="12" fill="#334155">fork 新进程灌回 Bundle</text>
+  <text x="1269" y="214" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#0FA968">跳过 Splash 与首页！</text>
+
+  <rect x="728" y="244" width="626" height="50" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="744" y="274" class="sans" font-size="12.5" font-weight="600" fill="#991B1B">验真标准：用 adb shell am kill &lt;pkg&gt; 演练，严禁停留在应用内用滑屏替代测试</text>
+
+  <!-- ==================== BOTTOM SECTION: 4-Layer Matrix + Safe Fallback ==================== -->
+  <rect x="32" y="328" width="1336" height="278" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="46" y="340" width="1308" height="30" rx="8" fill="#0F172A"/>
+  <text x="62" y="360" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">四层状态存储存续矩阵 &amp; 深层栈顶无首页依赖安全自愈闭环</text>
+
+  <!-- 4 Storage Layer Columns -->
+  <rect x="46" y="384" width="296" height="106" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="60" y="408" class="sans" font-size="13" font-weight="700" fill="#0F172A">1. View 临时字段</text>
+  <text x="60" y="432" class="sans" font-size="12" fill="#475569">寿命：仅单次视图树存活期</text>
+  <text x="60" y="454" class="sans" font-size="12" fill="#475569">场景：动画进度、手势瞬时偏移</text>
+  <text x="60" y="476" class="sans" font-size="11.5" font-weight="600" fill="#475569">随旋转与退栈直接抛弃</text>
+
+  <rect x="356" y="384" width="320" height="106" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="370" y="408" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">2. ViewModel 内存态</text>
+  <text x="370" y="432" class="sans" font-size="12" fill="#334155">寿命：跨配置变更，Process Death 归零</text>
+  <text x="370" y="454" class="sans" font-size="12" fill="#334155">场景：已解析大列表、聚合 StateFlow</text>
+  <text x="370" y="476" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">重进可按路由键重建补拉，无需序列化</text>
+
+  <rect x="690" y="384" width="324" height="106" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="704" y="408" class="mono" font-size="13" font-weight="700" fill="#92400E">3. SavedStateHandle (Bundle)</text>
+  <text x="704" y="432" class="sans" font-size="12" fill="#334155">寿命：跨杀进程；受进程 Binder 1MB 约束</text>
+  <text x="704" y="454" class="sans" font-size="12" fill="#334155">场景：Tab/筛选/草稿/实体 ID/截止时间戳</text>
+  <text x="704" y="476" class="sans" font-size="11.5" font-weight="700" fill="#991B1B">严禁塞大列表对象引发 TransactionTooLarge</text>
+
+  <rect x="1028" y="384" width="326" height="106" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1042" y="408" class="sans" font-size="13" font-weight="700" fill="#065F46">4. Room / DataStore 磁盘真相</text>
+  <text x="1042" y="432" class="sans" font-size="12" fill="#334155">寿命：跨划掉任务与重启，按账号隔离</text>
+  <text x="1042" y="454" class="sans" font-size="12" fill="#334155">场景：凭据、权威缓存、未决写单意图</text>
+  <text x="1042" y="476" class="sans" font-size="11.5" font-weight="600" fill="#0FA968">不可丢失业务的唯一安全港</text>
+
+  <!-- 3 Recovery Guardrails Bottom Strip -->
+  <rect x="46" y="504" width="424" height="86" rx="9" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="62" y="528" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">自愈 1｜三态会话门卫防误踢登录</text>
+  <text x="62" y="550" class="sans" font-size="12" fill="#334155">区分 Restoring / Authenticated / Guest，</text>
+  <text x="62" y="570" class="sans" font-size="12" fill="#1F6FEB">异步读盘未就绪前绝不误判为游客并踢走</text>
+
+  <rect x="488" y="504" width="424" height="86" rx="9" fill="#F8FAFC" stroke="#6EE7B7" stroke-width="1.1"/>
+  <text x="504" y="528" class="sans" font-size="13" font-weight="700" fill="#065F46">自愈 2｜按路由键懒补实体（不依赖首页）</text>
+  <text x="504" y="550" class="sans" font-size="12" fill="#334155">凭证就绪后按 userId + entityId 查盘/拉单</text>
+  <text x="504" y="570" class="sans" font-size="12" fill="#065F46">详情，不强行预热首页且附带代次保护</text>
+
+  <rect x="930" y="504" width="424" height="86" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="946" y="528" class="sans" font-size="13" font-weight="700" fill="#991B1B">自愈 3｜截止时间戳判过期 + 查单优先</text>
+  <text x="946" y="550" class="sans" font-size="12" fill="#334155">超时弹窗安全退回编辑态保留草稿不盲发；</text>
+  <text x="946" y="570" class="sans" font-size="12" fill="#991B1B">磁盘有 pending 意图则优先查单对账</text>
 </svg>

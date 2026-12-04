@@ -1,83 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 400" width="1040" height="400" role="img" aria-labelledby="t32 d32">
-  <title id="t32">View 与 Jetpack Compose 混合栈架构边界</title>
-  <desc id="d32">展示单一 Fragment 导航宿主、共享 ViewModel 状态流、唯一设计 Token 源、ComposeView 视图生命周期销毁策略以及禁止在 RecyclerView 行内嵌套 ComposeView 的边界。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img">
+  <title>View 与 Jetpack Compose 混合栈架构边界与重组治理</title>
+  <desc>上部左右对照 Compose 重组治理核心法则（状态延迟到 Drawing 阶段、Strong Skipping 与禁用伪 @Immutable）和生产级选型分工；下部呈现 View 与 Compose 混合栈五条硬工程边界（单一 Fragment 导航宿主 + OnBackPressedDispatcher、ViewCompositionStrategy、单一 StateFlow、Token 与防重复 sp 缩放、不进高复用列表行）。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .dt { font-size: 13px; font-weight: 700; fill: #F8FAFC; }
-      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
     </style>
-    <filter id="s32" x="-3%" y="-3%" width="106%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="a32-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
-    </marker>
-    <marker id="a32-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
-    </marker>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="400" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="398" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Jetpack Compose 重组治理与 View 混合栈五条硬边界</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">不搞一刀切全面重写：高频列表与图表守在 View，强状态联动表单用 Compose，并以单一导航/状态/Token 骨架桥接</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
-  <text x="43" y="37" class="sans h1">View 与 Jetpack Compose 混合栈工程边界</text>
+  <!-- ==================== TOP LEFT: Compose Recomposition Optimization ==================== -->
+  <rect x="32" y="92" width="664" height="252" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="46" y="104" width="636" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="62" y="124" class="sans" font-size="14.5" font-weight="700" fill="#065F46">Compose 性能核心：状态下推到最小作用域 + Strong Skipping</text>
 
-  <!-- Top Shared Host -->
-  <g filter="url(#s32)">
-    <rect x="28" y="56" width="984" height="58" rx="11" fill="#0F172A"/>
-  </g>
-  <text x="520" y="81" text-anchor="middle" class="sans dt">唯一导航宿主：Single Activity + Fragment 多返回栈</text>
-  <text x="520" y="100" text-anchor="middle" class="sans ds">不引入第二套 Navigation Compose 路由栈 · 统一转场、系统返回键与软键盘策略</text>
+  <rect x="46" y="148" width="636" height="84" rx="9" fill="#F8FAFC" stroke="#6EE7B7" stroke-width="1.1"/>
+  <text x="62" y="170" class="sans" font-size="13" font-weight="700" fill="#065F46">1. 状态延迟读取直达绘制阶段（跳过组合与布局阶段）</text>
+  <text x="62" y="194" class="mono" font-size="12" font-weight="600" fill="#0F172A">Box(Modifier.graphicsLayer { alpha = animatedAlphaState.value })</text>
+  <text x="62" y="216" class="sans" font-size="12" fill="#334155">反例：父级直接读值每帧触发整棵父与兄弟组件重组；正例：直达 RenderNode 绘制阶段</text>
 
-  <!-- Down arrows to View & Compose -->
-  <line x1="274" y1="114" x2="274" y2="140" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#a32-blue)"/>
-  <line x1="766" y1="114" x2="766" y2="140" stroke="#0FA968" stroke-width="1.7" marker-end="url(#a32-green)"/>
+  <rect x="46" y="244" width="636" height="86" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="62" y="266" class="sans" font-size="13" font-weight="700" fill="#92400E">2. Strong Skipping、稳定 Key 与编译器报告诊断</text>
+  <text x="62" y="288" class="sans" font-size="12" fill="#334155">• LazyColumn 必配稳定业务 key；Strong Skipping 下不稳定 List 按 === 判等（重拷贝照样失效）</text>
+  <text x="62" y="310" class="sans" font-size="12" fill="#991B1B">• 严禁将真可变对象伪标 @Immutable（会造成界面完全不刷新！）；用 Compiler Metrics 查不稳定源</text>
 
-  <!-- Left: View / XML Side -->
-  <g filter="url(#s32)">
-    <rect x="28" y="146" width="474" height="122" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
-    <path d="M 28 158 Q 28 146 40 146 L 490 146 Q 502 146 502 158 L 502 182 L 28 182 Z" fill="#EFF6FF"/>
-  </g>
-  <text x="48" y="169" class="sans node" fill="#1E3A8A">View / XML 负责区域</text>
-  <text x="48" y="204" class="sans sub">• 高频列表（RecyclerView + DiffUtil Payload）</text>
-  <text x="48" y="226" class="sans sub">• 专业自定义 Canvas 图表与复杂手势仲裁</text>
-  <text x="48" y="248" class="mono sub" fill="#1E40AF">收集方式：repeatOnLifecycle(STARTED)</text>
+  <!-- ==================== TOP RIGHT: Coexistence Matrix ==================== -->
+  <rect x="716" y="92" width="652" height="252" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="730" y="104" width="624" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="746" y="124" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">混合宿主布局与技术选型分工（AndroidView / ComposeView）</text>
 
-  <!-- Right: Compose Side -->
-  <g filter="url(#s32)">
-    <rect x="538" y="146" width="474" height="122" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.4"/>
-    <path d="M 538 158 Q 538 146 550 146 L 1000 146 Q 1012 146 1012 158 L 1012 182 L 538 182 Z" fill="#ECFDF5"/>
-  </g>
-  <text x="558" y="169" class="sans node" fill="#065F46">Jetpack Compose 负责区域（页面 / 弹层粒度）</text>
-  <text x="558" y="204" class="sans sub">• 复杂联动表单、倒计时确认抽屉、时间线与设置页</text>
-  <text x="558" y="226" class="mono sub" fill="#047857">策略：DisposeOnViewTreeLifecycleDestroyed</text>
-  <text x="558" y="248" class="mono sub" fill="#047857">收集方式：collectAsStateWithLifecycle()</text>
+  <rect x="730" y="148" width="624" height="54" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="746" y="170" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">View 高优区：高频局部微刷新长列表 + 零分配 Canvas 图表 + SurfaceView 视频</text>
+  <text x="746" y="190" class="sans" font-size="12" fill="#334155">完全掌控 ViewHolder 四级缓存、Payload 局部绑定、pointerId 交接与独立硬件图层</text>
 
-  <!-- Bottom Shared Foundation (2 Bridges + 1 Redline) -->
-  <g filter="url(#s32)">
-    <rect x="28" y="288" width="314" height="88" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
-  </g>
-  <text x="48" y="314" class="sans node" fill="#1E3A8A">共享状态单一真相</text>
-  <text x="48" y="336" class="sans sub">View 与 Compose 读取同一份</text>
-  <text x="48" y="355" class="mono sub" fill="#1E40AF">ViewModel / Repository StateFlow</text>
+  <rect x="730" y="212" width="624" height="54" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.1"/>
+  <text x="746" y="234" class="sans" font-size="12.5" font-weight="700" fill="#065F46">Compose 高杠杆区：强联动复杂表单 · 二次确认抽屉 · 设置页 · 设计组件库</text>
+  <text x="746" y="254" class="sans" font-size="12" fill="#334155">Fragment 内嵌 ComposeView，声明式状态映射消灭数十处命令式显隐同步漏改 Bug</text>
 
-  <g filter="url(#s32)">
-    <rect x="362" y="288" width="316" height="88" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
-  </g>
-  <text x="382" y="314" class="sans node" fill="#065F46">唯一设计 Token 源</text>
-  <text x="382" y="336" class="sans sub">Compose 主题桥接 XML 色彩资源</text>
-  <text x="382" y="355" class="sans sub">深浅色与业务色板双端零割裂</text>
+  <rect x="730" y="276" width="624" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="746" y="298" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">互操作诊断边界：用 Layout Inspector + 重组计数精准反查读取点</text>
+  <text x="746" y="318" class="sans" font-size="12" fill="#475569">看「重组次数（Recomposition）vs 跳过次数（Skip）」，定位是哪个状态读取触发整树重跑</text>
 
-  <g filter="url(#s32)">
-    <rect x="698" y="288" width="314" height="88" rx="11" fill="#FEF2F2" stroke="#FCA5A5"/>
-  </g>
-  <text x="718" y="314" class="sans node" fill="#991B1B">严守粒度红线</text>
-  <text x="718" y="336" class="sans sub">混用停在页面与 BottomSheet 级</text>
-  <text x="718" y="355" class="sans sub">严禁在 RecyclerView 行内嵌 ComposeView</text>
+  <!-- ==================== BOTTOM: 5 Hard Interop Boundaries ==================== -->
+  <rect x="32" y="364" width="1336" height="234" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="46" y="376" width="1308" height="30" rx="8" fill="#0F172A"/>
+  <text x="62" y="396" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">生产级 View + Compose 混合栈必须死守的五条工程硬边界</text>
+
+  <!-- 5 cards in a row -->
+  <rect x="46" y="420" width="248" height="162" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="60" y="444" class="sans" font-size="13" font-weight="700" fill="#991B1B">1. 单一导航与返回调度</text>
+  <text x="60" y="468" class="sans" font-size="12" fill="#334155">• Fragment 统一管多 Tab 栈</text>
+  <text x="60" y="490" class="sans" font-size="12" fill="#991B1B">• 严禁再塞 Navigation Compose</text>
+  <text x="60" y="512" class="sans" font-size="12" fill="#334155">• 走 OnBackPressedDispatcher</text>
+  <text x="60" y="534" class="sans" font-size="12" fill="#334155">• BackHandler 仅在弹层可见</text>
+  <text x="60" y="554" class="sans" font-size="12" fill="#334155">  激活，避免一次返回退两层</text>
+
+  <rect x="310" y="420" width="248" height="162" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="324" y="444" class="sans" font-size="13" font-weight="700" fill="#92400E">2. 视图销毁同步清组合</text>
+  <text x="324" y="468" class="sans" font-size="12" fill="#334155">• Fragment 进退返回栈时旧视图</text>
+  <text x="332" y="488" class="sans" font-size="12" fill="#334155">销毁但实例尚存</text>
+  <text x="324" y="512" class="mono" font-size="11.5" font-weight="700" fill="#92400E">• DisposeOnViewTree</text>
+  <text x="332" y="530" class="mono" font-size="11.5" font-weight="700" fill="#92400E">  LifecycleDestroyed</text>
+  <text x="324" y="554" class="sans" font-size="12" fill="#92400E">防止退栈后旧组合记忆泄漏</text>
+
+  <rect x="574" y="420" width="248" height="162" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="588" y="444" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">3. 单一 StateFlow 源</text>
+  <text x="588" y="468" class="sans" font-size="12" fill="#334155">• View 与 Compose 共享同个</text>
+  <text x="596" y="488" class="sans" font-size="12" fill="#334155">ViewModel 状态流</text>
+  <text x="588" y="512" class="mono" font-size="11.5" fill="#1F6FEB">• repeatOnLifecycle(STARTED)</text>
+  <text x="588" y="534" class="mono" font-size="11.5" fill="#0FA968">• collectAsStateWithLifecycle</text>
+  <text x="588" y="556" class="sans" font-size="12" fill="#1E3A8A">统一感知前后台可见性启停</text>
+
+  <rect x="838" y="420" width="248" height="162" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="852" y="444" class="sans" font-size="13" font-weight="700" fill="#065F46">4. 唯一 Token 与防双放</text>
+  <text x="852" y="468" class="sans" font-size="12" fill="#334155">• 深浅色 / 涨跌配色从 XML 及</text>
+  <text x="860" y="488" class="sans" font-size="12" fill="#334155">偏好流统一桥接进 Theme</text>
+  <text x="852" y="512" class="sans" font-size="12" font-weight="600" fill="#991B1B">• 禁把 XML dimen 转 px 后</text>
+  <text x="860" y="532" class="sans" font-size="12" font-weight="600" fill="#991B1B">又当 sp 喂给 Compose</text>
+  <text x="852" y="556" class="sans" font-size="12" fill="#065F46">（避开系统非线性字体双重放大）</text>
+
+  <rect x="1102" y="420" width="252" height="162" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="1116" y="444" class="sans" font-size="13" font-weight="700" fill="#0F172A">5. 混用停在页面弹层</text>
+  <text x="1116" y="468" class="sans" font-size="12" fill="#334155">• 勿在高频滚动 RecyclerView</text>
+  <text x="1124" y="488" class="sans" font-size="12" fill="#334155">单行 Item 内嵌 ComposeView</text>
+  <text x="1116" y="512" class="sans" font-size="12" fill="#334155">• 避免滑入复用引发高频重组合</text>
+  <text x="1116" y="534" class="sans" font-size="12" fill="#334155">• 异构嵌套滚动须评估</text>
+  <text x="1116" y="554" class="mono" font-size="11.5" fill="#1F6FEB">  NestedScrollInterop 协调</text>
 </svg>

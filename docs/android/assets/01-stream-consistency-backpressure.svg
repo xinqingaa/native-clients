@@ -1,99 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 360" width="1040" height="360" role="img" aria-labelledby="t3 d3">
-  <title id="t3">实时流一致性校验与高频背压双轨消费管线</title>
-  <desc id="d3">展示 WebSocket 收包有界缓冲、epoch 与 sequence 一致性校验、缺口重拉快照以及行情合批与强一致消息直通的双轨分发。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 600" width="1400" height="600" role="img">
+  <title>实时流一致性屏障与高频背压双轨消费管线</title>
+  <desc>展示实时数据流端到端四级处理：OkHttp 回调入口有界队列熔断（防积压 OOM）、单协程串行化 epoch+sequence 连续性校验与缺口重拉基准快照、三类高频竞态防线，以及高频可覆盖轨道与强一致零延迟轨道的双轨背压分流。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .tag { font-size: 11px; font-weight: 600; }
     </style>
-    <filter id="sh3" x="-3%" y="-3%" width="106%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="p-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="p-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
-    <marker id="p-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
-    </marker>
-    <marker id="p-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="360" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="358" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="598" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">实时流一致性屏障与高频背压双轨消费管线</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">入口有界队列防 OOM，单协程定序 epoch + sequence 防缺口算错，双轨分流兼顾列表流畅度与交易零延迟</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
-  <text x="43" y="37" class="sans h1">实时流一致性屏障与高频背压双轨消费管线</text>
+  <!-- ==================== STAGE 1: Bounded Ingress ==================== -->
+  <rect x="32" y="96" width="286" height="316" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="108" width="258" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="128" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">1. 入口有界熔断</text>
 
-  <!-- Stage 1: Bounded Channel -->
-  <g filter="url(#sh3)">
-    <rect x="28" y="114" width="182" height="96" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
-  </g>
-  <text x="119" y="142" text-anchor="middle" class="sans node" fill="#1E3A8A">有界收包缓冲</text>
-  <text x="119" y="164" text-anchor="middle" class="mono sub">Channel(64)</text>
-  <text x="119" y="185" text-anchor="middle" class="sans sub">IO 线程非阻塞入队</text>
+  <text x="48" y="164" class="mono" font-size="12.5" font-weight="700" fill="#0F172A">OkHttp onMessage (IO)</text>
+  <text x="48" y="188" class="sans" font-size="12.5" fill="#334155">20–30 msg/s 高频推流</text>
+  <text x="48" y="210" class="mono" font-size="12" fill="#1F6FEB">channel.trySend(frame)</text>
+  <text x="48" y="232" class="sans" font-size="12" fill="#475569">固定容量有界（如 64）</text>
 
-  <!-- Overflow fail-fast branch -->
-  <path d="M 119 210 L 119 276" stroke="#D93848" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#p-red)"/>
-  <text x="129" y="250" class="sans tag" fill="#D93848">队列满</text>
+  <rect x="48" y="252" width="254" height="142" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="62" y="276" class="sans" font-size="13" font-weight="700" fill="#991B1B">队列写满：立即熔断重连</text>
+  <text x="62" y="300" class="sans" font-size="12" fill="#334155">• 消费者严重积压已无法保证</text>
+  <text x="72" y="320" class="sans" font-size="12" fill="#334155">序号连续性</text>
+  <text x="62" y="344" class="sans" font-size="12" font-weight="600" fill="#991B1B">• 宁可 ws.cancel() 重连拉</text>
+  <text x="72" y="364" class="sans" font-size="12" font-weight="600" fill="#991B1B">一张最新 snapshot 瞬间追平</text>
+  <text x="62" y="384" class="sans" font-size="11.5" fill="#991B1B">绝不无界缓存 OOM 拖死进程</text>
 
-  <line x1="210" y1="162" x2="254" y2="162" stroke="#475569" stroke-width="1.8" marker-end="url(#p-slate)"/>
+  <line x1="320" y1="254" x2="352" y2="254" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- Stage 2: Consistency Gate -->
-  <g filter="url(#sh3)">
-    <rect x="260" y="106" width="218" height="112" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  </g>
-  <text x="369" y="134" text-anchor="middle" class="sans node">一致性校验闸门</text>
-  <text x="369" y="156" text-anchor="middle" class="mono sub">1. epoch 匹配当前会话</text>
-  <text x="369" y="176" text-anchor="middle" class="mono sub">2. seq == lastSeq + 1</text>
-  <text x="369" y="196" text-anchor="middle" class="mono sub">3. sessionId 切号屏障</text>
+  <!-- ==================== STAGE 2: Epoch + Sequence Gate ==================== -->
+  <rect x="356" y="96" width="374" height="316" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="370" y="108" width="346" height="30" rx="8" fill="#FFFBEB"/>
+  <text x="384" y="128" class="sans" font-size="14" font-weight="700" fill="#92400E">2. 单协程串行定序屏障（epoch + seq）</text>
 
-  <!-- Gap / Epoch mismatch branch -->
-  <path d="M 369 218 L 369 276" stroke="#D93848" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#p-red)"/>
-  <text x="379" y="250" class="sans tag" fill="#D93848">缺口 / 变更</text>
+  <rect x="370" y="152" width="346" height="72" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="384" y="176" class="mono" font-size="12.5" font-weight="700" fill="#0F172A">1. frame.epoch == currentEpoch ?</text>
+  <text x="384" y="200" class="sans" font-size="12" fill="#991B1B">不匹配：服务端内存已重置，旧基线作废，整条重连</text>
 
-  <!-- Bottom Recovery Box shared by Overflow & Gap -->
-  <rect x="28" y="282" width="450" height="50" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
-  <text x="253" y="312" text-anchor="middle" class="sans node" fill="#991B1B">快速熔断重连 → 拉取全量 Snapshot 重置序号基线</text>
+  <rect x="370" y="236" width="346" height="84" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="384" y="260" class="mono" font-size="12.5" font-weight="700" fill="#065F46">2. delta.seq == lastSeq + 1 ?</text>
+  <text x="384" y="284" class="sans" font-size="12" fill="#065F46">✓ 连续增量：推进 lastSeq = delta.seq 放行下游</text>
+  <text x="384" y="306" class="sans" font-size="12" fill="#991B1B">✕ 断号跳跃（缺包）：熔断订阅并重订全量 snapshot</text>
 
-  <!-- Fork to Dual Track -->
-  <path d="M 478 142 L 516 142 L 516 112 L 552 112" fill="none" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#p-blue)"/>
-  <path d="M 478 182 L 516 182 L 516 226 L 552 226" fill="none" stroke="#0FA968" stroke-width="1.8" marker-end="url(#p-green)"/>
+  <rect x="370" y="332" width="346" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="384" y="354" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">多线程串行护栏</text>
+  <text x="384" y="376" class="sans" font-size="12" fill="#334155">收包定序→合批全走单协程，消灭多线程共享状态乱序</text>
 
-  <!-- Track A: High-frequency coalescing -->
-  <g filter="url(#sh3)">
-    <rect x="558" y="66" width="248" height="92" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
-  </g>
-  <text x="682" y="92" text-anchor="middle" class="sans node" fill="#1E3A8A">轨道 A · 高频可覆盖增量</text>
-  <text x="682" y="114" text-anchor="middle" class="sans sub">行情报价 / K 线最新柱</text>
-  <text x="682" y="136" text-anchor="middle" class="mono tag" fill="#1F6FEB">160ms 窗口 · latest-wins 合批</text>
+  <!-- Split arrows into Dual Track -->
+  <path d="M 732 210 L 764 210 L 764 176 L 788 176" fill="none" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <path d="M 732 290 L 764 290 L 764 334 L 788 334" fill="none" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
 
-  <!-- Track B: Immediate pass-through -->
-  <g filter="url(#sh3)">
-    <rect x="558" y="180" width="248" height="92" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
-  </g>
-  <text x="682" y="206" text-anchor="middle" class="sans node" fill="#065F46">轨道 B · 强一致 / 基准帧</text>
-  <text x="682" y="228" text-anchor="middle" class="sans sub">全量 Snapshot / 订单 / 账户变化</text>
-  <text x="682" y="250" text-anchor="middle" class="mono tag" fill="#0FA968">0 延迟直通 · 立即生效</text>
+  <!-- ==================== STAGE 3: Dual-Track Backpressure ==================== -->
+  <rect x="792" y="96" width="576" height="316" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="806" y="108" width="548" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="820" y="128" class="sans" font-size="14" font-weight="700" fill="#065F46">3. 双轨背压分流消费（保 UI 流畅 + 保交易及时）</text>
 
-  <!-- Merge to UI -->
-  <path d="M 806 112 L 836 112 L 836 162 L 856 162" fill="none" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#p-blue)"/>
-  <path d="M 806 226 L 836 226 L 836 176 L 856 176" fill="none" stroke="#0FA968" stroke-width="1.8" marker-end="url(#p-green)"/>
+  <!-- Track A -->
+  <rect x="806" y="150" width="548" height="118" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.3"/>
+  <rect x="822" y="162" width="184" height="24" rx="6" fill="#1F6FEB"/>
+  <text x="914" y="179" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">轨道 A｜高频可覆盖状态流</text>
+  <text x="1020" y="179" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">列表报价 / 实时跳动行</text>
+  <text x="822" y="210" class="sans" font-size="12.5" fill="#334155">• 100–200ms 时间窗合批，按 key 做 latest-wins（新值覆旧值）</text>
+  <text x="822" y="234" class="sans" font-size="12.5" fill="#334155">• 窗口结束一次性批量发射 + DiffUtil Payload 局部刷新，守住 16.6ms</text>
+  <text x="822" y="256" class="mono" font-size="11.5" font-weight="600" fill="#1F6FEB">典型载体：StateFlow / conflate（同口径校准延迟与流畅度平衡点）</text>
 
-  <!-- Stage 4: UI Layer -->
-  <g filter="url(#sh3)">
-    <rect x="862" y="106" width="150" height="126" rx="12" fill="#0F172A"/>
-  </g>
-  <text x="937" y="140" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">UI 局部刷新</text>
-  <text x="937" y="166" text-anchor="middle" class="mono" font-size="11" fill="#93C5FD">StateFlow</text>
-  <text x="937" y="188" text-anchor="middle" class="mono" font-size="11" fill="#6EE7B7">DiffUtil Payload</text>
-  <text x="937" y="212" text-anchor="middle" class="sans" font-size="11" fill="#CBD5E1">稳定 60fps 无闪烁</text>
+  <!-- Track B -->
+  <rect x="806" y="280" width="548" height="114" rx="9" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <rect x="822" y="292" width="184" height="24" rx="6" fill="#0FA968"/>
+  <text x="914" y="309" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">轨道 B｜强一致零延迟事件</text>
+  <text x="1020" y="309" class="sans" font-size="12.5" font-weight="700" fill="#065F46">全量 snapshot / 成交 / 余额变更</text>
+  <text x="822" y="340" class="sans" font-size="12.5" fill="#334155">• 彻底绕过时间窗合并延时，0 延迟直通状态层与持久落盘</text>
+  <text x="822" y="364" class="sans" font-size="12.5" fill="#065F46">• 重连后基准快照瞬间刷新摘除陈旧提示，成交流逐条有序不丢失</text>
+  <text x="822" y="384" class="mono" font-size="11.5" font-weight="600" fill="#0FA968">典型载体：Channel / 有序事务提交</text>
+
+  <!-- ==================== BOTTOM: 3 Race Condition Guards ==================== -->
+  <rect x="32" y="432" width="1336" height="142" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <rect x="46" y="444" width="1308" height="28" rx="7" fill="#0F172A"/>
+  <text x="62" y="463" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">高频异步叠加三类并发竞态防线（防止状态倒退、闪白屏与跨号串写）</text>
+
+  <rect x="46" y="484" width="424" height="76" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="62" y="506" class="sans" font-size="13" font-weight="700" fill="#92400E">1. 断网 / 重连窗口期</text>
+  <text x="62" y="528" class="sans" font-size="12" fill="#334155">保留末帧已验证数据 + 轻量 Stale 提示</text>
+  <text x="62" y="548" class="sans" font-size="12" fill="#92400E">新 snapshot 到达后无缝覆写摘标，禁止闪白屏</text>
+
+  <rect x="488" y="484" width="424" height="76" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="504" y="506" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">2. 首屏慢 HTTP vs 实时 WS 覆写</text>
+  <text x="504" y="528" class="sans" font-size="12" fill="#334155">写入前核对当前是否已在活跃 WS 订阅</text>
+  <text x="504" y="548" class="sans" font-size="12" fill="#1F6FEB">比较 asOf 时间戳，禁止慢 HTTP 覆盖最新推流</text>
+
+  <rect x="930" y="484" width="424" height="76" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="946" y="506" class="sans" font-size="13" font-weight="700" fill="#991B1B">3. 切号 / 登出时旧请求迟到</text>
+  <text x="946" y="528" class="sans" font-size="12" fill="#334155">单调递增 sessionId + cancel() 旧 SessionScope</text>
+  <text x="946" y="548" class="sans" font-size="12" fill="#991B1B">提交临界区校验 requestSessionId == current</text>
 </svg>

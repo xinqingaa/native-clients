@@ -1,223 +1,184 @@
 # 02｜并发调度、冷启动、组件生命周期与进程重建
 
-在 Android 客户端开发中，绝大多数诡异的线上 Bug——偶发空指针崩溃、切换账号串数据、退后台再回来表单全丢、冷启动卡白屏 5 秒——追根溯源，往往不是某段业务逻辑写错了，而是**没有把“任务活多久”和“状态归谁管”对齐到 Android 的四层生命周期上**。
+在 Android 客户端开发中，绝大多数诡异的线上事故——偶发空指针闪退、切换账号串出前任数据、退到后台拍张照片再切回表单全空、冷启动首屏白屏 5 秒——追根溯源，往往不是某条业务规则算错了，而是**没有把“任务活多久”和“状态归谁管”严谨对齐到 Android 的四层生命周期与多线程并发边界上**。
 
-本文围绕 **四层作用域与并发隔离、冷启动关键路径调度、组件生命周期与进程被杀（Process Death）恢复** 三个通用核心场景，梳理 Android 架构设计中最关键的寿命边界。
+本文的**全局核心矛盾**在于：**极速冷启动、无感状态存续的体验诉求，与多线程共享内存串写、Fragment 视图离屏销毁及 Android 后台低内存杀进程（Process Death）破坏内存态之间的冲突**。治理并发与寿命边界时，重点盯紧三个定量维度：
 
-> **前置基础回查**：本文大量依赖协程的 `SupervisorJob`、协作式取消以及 Android 的 `Binder` 1MB 上限与 `Fragment` 双生命周期，若尚未建立直觉，建议先阅读 [00-2 Kotlin 语言体系与协程并发](00-2-kotlin-language-and-coroutines.md) 与 [00-1 Android 平台底座、四大组件与工具链](00-1-android-fundamentals.md)。
+1. **TTID / TTFD / Fresh Ready 启动里程碑分布**（严格区分首次无缓存与常规热缓存样本）；
+2. **切号与退页场景下的异步写回串污率**（`sessionId` 屏障拦截验证，目标为 `0`）；
+3. **`adb shell am kill` 制造真实进程死亡后，栈顶深层页面直接恢复成功率**。
 
 ![Android 应用寿命层次与结构化并发作用域总览](assets/02-overview-lifecycle-scope.svg)
 
 ---
 
-## 1. 四层作用域与结构化并发隔离
+## 1. 四层显式作用域与并发防串写隔离
 
-### 1.1 主线程模型与多线程现实
+### 1.1 多线程共享内存下的两类高频事故
 
-Android 应用进程启动时，主线程由 `Looper` + `MessageQueue` + `Handler` 构成单线程消息循环，所有组件生命周期回调、输入事件分发与视图绘制都在这条线程上串行执行。而网络 I/O、数据库读写、图片解码与指标计算则分散在多个后台线程池上。
+Android 主线程运行单线程 `Looper` 处理生命周期回调与界面绘制，而网络 I/O、数据库与密集计算跑在真正的多核共享内存线程池（`Dispatchers.IO` / `Dispatchers.Default`）上。一旦没有清晰的作用域边界，立刻会爆发两类事故：
+- **寿命错配泄漏**：视图已经销毁或页面已关闭，后台协程仍在继续运行并在回调时操作死视图或写入过期状态；
+- **跨账号污染**：用户从账号 A 切到账号 B 时，导航栈里的页面容器往往还活着，账号 A 尚未返回的慢请求随后抵达并落盘，把账号 A 的私有资产写进账号 B 的界面或本地表。
 
-与单线程事件循环模型不同，Android 后台协程运行在**真正的多核共享内存线程**上（`Dispatchers.IO` / `Dispatchers.Default`）。一旦缺乏清晰的作用域归属，就会立刻暴露两类典型事故：
-- **生命周期泄漏**：页面已经关闭，发起请求的协程还在后台跑，返回后直接操作已销毁的视图或把旧数据塞进全局缓存；
-- **跨账号污染**：用户从账号 A 切到账号 B 时，导航栈里的页面和 `ViewModel` 往往还活着，账号 A 尚未返回的慢请求随后到达并落盘，把账号 A 的私有数据写进了账号 B 的界面或本地表。
+### 1.2 作用域组织与依赖装配选型
 
-### 1.2 用四层显式作用域管住一切任务
+在架构设计上，把全部异步任务粗暴塞进全局单例（或 `GlobalScope`）会导致失控泄漏；反过来把所有任务全挂在 `viewModelScope` 下，既管不住跨多页面的共享会话（如私有长连接与 401 刷新），在切账号时也无法保证旧账号下存活的页面协程全部停止。
 
-把所有异步任务按“**应该随谁一起结束**”划归到四类所有者，分别审查取消和提交权限；页面与账号的寿命会交叉，不能假定所有协程天然构成同一棵树：
+工业界稳健方案是**按“应该随谁一起死亡”划定四层显式作用域**（在依赖装配上，中大型重掌控工程可采用透明的**显式手写作用域容器 `AppContainer + SessionContainer`**，超大型多团队则可用 **Hilt** 编译期生成，两者的作用域生命周期铁律完全一致）：
 
 | 作用域层级 | 存活区间 | 应该承载什么 | 严禁放什么 |
 | --- | --- | --- | --- |
-| **`AppScope`** | 进程创建 → 进程终止 | 网络客户端、数据库单例、冷启动编排、全局公共流 | 依赖具体登录用户的私有请求或页面回调 |
-| **`SessionScope`** | 登录成功 → 登出 / 切号立即 `cancel()` | 当前用户的私有接口、令牌单飞刷新、私有长连接、未决事务恢复 | 跨越账号边界的全局公共资源 |
-| **`ViewModelScope`** | 页面入栈 → 真正出栈（跨屏幕旋转存活） | 页面 UDF 状态机、分页加载、筛选与表单提交协调 | 持有 `Activity` / `View` / `Context` 引用 |
-| **`ViewLifecycleScope`** | `onCreateView` → `onDestroyView` | 收集 `StateFlow` 驱动 UI、动画与视图级资源绑定 | 耗时业务写操作（视图一销毁就会被意外中断） |
+| **`AppScope`** | 进程创建 → 进程被杀 | 网络基座、数据库实例、冷启动编排、全局公共流 | 依赖当前登录用户的私有请求或单页回调 |
+| **`SessionScope`** | 登录成功 → 登出/切号立即 `cancel()` | 私有接口、令牌单飞刷新、私有 WS 通道、未决事务查单恢复 | 跨越账号边界的全局共享配置 |
+| **`ViewModelScope`** | 页面入栈 → 真正出栈（跨屏幕旋转存活） | 页面 UDF 状态机、分页加载、表单与提交协调 | 持有 `Activity` / `View` / `Context` 引用 |
+| **`ViewLifecycleScope`** | `onCreateView` → `onDestroyView` | 收集 `StateFlow` 驱动 UI、绑定视图级资源 | 耗时写操作或关键提交（视图进返回栈就会被取消） |
 
-在账号切换场景下，单靠 `cancel()` 旧 `SessionScope` 还不够——因为取消是协作式的，处于临界区的慢请求可能恰好在取消信号到达前完成了网络读取。因此，成熟的会话容器需要**双保险**：
-1. 切号瞬间在互斥锁内**先原子递增 `sessionId`、再 `cancel()` 旧 `SessionScope`** 并清空内存态；
-2. 所有私有数据写回内存或磁盘前，统一经过 `commit(requestSessionId)` 屏障校验 `requestSessionId == currentSessionId`，不匹配则静默丢弃。
+### 1.3 切号双保险与提交临界区屏障
 
-### 1.3 视图收集的隐蔽陷阱：`launch` vs `repeatOnLifecycle`
+面对账号切换，**单靠 `SessionScope.cancel()` 是不够的**——因为协程取消是协作式的，一条正在临界区跑完网络解析准备切 IO 线程落盘的慢请求，可能恰好赶在取消检测前完成读取。因此会话边界必须设立**双保险**：
+1. 切号瞬间在串行互斥锁内**先原子递增 `sessionGeneration`、再 `cancel()` 旧 `SessionScope`** 并清空内存快照；
+2. 所有私有数据写入内存或本地表前，**必须在最终发布/落盘的同一个串行边界里校验代次**——绝不能在网络返回时先校验一次、切到 IO 线程挂起后再落盘，中间的挂起缝隙照样允许切号穿透！
 
-在 Fragment 中收集 `StateFlow` 时，为什么所有官方指南都反复禁止直接写 `lifecycleScope.launch`？沿着真实的用户操作走一遍时序就能彻底看清：
+```kotlin
+// 校验代次与写入动作必须落在同一串行/事务临界区，不能在校验后再次挂起让出执行权
+suspend fun <T> commitIfCurrent(requestGen: Long, writeBlock: suspend () -> T): T? =
+    commitMutex.withLock {
+        if (requestGen != currentSessionGeneration) return@withLock null
+        writeBlock()
+    }
+```
 
-1. **错误写法踩坑路径**：用户打开页面 A（`onCreateView` → `onViewCreated`），你在 `onViewCreated` 里调用了 `lifecycleScope.launch { uiState.collect { ... } }`。接着用户点击跳转页面 B，A 被压入返回栈——此时 Android 会回调 A 的 `onDestroyView()` 销毁视图树以省内存，但 **A 的 Fragment 实例本身仍活在返回栈里，`lifecycleScope` 根本没有取消**！
-2. **后果爆发**：第一，A 在后台白白继续消费上游数据流并试图操作已销毁的视图引用（引发泄漏或空指针）；第二，当用户按返回键回到 A 时，系统重新回调 `onCreateView` → `onViewCreated`，代码又 `launch` 了一个**全新的收集协程**——页面每进出一次返回栈，后台订阅就多叠一层！
-3. **正确解法（两重保险）**：始终使用 **`viewLifecycleOwner.lifecycleScope`**（绑定视图寿命，进返栈触发 `onDestroyView()` 时彻底销毁协程，杜绝叠加）并配合 **`repeatOnLifecycle(Lifecycle.State.STARTED)`**：页面按 Home 退到后台进入 `onStop` 时，取消本视图的收集；共享上游何时释放连接取决于生产者作用域与共享策略；用户切回前台进入 `onStart` 时，自动重新启动收集并瞬间拿到 `StateFlow` 的最新值刷新画面。
+此外必须厘清**“停止订阅”与“终止业务”的分离**：如果是 K 线走势计算或行情观察流，页面退后台时无订阅者就可以靠 `WhileSubscribed(5000)` 暂停省电；但如果是**一笔已经向服务端受理的交易或提交意图**，绝不能随着用户离开页面取消——它应当由前段先落盘、交由 `SessionScope` 协调查单，页面再回来时只需重新订阅暴露出来的进度流即可。
 
-### 1.4 从“最后谁来收尾”反推任务所有者
+### 1.4 Fragment 视图收集的标准闭环
 
-考虑一个细节：用户从详情页点进编辑页后，旧详情视图可以销毁，详情实体仍在内存；若用户在编辑页切换账号，详情 ViewModel 甚至可能继续存活。这两条寿命线没有固定的包含关系。把所有任务都挂在 viewModelScope 下，能解决旋转时不重复加载，却无法保证旧账号的查询停止。反过来，若所有任务都挂在会话下，反复打开同一页面就可能留下多份无用观察。可以把私有读取限定在会话内，把页面对其结果的订阅限定在视图内，离开页面时释放订阅，切换账号时同时使旧数据失去发布资格。
-
-如何决定收集停止时要不要停生产？假设折线图是唯一的订阅者，界面消失后继续每帧算坐标毫无价值；但一笔已受理的提交若也随图表一起取消，用户回来就只能猜结果。前者可以使用带短宽限期的 WhileSubscribed，配置变更造成的短暂断订不必马上拆掉昂贵资源。后者应先持久化操作意图，由会话协调查询，再把当前进度暴露成可重新收集的状态。订阅者数量决定图表是否值得绘制，服务端是否已受理决定交易该如何结束；用一只生命周期开关同时回答这两个问题会丢失信息。
-
-SupervisorJob 允许一个独立子任务失败后兄弟任务继续，但异常仍需要转换为可理解的状态。一个首页有公共内容和私人摘要，私人摘要超时可以只显示区域错误；如果一项计算需要同时拿到汇率和原币金额，允许半边“成功”反而会生成不可信的结果。这时让同一结构化子作用域内的依赖共同成功或取消更清楚。捕获异常时还要传递 CancellationException，否则离开的页面会把“用户主动返回”当成“网络错误”，触发加载失败提示乃至下一次重试。
-
-再向下看一次提交临界区。协程完成网络读取、检查代次、切换到 IO 线程、落盘，中间每处挂起都可能让出执行权。如果只在网络返回时校验一次，切到 IO 时账号已可能改变。把写入路由到按账号分区的存储，在最终发布点串行校验代次；数据库事务内保证相关实体与版本共同更新。旧任务的清理也应按任务身份注销，不能用无条件置空擦掉新任务的句柄。这样取消负责少做无用功，数据结构本身负责保证迟到结果无法污染当前页面。
+遵循 Fragment 的双生命周期铁律，在视图层消费状态必须组合使用 `viewLifecycleOwner.lifecycleScope` 与 `repeatOnLifecycle(Lifecycle.State.STARTED)`：
+- **为什么缺一不可？** `viewLifecycleOwner` 管的是进出返回栈引发的 `onDestroyView()` 彻底退订销毁，防止回来后叠加重复订阅；`repeatOnLifecycle(STARTED)` 管的是同一视图在 App 按 Home 退后台（`onStop`）时暂停收集、切回前台（`onStart`）时自动重启收集并秒拿 `StateFlow` 最新值。而上游生产者什么时候释放长连接，则由其所在 `SessionScope`/`AppScope` 及 `WhileSubscribed` 策略独立控制。
 
 ---
 
 ## 2. 冷启动关键路径隔离：从 `Application` 到 TTFD
 
-用四层作用域管住任务寿命后，紧接着面临的现实问题是：**App 进程刚诞生那一刻，最顶层的 `AppScope` 里往往塞满了数据库、网络、本地偏好、加密凭据和第三方 SDK 的初始化。如果全部在主线程同步排成一串，用户在首屏看到的就是漫长白屏。**
-
-回顾 [00-1 Android 平台底座、四大组件与工具链](00-1-android-fundamentals.md) 的进程启动链路：系统从 `Zygote` fork 出应用进程后，会依次执行所有清单声明的 `ContentProvider.onCreate()` → `Application.onCreate()` → 首屏 `Activity.onCreate()` → 首帧布局绘制。**这整条链路全跑在主线程上**，任何同步磁盘或网络等待都会直接拉长用户眼前的白屏。
-
-### 2.1 读懂三个真实指标
-
-- **`启动请求` → 首帧呈现（TTID, Time to Initial Display）**：系统拉起进程、创建 Application 与首屏 Activity，直到第一帧绘制上屏。**任何放在 `Application.onCreate` 里的同步建库、读磁盘、反射初始化第三方 SDK 都会直接拉长白屏时间。**
-- **首屏内容就绪（TTFD, Time to Full Display）**：首屏核心业务数据加载完毕、用户真正可以交互，客户端主动调用 `Activity.reportFullyDrawn()` 通知系统打点（系统也会借此生成更准确的 ART 启动配置文件）。
-- **实时新鲜态（Fresh Ready）**：在本地缓存先亮屏的基础上，网络最新快照与长连接同步到达的时刻。
+用作用域管好运行时寿命后，下一个工程硬仗发生在进程刚诞生的前几百毫秒。按系统冷启动链路，`Zygote` fork 出进程后，清单 `ContentProvider.onCreate()` → `Application.onCreate()` → 首屏 `Activity.onCreate()` → 首帧绘制**全在主线程串行执行**。
 
 ![冷启动关键路径阻塞 vs 并行启动 DAG 隔离对比](assets/02-cold-start-dag.svg)
 
-### 2.2 启动编排的三条铁律
+### 2.1 读懂冷启动三大观测指标
 
-1. **同步路径极简化**：`Application.onCreate` 只装配轻量惰性依赖容器（`by lazy`）与必要的主题/探针，把磁盘 I/O（读本地缓存、解密凭据）和网络请求全部移出主线程。
-2. **首屏关键路径严格剪枝**：首屏只等待展示首屏所必需的最小数据集（优先用本地缓存瞬间亮屏，再并行拉取最新核心接口）；二级 Tab 或非核心模块的慢接口（哪怕延迟 5 秒或返回 500）**绝不允许进入首屏汇合屏障**，应延迟到用户切换 Tab 或首屏就绪后再低优先级拉取。
-3. **建立可观测的启动打点**：在开发与基准构建中记录各关键节点的精确时间戳与耗时任务名，并把慢接口注入作为常态化回归手段，避免某个新需求不知不觉把冷启动拖慢几百毫秒。
+- **TTID（Time to Initial Display）**：从点击图标拉起进程到第一帧（骨架或缓存首屏）绘制上屏的耗时，系统自动采集。
+- **TTFD（Time to Full Display）**：首屏核心业务内容就绪、用户真正能交互的时刻，需业务主动调用 `Activity.reportFullyDrawn()` 打点通知系统（系统也会据此优化 ART 的启动热路径 Profile）。
+- **Fresh Ready**：在本地缓存先亮屏的基础上，网络最新快照或长连接首包到达替换完新鲜态的时刻。
 
-### 2.3 消失在 Application 计时器之外的启动成本
+### 2.2 消失在 `Application` 计时器之外的隐蔽启动成本
 
-有一种很有迷惑性的回归：应用自己的 onCreate 计时几乎没变，用户却要更久才看见第一帧。检查最终构建变体的 **Merged Manifest**，往往能发现依赖库通过清单合并注册了 ContentProvider。系统绑定进程、创建 Application 并附加 Context 后，会先在相应进程安装需自动创建的 Provider，再调用 Application.onCreate。SDK 可以在自己的 Provider.onCreate 里读取配置、加载类、注册监听器，于是最昂贵的一段恰好发生在应用计时器启动之前。还要看 provider 的 process 属性，不能把另一进程的工作直接算成本进程的一段串行耗时。
+冷启动治理中最有迷惑性的现象是：“自己代码里的 `Application.onCreate` 耗时只有 15ms，但用户眼前的白屏依然接近 2 秒。”常见隐蔽元凶有三个：
+1. **Merged Manifest 里的三方 `ContentProvider` 抢跑**：系统绑定进程后，会先在 `Application.onCreate` **之前**同步初始化所有声明自启的 `ContentProvider`（注意核查各 Provider 的 `process` 属性，避免错算跨进程工作）。许多三方 SDK 借此在主线程偷偷读配置、建数据库、注册监听。即便引入 AndroidX App Startup 把多个 Provider 合并成一个 `InitializationProvider`，**把 5 个同步读盘动作合并进同一个初始化入口并不会让磁盘变快**；真正有效的是从自动发现清单移除非首屏节点，改为首次用到该功能时按需显式初始化（并核查传递依赖防止被其他自动节点连带提前触发）。
+2. **首次类加载与静态初始化链**：看起来只“new 了一个轻量对象”，但首次触达某个类会触发类加载、校验与静态块执行，顺藤摸瓜拉出一整串反射适配器或序列化引擎。
+3. **`by lazy` 只是平移卡顿**：把建库或读全量配置包进 `by lazy` 确实让 `Application.onCreate` 变快了，但如果首屏绘制第一帧刚好第一次读它，卡顿只是从启动前平移到了首屏卡死。同样，Room 的 `builder` 很轻，但第一次真正查询打开数据库文件与迁移校验很重，主线程切忌用阻塞桥等后台首次开库。
 
-AndroidX App Startup 通过一个 InitializationProvider 发现多个 Initializer，并用 dependencies() 表达先后关系。收益来自合并入口、显式声明依赖以及允许按需初始化。自动发现的 create 仍在启动路径执行；把五个同步读盘的 Provider 合并成五个同步读盘的 Initializer 并不会让磁盘变快。能延迟的节点可按库支持的方式移除自动发现，等第一次真正需要时显式初始化。还要检查它是否是另一个自动节点的传递依赖，否则它仍会抢跑。第三方 SDK 只有在自身支持手动初始化时才能安全迁移，需复核通知、后台组件等绕过首页的入口。[AndroidX App Startup](https://developer.android.com/topic/libraries/app-startup)
+### 2.3 首屏最小关键路径 DAG 剪枝
 
-另一个盲区是“只构造对象”。首次触达某类可能触发类加载、验证、静态字段初始化以及它间接引用的对象；一个看似便宜的单例 getter 可能层层引出序列化适配器。SharedPreferences 的实现可以在后台安排文件加载，但调用线程首次访问未就绪的值仍可能等待。Room 的 builder 与真正打开数据库也要分开量：第一次访问可能伴随文件打开、schema 检查和迁移。Room 默认限制主线程查询；主线程用阻塞桥等待后台查询，效果仍是阻塞首帧。by lazy 只推迟首次触达；第一个访问者在绘制时取值，卡顿就会从启动平移到第一次交互。
-
-### 2.4 画出首屏需要等待的最短依赖图
-
-从“用户此刻能做什么”反向画一张 DAG。每个节点写明输入、输出、执行线程、失败结果，以及哪些入口必须等待它。比如公共列表的展示需要路由和本地行摘要；私有详情另外需要确认身份和对象归属。若画出“全局恢复依赖首页 ViewModel，首页又等全局恢复”的环，就已解释了深层入口为何一直转圈。打破环的方法是把会话恢复移给进程级协调器，并让首页与详情都只消费它的结果。
-
-| 阶段 | 示例节点和依赖边 | 失败或超时如何继续 |
-| --- | --- | --- |
-| 首帧前 | 确定入口与主题，安装轻量容器，绘制有返回操作的页面外壳 | 用本地默认外观和明确的占位态，避免空白窗口 |
-| 首屏可操作 | 读取目标键，按页面需要等待会话或公开缓存，提交一致的本地状态 | 数据为空与尚未读取分开；给无缓存用户错误与重试入口 |
-| 数据更新 | 在身份就绪后请求私有实体，在连接就绪后拉快照 | 保留带时间标记的缓存，过期确认操作须重新校验 |
-| 按需或空闲 | 次级页面预热、非关键 SDK 初始化 | 限并发，可在用户开始交互时让出 CPU 与 IO |
-
-以首屏出现一张缓存卡片为例，读缓存与读取会话可能并行，等两者都完成的时间取决于较慢的一支；若展示的是公开卡片，等待会话这条边甚至可以删除。反过来，登录状态决定私有缓存是否允许展示时，这条边必须保留。把所有工作 launch 到后台却立刻在主线程 join，仍会把最长分支接回首帧。首帧之后同时启动大量预热也会争用 CPU、存储带宽和锁，用户第一次滚动可能比冷启动更慢。因此 DAG 应同时标注**先后依赖**与**资源约束**，用跟踪验证哪条边真正支配了用户等待。
+优化冷启动不是简单把所有初始化都丢进并发池一顿乱跑，而是从**“用户第一眼需要看到什么、立刻能点什么”反向画出一张最短有向无环图（DAG）**：
+- **首帧前（主线程极简化）**：只装配轻量惰性根容器、读取同步主题配置与挂载诊断探针，先画出有返回/骨架的页面外壳；
+- **首屏汇合（严格剪枝）**：并行的异步任务只包含首屏必须的最小数据集（先读本地 Room 缓存瞬间亮屏，同时并行拉取首屏核心接口与恢复会话）；**二级 Tab 的慢接口、历史订单、非核心弹窗哪怕延迟 5 秒或返回 500，也绝不允许进入首屏等待屏障**；
+- **首帧后按需预热（错峰限并发）**：切忌在首帧刚刚上屏那一毫秒同时并发拉起几十个次级模块的预热任务——那会瞬间打满 CPU 核与磁盘 I/O，导致用户冷启动后第一次滚动列表比启动本身还卡！合理做法是限制预热并发度并在用户开始滑动交互时让出资源。
 
 ---
 
-## 3. 组件生命周期与进程被杀（Process Death）恢复
+## 3. 配置变更与进程被杀（Process Death）四层恢复架构
 
-优化完“用户主动点击图标”的冷启动，还有一种更隐蔽、杀伤力更大的“被动冷启动”常常在测试阶段被漏掉——**App 退到后台后进程被系统静默回收，用户切回来时系统直接重建到用户刚才停留的深层页面**。
+### 3.1 旋转 vs 杀进程的底层分水岭
 
-### 3.1 为什么说 Process Death 是 Android 最容易漏测的雷区？
-
-很多客户端开发者对“屏幕旋转不丢状态”很熟悉（知道放进 `ViewModel` 就行），却常常忽略 Android 独有的高频真实场景——**后台进程被系统低内存回收（Low Memory Killer / Process Death）**。
-
-当用户在表单填到一半、或者停在支付/下单二次确认弹窗时，切出去回了一条微信、拍了一张照片，系统为了给相机腾内存，**悄无声息地杀掉了你的应用进程**，但依然在 `system_server`（AMS）的任务管理器里保留了你的 Activity 返回栈记录。理解它底层究竟发生了什么，就能一眼看穿为什么 `ViewModel` 保不住而 `SavedStateHandle` 能保住：
-
-1. **退后台瞬间（保存现场）**：App 退后台触发 `onStop()` 前后，系统会回调 `onSaveInstanceState(outState: Bundle)`；`SavedStateRegistry` 会收集所有注册的组件（包括 `ViewModel` 里的 `SavedStateHandle`）写进这个 `Bundle`，然后**通过 Binder IPC 序列化拷贝一份保存到 `system_server` 进程的内存里**。
-2. **后台被杀（内存归零）**：随后系统为了腾内存杀掉你的 App 进程——你的 `Application`、所有单例、`SessionScope`、以及所有 `ViewModel` 实例瞬间灰飞烟灭。
-3. **用户切回（跨进程还原）**：几分钟后用户从最近任务切回来，AMS 发现进程没了，于是重新让 `Zygote` fork 一个**全新进程**，直接拉起栈顶那个深层 Activity（**注意：不会重新走一遍启动页！**），并把之前暂存在 `system_server` 里的那份 `Bundle` 经 Binder 传回给新进程，自动灌回重建后的 `Activity`、`Fragment` 和 `SavedStateHandle`。
-4. **崩溃根因**：如果你的深层页面直接假设“全局单例里一定已经加载好用户数据”或“上一页传进来的内存对象还在”，切回来瞬间就会空指针崩溃，或者把用户辛辛苦苦填好的表单清成空白！
+在客户端测试中最容易被忽略的真机事故是 **Process Death（后台进程被系统低内存回收）**：用户在表单填到一半、或停在下单二次确认弹窗时切出去接电话或拍照，系统 LMKD 为腾内存**静默杀掉了你的 App 进程**，但依然在 `system_server` 里保留着刚才那个任务栈与栈顶深层页面记录。
 
 ![配置变更与进程被杀（Process Death）的四层状态恢复策略](assets/02-process-death-recovery.svg)
 
-旋转时走的是另一条路径。旧 Activity 因配置变更而销毁，框架在同一进程的重建交接中保留 Activity.NonConfigurationInstances。AndroidX ComponentActivity 将 ViewModelStore 放入保留对象；新 Activity 可通过 lastNonConfigurationInstance 恢复这个 store，再按原来的 owner 和 key 找到同一 ViewModel。这里传递的是堆里的引用，没有序列化 ViewModel，也没有保留旧的窗口和 View。框架真正结束 owner 时才清理 store，调用 onCleared。正因 store 比旧视图长寿，把旧 Activity、binding 或 View 交给 ViewModel 长期持有，就会妨碍它们被回收。
+看清下面两条完全不同的恢复路径，就不会再混用状态容器：
+- **屏幕旋转 / 深浅色切换（同进程配置变更）**：`Activity` 销毁重建，但**进程本身没死**。AndroidX `ComponentActivity` 借 `Activity.NonConfigurationInstances` 把堆里的 `ViewModelStore` 原封不动交给新 `Activity`，新页面按原 key 拿到**同一个 `ViewModel` 堆实例**（无需序列化、零重建开销，但也正因 `ViewModel` 比旧视图长寿，绝不能持有旧 `View`/`Binding`）。
+- **后台杀进程（Process Death，跨进程重建）**：整个应用进程堆内存归零，`Application`、所有容器单例和 `ViewModel` 实例瞬间蒸发（甚至不走 `onCleared` 或 `onDestroy`）。几分钟后用户从最近任务切回，AMS 重新 `Zygote fork` 一个**全新进程直接拉起栈顶那个深层页面（不会重走启动页！）**，再把退后台时通过 `onSaveInstanceState` / `SavedStateHandle` 跨 Binder 暂存在 `system_server` 的那份轻量 `Bundle` 灌回来。
 
-进程被杀时，保留对象和 store 跟着堆一起消失，系统也无须先调用 onCleared 或 onDestroy。新进程里的同名 ViewModel 是重新构造的对象，能够复原的是上次保存的小份数据。这个差别可以做成一个很直观的调试标记：在 ViewModel 创建时生成仅用于诊断的实例号。旋转后视图实例号改变，使用同一 owner/key 的 ViewModel 实例号沿用；后台进程被杀后两个编号都改变，而用户输入仍可从保存状态重建。若旋转时编号也变化，先检查导航条目的 owner 和 key，换了作用域自然会取到另一份状态。[ViewModel 生命周期](https://developer.android.com/topic/libraries/architecture/viewmodel)
+### 3.2 四层状态存续决策矩阵
 
-### 3.2 四层状态的合理分工
+| 状态层级 | 存活跨度 | 存储容量与约束 | 适合承载什么 |
+| --- | --- | --- | --- |
+| **View 临时字段** | 单次视图树存活期间 | 无序列化成本，随旋转或退栈销毁 | 手势滑动偏移、动画进度等随时可抛弃的瞬态 |
+| **`ViewModel` 内存态** | 跨越屏幕旋转等配置变更 | 同进程堆内存，**进程被杀归零** | 已解析列表、聚合 `StateFlow`、页面协调协程 |
+| **`SavedStateHandle` (`Bundle`)** | 跨越配置变更与**后台杀进程** | **受进程共享 Binder 1MB 上限约束**，需序列化 | 当前 Tab、筛选条件、草稿输入、关键实体 ID 与截止时间戳 |
+| **本地磁盘（Room/DataStore）** | 跨越划掉任务、重启与所有杀进程 | 持久化介质，需处理迁移与账号隔离 | 登录凭据、本地权威缓存、**绝不可丢的未决写意图** |
 
-把数据放进错误的层级，轻则丢状态，重则直接触发 `TransactionTooLargeException` 崩溃：
+### 3.3 栈顶直达恢复与“过期态”安全退避闭环
 
-1. **视图与普通字段**：只放动画状态、手势临时坐标等随时可丢弃的信息。
-2. **`ViewModel` 内存态**：承载完整的列表模型、已解析对象与协程流，用来平滑度过屏幕旋转与深浅色切换；但必须默认它**随时可能在后台被清零**。
-3. **`SavedStateHandle`（底层是 `Bundle`）**：依赖系统保留任务和已保存状态的轻量页面恢复入口，适合保存**当前 Tab、筛选条件、滚动锚点、表单草稿、确认弹窗的业务 ID 与过期时间戳**。切记 Android 的 Binder 事务缓冲区上限约为 1MB（整个进程所有组件共享），**严禁把大列表或完整实体塞进 `Bundle`**，通常应控制在几十 KB 以内。
-4. **本地磁盘持久化（Room / DataStore / 加密存储）**：凡是“丢了就会造成资损、重复提交或用户被迫重登”的关键数据——如登录凭证、未决事务意图、本地离线草稿——必须在动作发起前落盘，并在新进程重建时优先从磁盘恢复、再向服务端对账。
+当新进程直接在栈顶拉起深层详情或编辑页时，首页根本没建过、全局登录会话也还在从加密存储异步恢复，此时页面恢复必须走通一套**不依赖首页预热的自愈闭环**：
 
-### 3.3 进程重建后的“过期态”处理
-
-能把草稿从 `SavedStateHandle` 恢复回来还只是及格线；真正优雅的恢复必须处理**时间推进后的业务有效性**：
-- 例如一个带 15 秒倒计时的确认弹窗，在后台被杀 2 分钟后重建：客户端根据保存的服务端过期时间戳立刻判定“已过期”，**绝不盲目自动重发请求**，而是安全退回编辑态并保留用户填写的价格/数量草稿，提示重新核对；
-- 若用户点完“确认提交”后才在等待回执时被杀，重启后则从磁盘读取未决意图，先按幂等 ID 查单对账，避免重复提交。
+1. **三态会话门卫防闪跳**：在会话尚未恢复就绪时，绝不能用布尔值 `isLoggedIn = false` 同时代表“正在读取磁盘”和“确认为游客”——否则深层页第一次收集就直接被踢去登录页！协调器必须显式区分 `Restoring`（页面先出标题与可返回的等待态）、`Authenticated`、`Guest` 与 `RecoveryError`；
+2. **仅凭路由键按账号懒补实体**：登录态就绪后按 `userId + entityId` 先查本地缓存亮出允许字段、缺失则单拉当前实体详情，不为一条详情强行预热整张首页，也不在查询途中使用无代次屏障的旧账号回调覆盖 UI；
+3. **带时间语义的过期安全退避**：保存倒计时绝不能只存“还剩 8 秒”，而要存**服务端有效截止时间戳**（同次开机间隔可用单调时钟校正）。假如一个 15 秒倒计时确认弹窗在后台被杀 2 分钟后重建，客户端核对截止时间立刻判定已过期——**绝不盲目自动提交，而是安全退回编辑态并完整保留用户填好的草稿输入**，引导重新核对；若本地磁盘已查出存在尚未闭环的 `pending` 提交意图，**即使 `Bundle` 里还记着“弹窗可见”也必须优先转入查单对账流程**，彻底杜绝二次发单。
 
 ---
 
-### 3.4 栈顶可以成为新进程的第一个页面
+## 4. 排障思维与关键证据链
 
-假设系统保留的是一张“修改草稿”的深层页面。首页列表尚未创建，登录状态从磁盘读取需要时间，导航参数里只有 draftId。这是合法入口。页面的恢复函数应能在只有“路由键、保存的小状态、一个新建的依赖容器”时运行。先绘制标题、草稿占位、返回入口，私有区处于 WaitingForSession，等待一个能重放最新值的会话状态流。不要用布尔值 false 同时代表“还在恢复”和“确认为游客”，否则第一次 collect 就会跳登录页，随后磁盘恢复成功又跳回来。
+### 4.1 区分启动慢在“首帧前”还是“可交互前”
 
-屏障应由多个消费者共同等待，同代只有一个恢复任务。协调器至少区分恢复中、已登录、游客与可重试错误。恢复中的页面可以返回；存储损坏、解密失败或 IO 超时要给出确定出口，不能让异常消失在子协程里，留下永远不完成的等待。公共页面可在同一时段独立显示。会话就绪后再以“账号分区 + 实体键”从磁盘懒加载；命中缓存先显示允许离线查看的字段，缺失则按 ID 单独拉取。不要为了一条详情重新预热整张首页，也不要因为缓存缺失就把实体判为已删除。
+排查冷启动性能时，固定设备、构建变体与账号条件，**把首次建库安装与带缓存冷启动分开统计**，用 `adb shell am force-stop <pkg>` 清场后执行 `adb shell am start -W -n <pkg>/<activity>` 读取系统 `TotalTime` / `WaitTime`，再结合 `reportFullyDrawn` 判断到底是首帧前慢还是首帧后拉数据慢。
 
-服务端确认删除、当前账号无权访问、离线且无缓存分别对应三个可理解的结果：返回列表、提示访问受限、保留草稿等待重试。若恢复出的任务属于另一个账号，不能把路由中保存的账号名当作授权。查询期间切号会让正在等待的结果过时，因此读盘、网络补齐和最后一次 UI 提交都要携带同一代次。深链直达、旋转、后台回收和首页正常进入可以共用这条恢复路径；差异仅在于哪一级已经有可用的数据。
+进一步用 Android Studio System Trace / Perfetto 录制启动窗口：展开主线程切片定位 `bindApplication`（揪出抢跑 `ContentProvider`）、`Activity` 创建与首帧绘制；出现宽切片时立刻对照线程状态——**持续 Running** 说明主线程自己在死算，改用 CPU Callstack Sampling 火焰图看热点函数；**Runnable 却拿不到 CPU** 说明首帧预热并发太猛抢占调度；**Sleeping / Monitor Contention** 则顺着锁或 I/O 追持有者线程。
 
-倒计时也有两份含义。屏幕上显示的剩余秒数由有效截止时间推导；服务端能否接受操作由服务端最终判断。恢复时若只保存“还剩 8 秒”，两分钟后台时间就被抹掉了。同一次开机内用单调时间测间隔更稳；跨设备重启或本地时钟显著变化时须重新校验服务端有效期。无法确认有效就回编辑态，保留输入，让用户重新获取可操作条件。若磁盘已存在未决意图，优先转入查单流程，即使 Bundle 里仍写着“打开确认弹窗”，也不能让旧 UI 重新发起提交。
+### 4.2 用 `am kill` 制造真实进程死亡并验真
 
-## 4. 线上排障与观测实战
+开发者选项的“不保留活动”只销毁 Activity 却不清空内存堆里的单例和 `ViewModel`，无法测出真正的 Process Death！标准真机验真口径：
+1. 断开调试器、确认无前台服务拉高进程优先级，进入深层编辑/确认页填好输入并记下 `adb shell pidof <pkg>`；
+2. 按 Home 退到后台让 `onSaveInstanceState` 完成，执行 `adb shell am kill <pkg>`，再次核对 `pidof` 确认旧进程已彻底消失（切忌用 `force-stop` 或划掉最近任务卡片）；
+3. **从最近任务点回原卡片**，核对进程产生了全新 PID、直接落回原栈顶深层页、草稿完整保留，并分别验证“倒计时已过期安全退回编辑态”与“已提交未回执先按原幂等键查单”。
 
-### 4.1 启动慢在首帧之前，还是可交互之前？
+### 4.3 沿着 LeakCanary 引用链找首个应断开的所有者
 
-固定设备、系统版本、构建变体、编译状态、账号与本地数据库，分别记录有缓存和首次建库的样本。用 `adb shell am force-stop <pkg>` 准备进程冷启动，再执行 `adb shell am start -W -n <pkg>/<activity>`。占位符替换为实际包名和可从 shell 启动的入口。记录输出里的启动类型（设备支持时）、TotalTime 和 WaitTime；后者还受调用方等待影响。带缓存的进程冷启动与清数据后的首次安装成本不同，不能直接拼成同一个分布。-W 只给出 Activity 启动等待结果，首帧已有骨架但核心内容仍不可用时，应另看 reportFullyDrawn 的时机。[应用启动时间](https://developer.android.com/topic/performance/vitals/launch-time)
+做内存泄漏排查时，不要一看到单个转场残留就盲改，多进出返回栈几次（特意制造 Fragment 活着但旧 `onDestroyView` 已过）抓取保留堆分析。沿着 GC Root 到已销毁旧视图的强引用链向下读，找到**第一处寿命跨越边界的持有点**：是单例挂了长监听、Fragment 成员变量没置空 `ViewBinding`，还是用了 `lifecycleScope` 导致收集协程死拽着旧视图引用？修复后用完全相同的进出次数复测，确认旧视图实例与订阅数归零。
 
-在 Android Studio System Trace 或 Perfetto 先开始录制，再从外部启动进程，停在首屏可操作之后。沿 Android App Startups 区间展开应用主线程，定位 bindApplication、provider 安装、Activity 启动与首帧 traversal；在自己可控的节点用 trace section 标出首次读偏好、打开库和会话就绪。切片的宽度是经过时间，出现宽块时展开线程状态：持续 Running 要看谁在执行，Runnable 却拿不到 CPU 要看预热线程竞争，睡眠或锁等待则追持锁线程和 IO。将阶段与关键线程对齐，比只凭一个冷启动总数猜是哪家 SDK 慢可靠得多。
+---
 
-所谓“冷启动火焰图”需要说明采集口径：系统跟踪给的是时间轴和已埋点的调用切片；要问某段 Running 时间中哪些 Java/Kotlin 方法累计占用最多，需要设备支持的调用栈采样，或在同一启动路径另录 CPU sampled trace，按线程过滤后查看 Flame Chart。采样对短函数可能漏记，阻塞等待也不会表现成同等宽度的 CPU 热栈。先从时间轴定位阶段，再用栈解释 CPU 热点；采集配置或调试器会改变时间，优化前后应另用相同低扰动配置复测。
+## 5. 架构师压力复盘卡
 
-### 4.2 在保留任务的情况下杀掉后台进程
-
-1. 在测试设备登录测试账号，进入深层编辑页面，填入可辨认的数量与备注，记下实体键、页面状态和 `adb shell pidof <pkg>` 输出。断开调试器，确认没有前台服务等让该进程保持重要性的组件。
-2. 按 Home 或执行 `adb shell input keyevent KEYCODE_HOME`，等 Activity 停止并有机会保存现场。执行 `adb shell am kill <pkg>`，再查 pidof；若旧 PID 仍在，此轮并未成功制造进程死亡。不要划走最近任务，也不要用 force-stop 替换这一步，它们改变任务或包状态。开发者选项“不保留活动”也不能证明进程内存已经归零。
-3. **从最近任务点回原卡片**，核对新 PID、原栈顶路由、草稿字段与可用按钮。不从 Launcher 重新走首页，不事先进入列表预热缓存。放慢会话恢复时应先看见可返回的等待态，登录就绪后只补当前实体，最终能看到刚才的输入。
-4. 分三轮重做相同动作。第一轮停在编辑中，核对草稿。第二轮停在有截止时间的确认页，等到过期才切回，应保留编辑值并要求重新确认。第三轮让服务端已受理但回执丢失，在后台杀进程，再切回，应按**原账号、原幂等 ID**查单；统计服务端提交次数与查单次数，最终至多有一笔受理。若查单暂时查不到，依协议退避或允许人工刷新，不能把短暂的“未找到”直接解释为“可用新 ID 重发”。
-
-这个演练验证的是系统保留任务与保存现场的路径。用户明确结束任务、清数据或设备重启，系统可能不再提供这份 Bundle；希望这些情况下仍找回的长期草稿须另有磁盘所有者。反过来，即使每次演练都拿到了 Bundle，用户按确认到应用进入后台之间也未必有保存回调。关键未决意图必须在发起网络副作用前写盘，不能等退出页面时才补记。
-
-### 4.3 从 LeakCanary 的引用链找到错误所有者
-
-在集成 LeakCanary 的调试构建中反复进入详情、操作表单、进入下一页再返回，特意构造 Fragment 仍在栈内而旧 View 已销毁的区间。记录每次 onDestroyView 对应的视图实例。等待对象观察器给出 retained object 与堆分析结果；一次短暂保留可能来自正在结束的转场，重点是多轮后哪些旧视图持续可达。沿 GC Root 到已销毁视图的强引用链阅读，找到第一个预期应断开的位置。[LeakCanary 工作原理](https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/)
-
-例如进程单例 → 监听器 → Fragment binding → 旧根视图，修复点是取消长寿命监听或缩短监听的所有者。Fragment → 成员 binding → 旧视图，则应在 onDestroyView 解绑并释放字段。若链上是仍在 collect 的协程，核对其 Job 的父级、以及 lambda 是否捕获旧 View。仅在界面上增加“是否已销毁”判断可以压掉异常，强引用却仍在。修复后重复同一路径、同样次数，比对旧实例是否还可达、收集者是否随视图销毁而减少，再看回前台时最新状态有没有正确重放。
-
-## 5. 架构师自检追问
-
-**1. 一个 Fragment 每次返回都多收一份流，退到后台后还在刷新，怎样区分这两个问题？**
+**1. 某个 Fragment 页面每次从下一页返回都会多收一份数据流，而且按 Home 退到后台之后抓包发现后台刷新依然在空跑。这两个现象各自对应哪一层问题，该如何拆开治理？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- Fragment 与它创建的 View 有各自的 LifecycleOwner，前后两棵视图树应有不同的收集者。
-- 用 viewLifecycleOwner 管最终销毁，repeatOnLifecycle 管同一视图在 STARTED 以下的暂停与重订。
-- 看生产者的作用域及共享策略，最后一个收集者停止后，独立生产任务仍可能存活。
+- **“返回多收一份流”**：收集端绑定错了宿主——用了跟随 Fragment 实例寿命的 `lifecycleScope` 而非 `viewLifecycleOwner.lifecycleScope`。进栈只销毁旧 View、实例依然存活，返回重建视图时又启动了全新收集协程导致叠加泄漏；改用 `viewLifecycleOwner` 即可在 `onDestroyView()` 彻底销毁收集者。
+- **“退后台还在跑上游”**：需检查两处——收集侧是否套用了 `repeatOnLifecycle(STARTED)` 在 `onStop` 暂停订阅；以及生产者侧（如共享 `StateFlow`）是否错用了 `Eagerly/Lazily` 而非 `WhileSubscribed(5000)`，导致最后一个页面暂停收集后上游长连接仍存活空跑。
+
 </details>
 
-**2. 取消旧会话后，为什么一笔已在途的写入仍需防护？**
+**2. 当用户正在深层页面触发了一笔私有数据请求并随后立刻切换账号，为什么单纯在切换瞬间调用 `SessionScope.cancel()` 依然可能发生旧账号数据写进新账号数据库？该如何补全防线？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- 网络或本地操作可能已经完成，取消无法撤回服务端副作用。
-- 代次校验与最终提交必须共享串行边界，比较后再挂起可能再次打开竞态窗口。
-- 已受理的操作按原账号和幂等键对账，新会话不得接收旧回调或错误清理。
+- **解释穿透窗口**：Kotlin 协程取消是协作式的，当切换账号信号发出时，旧请求可能恰好刚从网络层读完字节并正跨向写盘分支，在下一个挂起点检查前顺手完成了写入；或者只做了“读前校验代次”，切 IO 线程挂起一瞬被新账号抢先切换，老任务紧接着又落盘了。
+- **双保险闭环**：切号临界区内**先原子递增作废 `sessionGeneration`、再 `cancel()` 旧作用域并重建新会话**；所有私有写回（内存态与 Room 落盘）必须在同一把串行锁或事务边界内先核对 `requestGeneration == currentGeneration` 再写入，校验后绝不再做任何挂起让出执行权，且持久化表强制带 `userId` 分区。
+
 </details>
 
-**3. 系统直接恢复栈顶详情时，怎样证明它已摆脱对首页的依赖？**
+**3. 某深层编辑页带有一个 15 秒确认倒计时弹窗。如何通过实测证明“用户在弹窗停留期间进程被后台杀掉、两分钟后从最近任务切回”不会发生两类事故：一是崩溃或闪回首页，二是按过时价格自动重发？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- 用后台 am kill 和新 PID 验证整堆已重建，从最近任务进入原详情。
-- 刻意延迟身份恢复，页面先展示有出口的等待态，凭路由键按账号懒补实体。
-- 分别验证缓存缺失、权限变化、离线以及确认过期，都有明确终态或重试路径。
-</details>
+- **真实杀进程验真**：断开调试器退后台后用 `adb shell am kill` 确认旧 PID 消失，直接从最近任务拉起（新 PID 直接落回栈顶深层页、绝不依赖首页初始化）。
+- **无首页与时间过期防护**：延迟会话恢复时先呈现带返回出口的 `Restoring` 态（绝不用 `isLoggedIn=false` 误踢登录），会话就绪后只凭路由键懒补当前实体；弹窗在 `SavedStateHandle` 保存草稿与**服务端截止时间戳**而非剩余秒数，重建后校验已超期则自动退回编辑态保留草稿不重发；若磁盘已记录未决 `pending` 意图则优先跳转查单对账。
 
-**4. 为什么把完整 UiState 放进 SavedStateHandle 仍无法保证恢复正确？**
-
-<details>
-<summary>展开参考架构思路</summary>
-
-- Binder 缓冲由进程内在途事务共享，体积和序列化时间都随实体数量增长。
-- 保存回调有时机限制；任务消失也可能失去状态。小键和输入可供恢复，关键操作提前落盘。
-- 恢复后重新校验时间、访问权限和服务端受理情况，旧 UI 的按钮是否可点不具备授权效力。
 </details>
 
 ---
 
 ### 本仓库工程参考锚点
 
-- 惰性根容器与冷启动 DAG：[AppContainer.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) · [StartupGraph.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt)
-- 会话作用域与切号写回屏障：[SessionContainer.kt](../../kotlin-app/core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionContainer.kt) · [SessionManager.kt](../../kotlin-app/core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionManager.kt)
-- `SavedStateHandle` 跨进程恢复：[TradeDeskViewModel.kt](../../kotlin-app/feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskViewModel.kt) · [CommunityViewModel.kt](../../kotlin-app/feature/community/src/main/java/dev/nativeclients/harbor/feature/community/CommunityViewModel.kt)
-- 对应自动化单测：`PublicMarketStoreTest`、`SessionIsolationTest`、`TradeDraftSavedStateTest`
+- **惰性根容器与冷启动 DAG 编排**：[AppContainer.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/AppContainer.kt) · [StartupGraph.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/StartupGraph.kt) · [StartupTracker.kt](../../kotlin-app/app/src/main/java/dev/nativeclients/harbor/StartupTracker.kt)
+- **会话作用域与切号写回屏障**：[SessionContainer.kt](../../kotlin-app/core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionContainer.kt) · [SessionManager.kt](../../kotlin-app/core/network/src/main/java/dev/nativeclients/harbor/core/network/SessionManager.kt)
+- **`SavedStateHandle` 跨进程重建恢复**：[TradeDeskViewModel.kt](../../kotlin-app/feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskViewModel.kt) · [CommunityViewModel.kt](../../kotlin-app/feature/community/src/main/java/dev/nativeclients/harbor/feature/community/CommunityViewModel.kt)
+- **对应自动化单测**：`PublicMarketStoreTest`、`SessionIsolationTest`、`TradeDraftSavedStateTest`
+
+### 前置与延伸阅读
+
+- 前置基础：[00-1 Android 系统底座、运行机制与构建交付链](00-1-android-fundamentals.md) · [00-2 Kotlin 语言体系、协程并发与响应式 Flow](00-2-kotlin-language-and-coroutines.md) · [00-3 Android 应用层开发骨架：组件、UI 体系、Jetpack 与现代架构](00-3-android-app-skeleton-and-architecture.md)
+- 关联专题：[01 实时网络、长连接保活与弱网恢复](01-realtime-network-and-ws.md) · [05 本地持久化、Schema 迁移与金融级幂等恢复](05-storage-migration-and-consistency.md)

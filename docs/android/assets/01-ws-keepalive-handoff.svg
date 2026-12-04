@@ -1,126 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 460" width="1040" height="460" role="img" aria-labelledby="t2 d2">
-  <title id="t2">Android WebSocket 保活、假死探测与多网络切网重建机制</title>
-  <desc id="d2">展示 Connected 状态下的应用层心跳探测、ConnectivityManager 感知多网络句柄切换、绑定新 Network 工厂重建连接与退避重连状态机。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 640" width="1400" height="640" role="img">
+  <title>TCP 半开假死探测与 Android 多网卡切网重建机制</title>
+  <desc>左半区展示移动端 TCP 半开假死（Half-Open）触发原因、应用层双向心跳 select 无锁状态机与 101 成功不等于业务可用四道关口；右半区展示 Android Wi-Fi 与蜂窝过渡期多网卡共存真相及 NetworkCallback + collectLatest + 路由绑定重建机制。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .h2 { font-size: 13.5px; font-weight: 700; fill: #0F172A; }
-      .node { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .tag { font-size: 11px; font-weight: 600; }
-      .dark-t { font-size: 13px; font-weight: 700; fill: #F8FAFC; }
-      .dark-s { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
     </style>
-    <filter id="sh2" x="-3%" y="-3%" width="106%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
-    <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
-    </marker>
-    <marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
-    </marker>
-    <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D97706"/>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="460" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="458" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="638" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">TCP 半开假死探测与 Android 多网卡切网重建机制</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">连接已断开却收不到 onFailure 是移动弱网常态——用双向心跳闹钟识别假死，用 NetworkCallback 路由绑定挣脱旧网卡</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#0FA968"/>
-  <text x="43" y="37" class="sans h1">TCP 半开假死探测与 Android 多网络切网重建机制</text>
+  <!-- ==================== LEFT: Half-Open Probe & 4 Ready Gates ==================== -->
+  <rect x="32" y="92" width="668" height="466" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="46" y="104" width="640" height="32" rx="8" fill="#FEF2F2"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#991B1B">TCP 半开假死（Half-Open）探测与四道就绪关口</text>
 
-  <!-- ==================== TOP: STATE MACHINE ==================== -->
-  <g filter="url(#sh2)">
-    <rect x="28" y="56" width="984" height="218" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-  </g>
-  <text x="48" y="80" class="sans h2">长连接状态机与心跳假死闭环</text>
+  <!-- Problem Explanation -->
+  <rect x="46" y="148" width="640" height="84" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="62" y="172" class="sans" font-size="13" font-weight="700" fill="#92400E">为什么客户端常死在“表面在线、实际断流”？</text>
+  <text x="62" y="196" class="sans" font-size="12.5" fill="#334155">• 进电梯 / 路由器断电 / 基站 NAT 静默回收映射时，中间链路蒸发且双方都没收到 FIN/RST</text>
+  <text x="62" y="218" class="sans" font-size="12.5" fill="#92400E">• 本机 TCP 一直停在 ESTABLISHED，读协程无限挂起；OS Keep-Alive 达小时级不可靠</text>
 
-  <!-- Loop back Reconnecting -> Connecting (placed cleanly below title) -->
-  <path d="M 720 128 L 720 98 L 139 98 L 139 124" fill="none" stroke="#1F6FEB" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#m-blue)"/>
-  <rect x="372" y="86" width="166" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <text x="455" y="101" text-anchor="middle" class="sans tag" fill="#1E40AF">退避到期 / 新网络就绪</text>
+  <!-- Ping/Pong Timeout State Machine -->
+  <rect x="46" y="246" width="640" height="168" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="62" y="270" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">应用层单调时钟心跳状态机（单协程 select 无锁复用：收包 / 订阅 / 超时闹钟）</text>
 
-  <!-- State 1: Connecting -->
-  <rect x="52" y="128" width="174" height="74" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/>
-  <text x="139" y="153" text-anchor="middle" class="mono node" fill="#1E3A8A">CONNECTING</text>
-  <text x="139" y="173" text-anchor="middle" class="sans sub">建链 → hello(epoch)</text>
-  <text x="139" y="189" text-anchor="middle" class="sans sub">登录态发 authenticate</text>
+  <rect x="62" y="288" width="180" height="72" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="152" y="312" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">1. 定时发 Ping</text>
+  <text x="152" y="334" text-anchor="middle" class="sans" font-size="12" fill="#334155">按 hello 间隔(如 20s)</text>
+  <text x="152" y="350" text-anchor="middle" class="mono" font-size="11.5" fill="#1F6FEB">启动 10s Pong 闹钟</text>
 
-  <line x1="226" y1="165" x2="278" y2="165" stroke="#0FA968" stroke-width="1.8" marker-end="url(#m-green)"/>
-  <text x="252" y="156" text-anchor="middle" class="sans tag" fill="#065F46">握手成功</text>
+  <line x1="244" y1="324" x2="274" y2="324" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- State 2: Connected -->
-  <rect x="284" y="122" width="246" height="86" rx="10" fill="#ECFDF5" stroke="#34D399" stroke-width="1.6"/>
-  <text x="407" y="146" text-anchor="middle" class="mono node" fill="#065F46">CONNECTED</text>
-  <text x="407" y="167" text-anchor="middle" class="sans sub">单协程 select 复用三路事件：</text>
-  <text x="407" y="186" text-anchor="middle" class="mono" font-size="11" fill="#047857">订阅变更 · 推流收包 · 超时闹钟</text>
+  <rect x="278" y="288" width="192" height="72" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.3"/>
+  <text x="374" y="312" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#991B1B">2. 超时未回 Pong</text>
+  <text x="374" y="334" text-anchor="middle" class="sans" font-size="12" fill="#991B1B">触发 Half-Open 判定</text>
+  <text x="374" y="350" text-anchor="middle" class="mono" font-size="11.5" fill="#991B1B">主动 ws.cancel() 强断</text>
 
-  <!-- Heartbeat loop under Connected -->
-  <path d="M 340 208 L 340 240 L 474 240 L 474 212" fill="none" stroke="#D97706" stroke-width="1.5" marker-end="url(#m-amber)"/>
-  <rect x="292" y="228" width="230" height="24" rx="12" fill="#FFFBEB" stroke="#FCD34D"/>
-  <text x="407" y="244" text-anchor="middle" class="sans tag" fill="#92400E">每 20s 发 ping → 10s 内收 pong 续命</text>
+  <line x1="472" y1="324" x2="502" y2="324" stroke="#D93848" stroke-width="2" marker-end="url(#arr-red)"/>
 
-  <!-- Arrow Connected -> Reconnecting -->
-  <line x1="530" y1="165" x2="620" y2="165" stroke="#D93848" stroke-width="1.8" marker-end="url(#m-red)"/>
-  <text x="575" y="151" text-anchor="middle" class="sans tag" fill="#991B1B">pong 超时 / 断链</text>
-  <text x="575" y="181" text-anchor="middle" class="sans tag" fill="#991B1B">seq 缺口 / 切网</text>
+  <rect x="506" y="288" width="164" height="72" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="588" y="312" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">3. Full Jitter 重连</text>
+  <text x="588" y="334" text-anchor="middle" class="sans" font-size="12" fill="#334155">随机指数退避防踩踏</text>
+  <text x="588" y="350" text-anchor="middle" class="mono" font-size="11.5" fill="#0FA968">收到首包重归零</text>
 
-  <!-- State 3: Reconnecting -->
-  <rect x="626" y="128" width="188" height="74" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
-  <text x="720" y="153" text-anchor="middle" class="mono node" fill="#991B1B">RECONNECTING</text>
-  <text x="720" y="173" text-anchor="middle" class="sans sub">旧数据保留并标「陈旧」</text>
-  <text x="720" y="189" text-anchor="middle" class="sans sub">指数退避 1s → 2s → 4s</text>
+  <text x="62" y="394" class="sans" font-size="12" font-weight="600" fill="#475569">按「连接代次 + Topic」独立计时首帧超时，防同连接上其他健康主题替卡死主题续命</text>
 
-  <!-- State 4: Background / Idle -->
-  <rect x="854" y="128" width="136" height="74" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.4"/>
-  <text x="922" y="153" text-anchor="middle" class="mono node" fill="#334155">SUSPENDED</text>
-  <text x="922" y="173" text-anchor="middle" class="sans sub">退后台主动释放</text>
-  <text x="922" y="189" text-anchor="middle" class="sans sub">回前台快速重连</text>
-  <line x1="814" y1="165" x2="850" y2="165" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#m-slate)"/>
+  <!-- 4 Readiness Gates -->
+  <rect x="46" y="428" width="640" height="114" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="62" y="452" class="sans" font-size="13.5" font-weight="700" fill="#065F46">严格状态拆解：HTTP 101 握手成功 ≠ 实时业务可用（须过四道关）</text>
 
-  <!-- ==================== BOTTOM: ANDROID MULTI-NETWORK BINDING ==================== -->
-  <g filter="url(#sh2)">
-    <rect x="28" y="294" width="984" height="142" rx="12" fill="#0F172A"/>
-  </g>
-  <text x="48" y="320" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">为什么 Android 切网不能直接复用旧 OkHttpClient？（多网卡路由绑定）</text>
+  <rect x="62" y="468" width="136" height="58" rx="7" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="130" y="492" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#1E3A8A">1. 101 传输打开</text>
+  <text x="130" y="512" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">此时仍展示陈旧态</text>
 
-  <!-- Step A -->
-  <rect x="48" y="338" width="210" height="78" rx="9" fill="#1E293B" stroke="#334155"/>
-  <text x="153" y="362" text-anchor="middle" class="sans dark-t">系统网络句柄变更</text>
-  <text x="153" y="382" text-anchor="middle" class="mono dark-s" fill="#93C5FD">ConnectivityManager</text>
-  <text x="153" y="400" text-anchor="middle" class="sans dark-s">Wi-Fi(#101) → 5G(#204)</text>
+  <line x1="200" y1="497" x2="218" y2="497" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
 
-  <line x1="258" y1="377" x2="290" y2="377" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#m-blue)"/>
+  <rect x="222" y="468" width="142" height="58" rx="7" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="293" y="492" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">2. 鉴权 Header/帧</text>
+  <text x="293" y="512" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">禁长期密钥放 URL</text>
 
-  <!-- Step B -->
-  <rect x="296" y="338" width="214" height="78" rx="9" fill="#1E293B" stroke="#334155"/>
-  <text x="403" y="362" text-anchor="middle" class="sans dark-t">collectLatest 抢占取消</text>
-  <text x="403" y="382" text-anchor="middle" class="sans dark-s">立即终止旧网卡重连循环</text>
-  <text x="403" y="400" text-anchor="middle" class="sans dark-s">避免双连接并发打架</text>
+  <line x1="366" y1="497" x2="384" y2="497" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
 
-  <line x1="510" y1="377" x2="542" y2="377" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#m-blue)"/>
+  <rect x="388" y="468" width="132" height="58" rx="7" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="454" y="492" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">3. 主题恢复订阅</text>
+  <text x="454" y="512" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">按可见页引用重发</text>
 
-  <!-- Step C -->
-  <rect x="548" y="338" width="234" height="78" rx="9" fill="#1E293B" stroke="#3B82F6" stroke-width="1.4"/>
-  <text x="665" y="362" text-anchor="middle" class="sans dark-t">显式绑定新 Network 实例</text>
-  <text x="665" y="382" text-anchor="middle" class="mono dark-s" fill="#93C5FD">socketFactory + dns</text>
-  <text x="665" y="400" text-anchor="middle" class="sans dark-s">+ 全新 ConnectionPool</text>
+  <line x1="522" y1="497" x2="540" y2="497" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
 
-  <line x1="782" y1="377" x2="814" y2="377" stroke="#6EE7B7" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <rect x="544" y="468" width="128" height="58" rx="7" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/>
+  <text x="608" y="492" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">4. snapshot 就绪</text>
+  <text x="608" y="512" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0FA968">摘陈旧标 + 零退避</text>
 
-  <!-- Step D -->
-  <rect x="820" y="338" width="172" height="78" rx="9" fill="#1E293B" stroke="#10B981" stroke-width="1.4"/>
-  <text x="906" y="362" text-anchor="middle" class="sans dark-t">新网卡秒级建链</text>
-  <text x="906" y="382" text-anchor="middle" class="sans dark-s">绕开旧 DNS / 旧套接字</text>
-  <text x="906" y="400" text-anchor="middle" class="sans dark-s">重订活跃 Topic 追平</text>
+  <!-- ==================== RIGHT: Android Multi-NIC & Route Binding ==================== -->
+  <rect x="720" y="92" width="648" height="466" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="734" y="104" width="620" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="750" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">Android 多网卡共存真相与路由绑定切网接管</text>
+
+  <!-- Coexistence truth -->
+  <rect x="734" y="148" width="620" height="92" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="750" y="172" class="sans" font-size="13" font-weight="700" fill="#991B1B">为什么从 Wi-Fi 走向 5G 直接重连经常卡死十几秒？</text>
+  <text x="750" y="196" class="sans" font-size="12.5" fill="#334155">• 过渡期 Wi-Fi 与蜂窝是两张同时存活的物理网卡（不同 Network 句柄与路由）</text>
+  <text x="750" y="218" class="sans" font-size="12.5" fill="#991B1B">• 旧 OkHttp 连接池还粘着半死旧 Wi-Fi Socket 及旧 DNS，简单重试仍撞旧链路！</text>
+
+  <!-- 3-step handoff -->
+  <rect x="734" y="254" width="620" height="202" rx="9" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="750" y="278" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">原生三步切网极速接管闭环</text>
+
+  <rect x="750" y="294" width="588" height="42" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="766" y="320" class="mono" font-size="12" font-weight="700" fill="#0F172A">1. registerDefaultNetworkCallback → 将默认网络变化转为 Network 句柄流</text>
+
+  <rect x="750" y="346" width="588" height="42" rx="7" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="766" y="372" class="mono" font-size="12" font-weight="700" fill="#1E3A8A">2. 下游 collectLatest 抢占 → 新网卡一到，旧网卡退避循环协程瞬间取消</text>
+
+  <rect x="750" y="398" width="588" height="46" rx="7" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.2"/>
+  <text x="766" y="418" class="mono" font-size="12" font-weight="700" fill="#065F46">3. network.socketFactory + dns{network.getAllByName} + 全新 ConnectionPool</text>
+  <text x="766" y="436" class="sans" font-size="11.5" fill="#065F46">强制 TCP 与 DNS 解析 100% 绑定新网卡，秒级摆脱残余旧路由</text>
+
+  <!-- Doze policy -->
+  <rect x="734" y="470" width="620" height="72" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="750" y="494" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">顺应 Android Doze 与后台冻结约束</text>
+  <text x="750" y="518" class="sans" font-size="12.5" fill="#334155">前台活跃建链 · 退后台宽限到期主动断链标 Stale 省电 · 回前台秒连补全量快照</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="576" width="1336" height="44" rx="10" fill="#0F172A"/>
+  <text x="700" y="603" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">弱网恢复铁律：心跳抓半开假死 + 切网 collectLatest 绑定新网卡路由 + 101 之后必须等首帧 snapshot 校验通过才算恢复</text>
 </svg>

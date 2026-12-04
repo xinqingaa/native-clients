@@ -1,83 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 426" width="1040" height="426" role="img">
-  <title>Kotlin 协程 CPS 状态机与调度器线程模型</title>
-  <desc>上半区展示 suspend 函数编译为 Continuation 状态机实现“挂起不阻塞线程”的过程；下半区展示 Main、Default、IO 三类 Dispatcher 的线程池分工与 withContext 切线程机制。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img">
+  <title>Kotlin 协程 CPS 状态机与调度器（Dispatcher）线程模型</title>
+  <desc>左右分域展示 Kotlin 协程两大底层支柱：左侧展示 suspend 函数如何被编译器改写为带 Continuation 与 label 的 CPS 状态机，通过返回 COROUTINE_SUSPENDED 实现“挂起而不阻塞线程”；右侧展示 CoroutineContext 四要素、三类 Dispatcher 线程映射以及 Default 与 IO 共享底层线程池。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
-    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
-    </marker>
-    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
     </marker>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0.75" y="0.75" width="1038.5" height="424.5" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Kotlin 协程 CPS 状态机与调度器（Dispatcher）线程模型</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">协程不是轻量级线程，而是编译器生成的回调状态机——用顺序代码表达异步逻辑，同时释放底层线程零阻塞</text>
 
-  <!-- Header -->
-  <text x="28" y="38" class="sans" font-size="17" font-weight="700" fill="#0F172A">Kotlin 协程 CPS 状态机与调度器（Dispatcher）线程模型</text>
-  <text x="28" y="58" class="sans" font-size="12" fill="#475569">协程不是轻量级线程，而是编译器生成的回调状态机：遇到挂起点立即释放当前线程，结果就绪后按调度器切回续跑</text>
+  <!-- ==================== LEFT DOMAIN: CPS State Machine ==================== -->
+  <rect x="32" y="92" width="700" height="444" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="672" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">编译期 CPS 变换：为什么 suspend 挂起完全不卡主线程？</text>
 
-  <!-- Upper Band: CPS State Machine -->
-  <rect x="28" y="76" width="984" height="162" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
-  <text x="46" y="102" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">1. 为什么 suspend“挂起但不阻塞线程”？（CPS 状态机转换）</text>
+  <!-- Top Signature Transform -->
+  <rect x="46" y="148" width="672" height="66" rx="9" fill="#0F172A"/>
+  <text x="64" y="172" class="mono" font-size="12.5" font-weight="700" fill="#93C5FD">源码：suspend fun fetchDetail(id: String): Detail</text>
+  <text x="64" y="198" class="mono" font-size="12.5" font-weight="700" fill="#6EE7B7">CPS 改写：fun fetchDetail(id: String, cont: Continuation&lt;Detail&gt;): Any?</text>
 
-  <!-- Step 1 -->
-  <rect x="46" y="118" width="204" height="100" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="148" y="142" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">label = 0（主线程）</text>
-  <text x="148" y="164" text-anchor="middle" class="sans" font-size="11" fill="#1E40AF">执行前半段同步代码</text>
-  <text x="148" y="183" text-anchor="middle" class="sans" font-size="11" fill="#1E40AF">将局部变量存入 Continuation</text>
-  <text x="148" y="202" text-anchor="middle" class="sans" font-size="11" fill="#475569">把 label 置 1 并触发异步 I/O</text>
+  <!-- 3 Phases Horizontal -->
+  <rect x="46" y="228" width="206" height="190" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="60" y="252" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">1. label = 0 启动</text>
+  <text x="60" y="278" class="sans" font-size="12.5" fill="#334155">主线程执行前半段逻辑</text>
+  <text x="60" y="302" class="sans" font-size="12.5" fill="#334155">将跨挂起点的局部变量存</text>
+  <text x="60" y="322" class="sans" font-size="12.5" fill="#334155">入堆上 Continuation 字段</text>
+  <text x="60" y="348" class="sans" font-size="12.5" fill="#334155">更新 label = 1 并挂回调</text>
+  <text x="60" y="378" class="mono" font-size="11.5" font-weight="700" fill="#1F6FEB">return COROUTINE_SUSPENDED</text>
+  <text x="60" y="400" class="sans" font-size="11.5" fill="#1E3A8A">→ 主线程立刻退出栈！</text>
 
-  <line x1="252" y1="168" x2="288" y2="168" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <line x1="254" y1="322" x2="278" y2="322" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- Step 2 -->
-  <rect x="294" y="118" width="212" height="100" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
-  <text x="400" y="142" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#92400E">返回 COROUTINE_SUSPENDED</text>
-  <text x="400" y="164" text-anchor="middle" class="sans" font-size="11" fill="#78350F">函数直接 return 退出调用栈</text>
-  <text x="400" y="183" text-anchor="middle" class="sans" font-size="11" fill="#78350F">主线程立刻腾出来渲染下一帧</text>
-  <text x="400" y="202" text-anchor="middle" class="sans" font-size="11" fill="#92400E">0 线程阻塞 · 挂起态仅占极小堆对象</text>
+  <rect x="282" y="228" width="206" height="190" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="296" y="252" class="sans" font-size="13" font-weight="700" fill="#92400E">2. 挂起窗口（0 线程占用）</text>
+  <text x="296" y="278" class="sans" font-size="12.5" fill="#334155">主线程自由去跑下拍 VSync</text>
+  <text x="296" y="302" class="sans" font-size="12.5" fill="#334155">和响应点击，完全无阻塞</text>
+  <text x="296" y="328" class="sans" font-size="12.5" fill="#334155">IO 线程执行底层网络等待</text>
+  <text x="296" y="352" class="sans" font-size="12.5" fill="#334155">挂起协程仅占几十字节对象</text>
+  <text x="296" y="378" class="mono" font-size="11.5" font-weight="700" fill="#92400E">cont.resumeWith(result)</text>
+  <text x="296" y="400" class="sans" font-size="11.5" fill="#92400E">→ 经拦截器 post 回目标线程</text>
 
-  <line x1="508" y1="168" x2="544" y2="168" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-a)"/>
+  <line x1="490" y1="322" x2="514" y2="322" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
 
-  <!-- Step 3 -->
-  <rect x="550" y="118" width="204" height="100" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="652" y="142" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#0F172A">后台完成 → resumeWith()</text>
-  <text x="652" y="164" text-anchor="middle" class="sans" font-size="11" fill="#334155">IO 线程拿到网络/磁盘结果</text>
-  <text x="652" y="183" text-anchor="middle" class="sans" font-size="11" fill="#334155">通过拦截器交回 Main Dispatcher</text>
-  <text x="652" y="202" text-anchor="middle" class="sans" font-size="11" fill="#475569">向主线程 Handler 投递恢复消息</text>
+  <rect x="518" y="228" width="200" height="190" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="532" y="252" class="mono" font-size="13" font-weight="700" fill="#065F46">3. label = 1 续跑</text>
+  <text x="532" y="278" class="sans" font-size="12.5" fill="#334155">主线程从 Handler 唤醒后</text>
+  <text x="532" y="302" class="sans" font-size="12.5" fill="#334155">重入函数 switch(label)</text>
+  <text x="532" y="328" class="sans" font-size="12.5" fill="#334155">直接跳回上次断点处</text>
+  <text x="532" y="352" class="sans" font-size="12.5" fill="#334155">从 cont 还原字段与结果</text>
+  <text x="532" y="378" class="sans" font-size="12" font-weight="700" fill="#065F46">安全更新 UI 完成收尾</text>
+  <text x="532" y="400" class="mono" font-size="11.5" fill="#0FA968">return Detail</text>
 
-  <line x1="756" y1="168" x2="792" y2="168" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <rect x="46" y="432" width="672" height="90" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="62" y="456" class="sans" font-size="13" font-weight="700" fill="#0F172A">withContext(dispatcher) 安全切线程闭环</text>
+  <text x="62" y="480" class="sans" font-size="12.5" fill="#334155">• 无需开启新协程或手写 Callback，挂起并切往 IO/Default 池执行重活后自动切回调用方线程</text>
+  <text x="62" y="504" class="sans" font-size="12" font-weight="600" fill="#1F6FEB">• 主线程安全铁律：Repository 暴露的 suspend 函数必须自己用 withContext 保证主线程安全</text>
 
-  <!-- Step 4 -->
-  <rect x="798" y="118" width="196" height="100" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
-  <text x="896" y="142" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">label = 1（回到主线程）</text>
-  <text x="896" y="164" text-anchor="middle" class="sans" font-size="11" fill="#047857">重入 invokeSuspend()</text>
-  <text x="896" y="183" text-anchor="middle" class="sans" font-size="11" fill="#047857">从对象恢复保存的局部变量</text>
-  <text x="896" y="202" text-anchor="middle" class="sans" font-size="11" fill="#065F46">直接更新 UI 状态，代码如同步般连贯</text>
+  <!-- ==================== RIGHT DOMAIN: Context & Dispatchers ==================== -->
+  <rect x="752" y="92" width="616" height="444" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="766" y="104" width="588" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="782" y="125" class="sans" font-size="15" font-weight="700" fill="#065F46">CoroutineContext 四要素与三类核心 Dispatcher 映射</text>
 
-  <!-- Lower Band: Dispatchers -->
-  <rect x="28" y="256" width="984" height="148" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="46" y="282" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">2. 三类核心调度器（Dispatcher）与真实线程池边界</text>
+  <!-- Context Pills -->
+  <rect x="766" y="148" width="588" height="58" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="782" y="170" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">CoroutineContext 不可变集合（用 + 组合）：</text>
+  <text x="782" y="192" class="mono" font-size="12" font-weight="600" fill="#1F6FEB">[Job] + [CoroutineDispatcher] + [CoroutineName] + [CoroutineExceptionHandler]</text>
 
-  <rect x="46" y="298" width="302" height="88" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="62" y="322" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">Dispatchers.Main（.immediate）</text>
-  <text x="62" y="344" class="sans" font-size="11" fill="#1E40AF">底层：Android 唯一主线程 Looper</text>
-  <text x="62" y="364" class="sans" font-size="11" fill="#475569">用途：UI 渲染、状态收集、轻量调度（严禁阻塞）</text>
+  <!-- 3 Dispatchers -->
+  <rect x="766" y="218" width="588" height="92" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="782" y="242" class="mono" font-size="13.5" font-weight="700" fill="#1E3A8A">Dispatchers.Main（UI 主线程 Looper）</text>
+  <text x="782" y="266" class="sans" font-size="12.5" fill="#334155">• 底层封装主线程 Handler，负责界面刷新与生命周期状态收集</text>
+  <text x="782" y="290" class="mono" font-size="12" fill="#1F6FEB">• Main.immediate：已在主线程则同步直跑，省去多排一帧 MessageQueue</text>
 
-  <rect x="369" y="298" width="302" height="88" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
-  <text x="385" y="322" class="mono" font-size="12.5" font-weight="700" fill="#065F46">Dispatchers.Default</text>
-  <text x="385" y="344" class="sans" font-size="11" fill="#047857">底层：固定共享池（上限 ≈ CPU 核心数）</text>
-  <text x="385" y="364" class="sans" font-size="11" fill="#475569">用途：JSON 解析、排序、DiffUtil、指标计算</text>
+  <rect x="766" y="322" width="588" height="96" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="782" y="346" class="mono" font-size="13.5" font-weight="700" fill="#065F46">Dispatchers.Default（CPU 密集计算池 · 核数线程）</text>
+  <text x="782" y="370" class="sans" font-size="12.5" fill="#334155">• 线程上限等于 CPU 核心数（最少 2 个），防过多线程抢核引发频繁上下文切换</text>
+  <text x="782" y="394" class="sans" font-size="12.5" fill="#065F46">• 专攻：JSON 解析、DiffUtil 计算、列表排序、数据压平与指标计算</text>
 
-  <rect x="692" y="298" width="302" height="88" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
-  <text x="708" y="322" class="mono" font-size="12.5" font-weight="700" fill="#92400E">Dispatchers.IO</text>
-  <text x="708" y="344" class="sans" font-size="11" fill="#78350F">底层：弹性池（默认上限 64，与 Default 共享线程）</text>
-  <text x="708" y="364" class="sans" font-size="11" fill="#475569">用途：阻塞磁盘读写、Room 查询、同步网络流</text>
+  <rect x="766" y="430" width="588" height="92" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="782" y="454" class="mono" font-size="13.5" font-weight="700" fill="#92400E">Dispatchers.IO（弹性阻塞 I/O 池 · 默认上限 64）</text>
+  <text x="782" y="478" class="sans" font-size="12.5" fill="#334155">• 专为阻塞磁盘读写、Room 查询与同步网络库调度；可 limitedParallelism(n) 限流</text>
+  <text x="782" y="502" class="sans" font-size="12" font-weight="700" fill="#0FA968">• 底层与 Default 共享工作线程！互切时常直接复用当前线程，零 OS 切换开销</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="554" width="1336" height="44" rx="10" fill="#0F172A"/>
+  <text x="700" y="581" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">并发选型铁律：能用 suspend 挂起等待就绝不用 synchronized/sleep 阻塞线程；Default 与 IO 按计算/阻塞属性严格分流</text>
 </svg>

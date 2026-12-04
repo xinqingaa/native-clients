@@ -1,90 +1,124 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 434" width="1040" height="434" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img">
   <title>Android 主线程 Handler / Looper / MessageQueue 与同步屏障机制</title>
-  <desc>上半区展示跨线程 Handler 投递消息进入按时间排序的 MessageQueue，由 Looper 循环借助 epoll 休眠与唤醒分发执行；下半区展示 VSync 帧绘制如何通过同步屏障让异步消息插队优先执行。</desc>
+  <desc>展示 Handler 向 MessageQueue 按执行时间 when 有序入队、SyncBarrier（target==null）拦截同步消息并优先放行异步 VSync 绘制消息、Looper.loop 基于 epoll_wait 休眠与 eventfd 唤醒，以及 IdleHandler 主线程空闲错峰执行。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
-    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
-    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
     </marker>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0.75" y="0.75" width="1038.5" height="432.5" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 主线程消息循环（Handler / Looper / MessageQueue）与同步屏障</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">靠 epoll_wait 休眠实现空闲 0% CPU 占用，靠 SyncBarrier 让每帧 16.6ms / 8.3ms VSync 绘制优先插队</text>
 
-  <!-- Header -->
-  <text x="28" y="38" class="sans" font-size="17" font-weight="700" fill="#0F172A">Android 主线程消息循环（Handler / Looper / MessageQueue）与同步屏障</text>
-  <text x="28" y="58" class="sans" font-size="12" fill="#475569">Android 一切生命周期回调、点击事件、UI 渲染与 ANR 计时，本质上都是主线程单条 Looper 队列里的一个个 Message</text>
+  <!-- ==================== COLUMN 1: Producers & Handler ==================== -->
+  <rect x="32" y="96" width="290" height="432" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="108" width="262" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="128" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">1. 跨线程投递入口</text>
 
-  <!-- Upper Band: Looper Loop -->
-  <rect x="28" y="76" width="984" height="162" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
-  <text x="46" y="102" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">1. 跨线程通信与无空转休眠闭环（Looper 绑定在 ThreadLocal）</text>
+  <rect x="46" y="154" width="262" height="96" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="62" y="178" class="sans" font-size="13" font-weight="700" fill="#0F172A">任意工作线程 / IO 协程</text>
+  <text x="62" y="200" class="mono" font-size="12" fill="#1F6FEB">mainHandler.post { ... }</text>
+  <text x="62" y="222" class="sans" font-size="12" fill="#475569">借 Message.obtain() 复用对象池</text>
+  <text x="62" y="240" class="sans" font-size="12" fill="#475569">减少高频派发堆内存分配</text>
 
-  <rect x="46" y="118" width="198" height="100" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="145" y="142" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">任意工作线程</text>
-  <text x="145" y="164" text-anchor="middle" class="mono" font-size="10.5" fill="#1E40AF">handler.sendMessage()</text>
-  <text x="145" y="184" text-anchor="middle" class="sans" font-size="11" fill="#475569">加锁写入目标队列</text>
-  <text x="145" y="203" text-anchor="middle" class="sans" font-size="11" fill="#475569">必要时触发 nativeWake</text>
+  <rect x="46" y="268" width="262" height="114" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="62" y="292" class="sans" font-size="13" font-weight="700" fill="#065F46">ViewRootImpl / Choreographer</text>
+  <text x="62" y="314" class="sans" font-size="12.5" fill="#334155">收到 invalidate() 请求重绘后：</text>
+  <text x="62" y="336" class="sans" font-size="12" fill="#065F46">① 插入 SyncBarrier（target=null）</text>
+  <text x="62" y="356" class="sans" font-size="12" fill="#065F46">② 投递异步消息（isAsync=true）</text>
+  <text x="62" y="374" class="mono" font-size="11.5" font-weight="600" fill="#0FA968">VSYNC 到达时跳过普通业务插队</text>
 
-  <line x1="246" y1="168" x2="282" y2="168" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <rect x="46" y="400" width="262" height="112" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="62" y="424" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">ThreadLocal&lt;Looper&gt;</text>
+  <text x="62" y="446" class="sans" font-size="12.5" fill="#334155">每线程最多拥有一个专属 Looper</text>
+  <text x="62" y="468" class="sans" font-size="12" fill="#475569">• 主线程：ActivityThread 启动即就绪</text>
+  <text x="62" y="490" class="sans" font-size="12" fill="#475569">• 后台串行队列：可用 HandlerThread</text>
 
-  <rect x="288" y="118" width="224" height="100" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
-  <text x="400" y="142" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#92400E">MessageQueue（按 when 排序）</text>
-  <text x="400" y="164" text-anchor="middle" class="sans" font-size="11" fill="#78350F">本质是按触发时间戳排序的单链表</text>
-  <text x="400" y="184" text-anchor="middle" class="sans" font-size="11" fill="#78350F">空队列或未到点 → nativePollOnce</text>
-  <text x="400" y="203" text-anchor="middle" class="sans" font-size="11" fill="#92400E">Linux epoll 挂起休眠（0% CPU）</text>
+  <!-- Arrow 1 -> 2 -->
+  <line x1="324" y1="242" x2="362" y2="242" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="343" y="226" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#1F6FEB">入队</text>
 
-  <line x1="514" y1="168" x2="550" y2="168" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-a)"/>
+  <!-- ==================== COLUMN 2: MessageQueue + SyncBarrier ==================== -->
+  <rect x="366" y="96" width="516" height="432" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="380" y="108" width="488" height="30" rx="8" fill="#FFFBEB"/>
+  <text x="394" y="128" class="sans" font-size="14.5" font-weight="700" fill="#92400E">2. MessageQueue（按时间戳 when 排序的单链表）</text>
 
-  <rect x="556" y="118" width="198" height="100" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="655" y="142" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#0F172A">Looper.loop()</text>
-  <text x="655" y="164" text-anchor="middle" class="sans" font-size="11" fill="#334155">主线程死循环不断取队头</text>
-  <text x="655" y="184" text-anchor="middle" class="sans" font-size="11" fill="#334155">取出到期 Message 后调用</text>
-  <text x="655" y="203" text-anchor="middle" class="mono" font-size="10.5" fill="#1E3A8A">msg.target.dispatch()</text>
+  <!-- Linked nodes in MessageQueue -->
+  <rect x="384" y="156" width="144" height="88" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+  <text x="456" y="180" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#92400E">SyncBarrier</text>
+  <text x="456" y="202" text-anchor="middle" class="mono" font-size="12" fill="#92400E">target == null</text>
+  <text x="456" y="224" text-anchor="middle" class="sans" font-size="11.5" fill="#92400E">挡住后续同步消息</text>
 
-  <line x1="756" y1="168" x2="792" y2="168" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <line x1="530" y1="200" x2="554" y2="200" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr-amber)"/>
 
-  <rect x="798" y="118" width="196" height="100" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
-  <text x="896" y="142" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">主线程串行执行</text>
-  <text x="896" y="164" text-anchor="middle" class="sans" font-size="11" fill="#047857">更新 View · 响应点击 · 生命周期</text>
-  <text x="896" y="184" text-anchor="middle" class="sans" font-size="11" fill="#047857">单条消息卡死 → 后续全堵住</text>
-  <text x="896" y="203" text-anchor="middle" class="sans" font-size="11" fill="#991B1B">超 16.6ms 掉帧 / 超 5s 触发 ANR</text>
+  <rect x="558" y="156" width="140" height="88" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="628" y="180" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#475569">普通 Msg #1</text>
+  <text x="628" y="202" text-anchor="middle" class="mono" font-size="12" fill="#64748B">when = T + 1ms</text>
+  <text x="628" y="224" text-anchor="middle" class="sans" font-size="11.5" fill="#991B1B">被屏障暂时跳过</text>
 
-  <!-- Lower Band: SyncBarrier -->
-  <rect x="28" y="256" width="984" height="156" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
-  <text x="46" y="282" class="sans" font-size="13.5" font-weight="700" fill="#065F46">2. 同步屏障（SyncBarrier）：为什么 VSync 绘制消息能“插队”优先执行？</text>
+  <line x1="700" y1="200" x2="724" y2="200" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
 
-  <!-- Queue Visualization -->
-  <rect x="46" y="302" width="150" height="54" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="121" y="325" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#475569">普通消息 A</text>
-  <text x="121" y="344" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">普通业务回调（暂停）</text>
+  <rect x="728" y="156" width="136" height="88" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.6"/>
+  <text x="796" y="180" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">VSync 异步帧</text>
+  <text x="796" y="202" text-anchor="middle" class="mono" font-size="12" fill="#065F46">isAsync = true</text>
+  <text x="796" y="224" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0FA968">优先拎出先执行！</text>
 
-  <rect x="212" y="302" width="176" height="54" rx="8" fill="#FEF2F2" stroke="#D93848" stroke-width="1.5"/>
-  <text x="300" y="325" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#991B1B">同步屏障 (target=null)</text>
-  <text x="300" y="344" text-anchor="middle" class="sans" font-size="10.5" fill="#7F1D1D">拦住其后所有同步消息</text>
+  <!-- Fast bypass channel below queue cards -->
+  <path d="M 456 248 L 456 276 L 796 276 L 796 248" fill="none" stroke="#0FA968" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-green)"/>
+  <rect x="468" y="262" width="316" height="22" rx="4" fill="#FFFFFF"/>
+  <text x="626" y="277" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#065F46">next() 遇屏障跳过同步帧拎出异步帧，绘完撤屏障</text>
 
-  <rect x="404" y="302" width="150" height="54" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="479" y="325" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#475569">普通消息 B</text>
-  <text x="479" y="344" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">被屏障暂时跳过</text>
+  <!-- Epoll Wait Box -->
+  <rect x="384" y="294" width="480" height="114" rx="9" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="400" y="318" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">nativePollOnce() 与 Linux epoll 休眠唤醒</text>
+  <text x="400" y="342" class="sans" font-size="12.5" fill="#334155">• 队列空或队头 when 未到点：epoll_wait 释放 CPU 彻底挂起（0% 空转）</text>
+  <text x="400" y="366" class="sans" font-size="12.5" fill="#334155">• 定时到期 / 跨线程 enqueueMessage 插入更早消息：向 eventfd 写信号</text>
+  <text x="400" y="390" class="mono" font-size="12" font-weight="600" fill="#1F6FEB">• nativeWake() 瞬间唤醒主线程，绝不浪费电量空轮询</text>
 
-  <rect x="570" y="302" width="194" height="54" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
-  <text x="667" y="325" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">异步消息（VSync 渲染）</text>
-  <text x="667" y="344" text-anchor="middle" class="mono" font-size="10.5" fill="#047857">isAsynchronous = true</text>
+  <!-- IdleHandler Box -->
+  <rect x="384" y="422" width="480" height="90" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="400" y="446" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">IdleHandler（进入 epoll 休眠前触发）</text>
+  <text x="400" y="470" class="sans" font-size="12.5" fill="#334155">当队列暂无到期消息时回调，适合错峰执行低优先级预热与收尾任务</text>
+  <text x="400" y="494" class="sans" font-size="12" fill="#475569">返回 false 仅运行一次即自动移除；返回 true 下次空闲继续触发</text>
 
-  <!-- Jump arrow over normal msg B -->
-  <line x1="766" y1="329" x2="804" y2="329" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <!-- Arrow 2 -> 3 -->
+  <line x1="884" y1="242" x2="922" y2="242" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="903" y="226" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#0FA968">出队</text>
 
-  <rect x="810" y="302" width="184" height="54" rx="8" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.4"/>
-  <text x="902" y="325" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">优先出队绘制上屏</text>
-  <text x="902" y="344" text-anchor="middle" class="sans" font-size="10.5" fill="#1E40AF">绘制完毕立即移除屏障</text>
+  <!-- ==================== COLUMN 3: Looper Dispatch & Blocking Rule ==================== -->
+  <rect x="926" y="96" width="442" height="432" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="940" y="108" width="414" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="954" y="128" class="sans" font-size="14.5" font-weight="700" fill="#065F46">3. Looper.loop() 派发与阻塞硬边界</text>
 
-  <text x="46" y="392" class="sans" font-size="11.5" fill="#475569">关键启示：同步屏障只拦“排队中的普通消息”，无法打断“正在主线程执行中的耗时消息”——这就是主线程同步 I/O 必然导致掉帧的底层根因。</text>
+  <rect x="940" y="154" width="414" height="122" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="956" y="178" class="mono" font-size="13" font-weight="700" fill="#065F46">msg.target.dispatchMessage(msg)</text>
+  <text x="956" y="204" class="sans" font-size="12.5" fill="#334155">1. 若 msg.callback != null → 跑 Runnable</text>
+  <text x="956" y="228" class="sans" font-size="12.5" fill="#334155">2. 若 Handler.Callback != null → 回调优先</text>
+  <text x="956" y="252" class="sans" font-size="12.5" fill="#334155">3. 否则进入子类覆写的 handleMessage()</text>
+
+  <rect x="940" y="292" width="414" height="118" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="956" y="316" class="sans" font-size="13.5" font-weight="700" fill="#991B1B">常见误区：同步屏障 ≠ 抢占式打断！</text>
+  <text x="956" y="340" class="sans" font-size="12.5" fill="#334155">• 屏障只能跳过队列里排队的消息，不能中断</text>
+  <text x="966" y="360" class="sans" font-size="12.5" fill="#334155">正在主线程执行的同步函数</text>
+  <text x="956" y="386" class="sans" font-size="12" font-weight="700" fill="#991B1B">主线程卡 100ms = VSync 连丢 6 帧；卡 5s 爆 ANR</text>
+
+  <rect x="940" y="424" width="414" height="88" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="956" y="448" class="sans" font-size="13" font-weight="700" fill="#92400E">主线程内存泄漏高频隐患</text>
+  <text x="956" y="472" class="sans" font-size="12" fill="#334155">延迟消息 msg.target 强引用 Handler，非静态</text>
+  <text x="956" y="492" class="sans" font-size="12" fill="#92400E">内部类又隐式持 Activity → 销毁须 removeCallbacks</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="548" width="1336" height="46" rx="10" fill="#0F172A"/>
+  <text x="700" y="576" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">核心闭环：任意线程 post → MessageQueue 按 when 排单链（无消息 epoll 休眠）→ Looper 循环派发，异步帧借屏障抢先绘制</text>
 </svg>

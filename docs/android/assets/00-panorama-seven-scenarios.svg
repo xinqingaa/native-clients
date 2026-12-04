@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 940" width="1640" height="940" role="img">
+  <title>高级 Android 客户端核心架构场景全景图</title>
+  <desc>以三大正交能力切面（用户交互与体验面、寿命控制与数据一致性面、质量交付与原生算力面）并行呈现高级 Android 客户端核心架构场景与典型跨切面协同关系。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1638" height="938" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="46" class="sans" font-size="22" font-weight="700" fill="#0F172A">高级 Android 客户端核心架构场景全景图</text>
+  <text x="32" y="72" class="sans" font-size="13.5" fill="#475569">三大正交架构切面并行守护复杂客户端（无固定先后顺序），围绕「核心矛盾 → 成本模型与选型 → 定量指标 → 口述闭环」展开</text>
+
+  <!-- ==================== COLUMN 1: UX & Rendering ==================== -->
+  <rect x="32" y="96" width="502" height="660" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="108" width="474" height="34" rx="8" fill="#DBEAFE"/>
+  <text x="283" y="130" text-anchor="middle" class="sans" font-size="15.5" font-weight="700" fill="#1E3A8A">切面一：用户交互与体验面（帧率 · 内存 · 首帧）</text>
+
+  <!-- Col 1 Card 1: Rendering -->
+  <rect x="46" y="156" width="474" height="286" rx="11" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
+  <text x="64" y="184" class="sans" font-size="15" font-weight="700" fill="#0F172A">渲染管线、高频列表与 Compose 混合栈</text>
+  <text x="64" y="208" class="sans" font-size="12" fill="#475569">矛盾：16.6ms / 8.3ms 刚性预算 vs 高频局部跳动、多指图表与动态表单</text>
+
+  <rect x="64" y="222" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="239" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">帧管线权衡</text>
+  <text x="178" y="239" class="sans" font-size="12.5" fill="#334155">双/三重缓冲输入延迟取舍 · FrameMetrics 分桶</text>
+
+  <rect x="64" y="258" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="275" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">高频列表</text>
+  <text x="178" y="275" class="sans" font-size="12.5" fill="#334155">四级缓存 · 不可变快照 + 位掩码 Payload 防闪烁</text>
+
+  <rect x="64" y="294" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="311" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">零分配画布</text>
+  <text x="178" y="311" class="sans" font-size="12.5" fill="#334155">预分配复用 · pointerId 四步手势 · 视口时间锚定</text>
+
+  <rect x="64" y="330" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="347" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">混合栈边界</text>
+  <text x="178" y="347" class="sans" font-size="12.5" fill="#334155">延迟读取跳过 · 单导航宿主 + 五条硬边界</text>
+
+  <rect x="64" y="374" width="438" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="78" y="394" class="sans" font-size="12" font-weight="700" fill="#1F6FEB">关键衡量维度与证据</text>
+  <text x="78" y="412" class="sans" font-size="11.5" fill="#475569">FrameMetrics 慢帧率/P95 · 输入跟随延迟 · onDraw 分配追踪 · 重组计数</text>
+
+  <!-- Col 1 Card 2: Multimedia -->
+  <rect x="46" y="456" width="474" height="286" rx="11" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
+  <text x="64" y="484" class="sans" font-size="15" font-weight="700" fill="#0F172A">多媒体性能治理：大图与短视频秒开</text>
+  <text x="64" y="508" class="sans" font-size="12" fill="#475569">矛盾：零缓冲秒开体验 vs 4K 内存账、MediaCodec 并发上限与带宽</text>
+
+  <rect x="64" y="522" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="539" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">大图内存账</text>
+  <text x="178" y="539" class="sans" font-size="12.5" fill="#334155">4K Native 展开 33MB · 目标下采样 + inBitmap</text>
+
+  <rect x="64" y="558" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="575" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">消费路径隔离</text>
+  <text x="178" y="575" class="sans" font-size="12.5" fill="#334155">HARDWARE 上屏 vs 软件截图 · 长图区域分块解码</text>
+
+  <rect x="64" y="594" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="611" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">两层分离池</text>
+  <text x="178" y="611" class="sans" font-size="12.5" fill="#334155">大窗口磁盘字节预取 + ≤2 可退役播放器池</text>
+
+  <rect x="64" y="630" width="102" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="115" y="647" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">秒开与稳态</text>
+  <text x="178" y="647" class="sans" font-size="12.5" fill="#334155">MP4 faststart + SimpleCache · 缓冲水线与焦点</text>
+
+  <rect x="64" y="674" width="438" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="78" y="694" class="sans" font-size="12" font-weight="700" fill="#1F6FEB">关键衡量维度与证据</text>
+  <text x="78" y="712" class="sans" font-size="11.5" fill="#475569">Native 内存峰 · TTFF(P50/P95) · 预取命中 vs 浪费比 · dumpsys media.codec</text>
+
+  <!-- ==================== COLUMN 2: Lifecycle, Network & Consistency ==================== -->
+  <rect x="558" y="96" width="524" height="660" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="572" y="108" width="496" height="34" rx="8" fill="#D1FAE5"/>
+  <text x="820" y="130" text-anchor="middle" class="sans" font-size="15.5" font-weight="700" fill="#065F46">切面二：寿命控制与数据一致性面（并发 · 网络 · 幂等）</text>
+
+  <!-- Col 2 Card 1: Lifecycle & Cold Start -->
+  <rect x="572" y="156" width="496" height="184" rx="11" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="590" y="183" class="sans" font-size="15" font-weight="700" fill="#0F172A">并发调度、冷启动与进程重建恢复</text>
+  <text x="590" y="205" class="sans" font-size="12" fill="#475569">矛盾：极速亮屏与无感存续 vs 多线程串写与 Process Death</text>
+  <text x="590" y="232" class="sans" font-size="12.5" fill="#334155">• 四层显式作用域 + sessionId 串行提交屏障防跨号污染</text>
+  <text x="590" y="256" class="sans" font-size="12.5" fill="#334155">• 揪出 ContentProvider 抢跑，首屏 DAG 剪枝与限并发预热</text>
+  <text x="590" y="280" class="sans" font-size="12.5" fill="#334155">• 旋转 vs am kill：SavedStateHandle 栈顶直达与过期退避</text>
+  <text x="590" y="315" class="sans" font-size="12" font-weight="700" fill="#0FA968">指标：TTID / TTFD / Fresh 分布 · 切号 0 串写 · am kill 恢复率</text>
+
+  <!-- Col 2 Card 2: Realtime Network -->
+  <rect x="572" y="356" width="496" height="184" rx="11" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="590" y="383" class="sans" font-size="15" font-weight="700" fill="#0F172A">实时网络、长连接保活与弱网恢复</text>
+  <text x="590" y="405" class="sans" font-size="12" fill="#475569">矛盾：低延迟强一致推送 vs 弱网切网、401 风暴与高频过载</text>
+  <text x="590" y="432" class="sans" font-size="12.5" fill="#334155">• 通道选型 + 401 Single-Flight 共享结果（SessionScope 托管）</text>
+  <text x="590" y="456" class="sans" font-size="12.5" fill="#334155">• TCP 半开双向心跳 · 多网卡 Network 句柄绑定 + collectLatest</text>
+  <text x="590" y="480" class="sans" font-size="12.5" fill="#334155">• epoch + sequence 缺口熔断快照 · 入口有界与双轨背压合批</text>
+  <text x="590" y="515" class="sans" font-size="12" font-weight="700" fill="#0FA968">指标：切网恢复时长 · 401 刷新数=1 · IN/s→PUB/s · EventListener</text>
+
+  <!-- Col 2 Card 3: Storage & Idempotency -->
+  <rect x="572" y="556" width="496" height="186" rx="11" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="590" y="583" class="sans" font-size="15" font-weight="700" fill="#0F172A">本地持久化、Schema 迁移与金融级幂等</text>
+  <text x="590" y="605" class="sans" font-size="12" fill="#475569">矛盾：离线可用与防重扣款 vs 主线程 ANR、升级丢库与结果不明</text>
+  <text x="590" y="632" class="sans" font-size="12.5" fill="#334155">• 四载体边界与 SSOT · SQLite WAL 快照防膨胀 · Keystore 降级</text>
+  <text x="590" y="656" class="sans" font-size="12.5" fill="#334155">• exportSchema 黄金基线 + 四步原子重建 Migration 回放校验</text>
+  <text x="590" y="680" class="sans" font-size="12.5" fill="#334155">• Write-Ahead Intent 跨 5 死亡缝隙先查单 · 受理/成交双时间线</text>
+  <text x="590" y="717" class="sans" font-size="12" font-weight="700" fill="#0FA968">指标：覆盖升级 0 丢数 · 504/杀进程重复成单=0 · WAL 帧差健康</text>
+
+  <!-- ==================== COLUMN 3: Stability, Delivery & JNI ==================== -->
+  <rect x="1106" y="96" width="502" height="660" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="1120" y="108" width="474" height="34" rx="8" fill="#FEF3C7"/>
+  <text x="1357" y="130" text-anchor="middle" class="sans" font-size="15.5" font-weight="700" fill="#92400E">切面三：质量交付与原生算力面（稳定 · 瘦身 · 边界）</text>
+
+  <!-- Col 3 Card 1: Stability & R8 -->
+  <rect x="1120" y="156" width="474" height="286" rx="11" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.3"/>
+  <text x="1138" y="184" class="sans" font-size="15" font-weight="700" fill="#0F172A">稳定性治理与构建 R8 交付闭环</text>
+  <text x="1138" y="208" class="sans" font-size="12" fill="#475569">矛盾：高频迭代与依赖膨胀 vs 滞后 ANR、包体膨胀与混淆黑盒</text>
+
+  <rect x="1138" y="222" width="102" height="26" rx="6" fill="#FEF2F2"/>
+  <text x="1189" y="239" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">卡顿左移</text>
+  <text x="1252" y="239" class="sans" font-size="12.5" fill="#334155">StrictMode 存量三阶段 + 150ms 心跳看门狗</text>
+
+  <rect x="1138" y="258" width="102" height="26" rx="6" fill="#FEF2F2"/>
+  <text x="1189" y="275" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">ANR 判读</text>
+  <text x="1252" y="275" class="sans" font-size="12.5" fill="#334155">traces 四态阻塞链 + Perfetto 补齐盲区</text>
+
+  <rect x="1138" y="294" width="102" height="26" rx="6" fill="#FEF2F2"/>
+  <text x="1189" y="311" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">隔离瘦身</text>
+  <text x="1252" y="311" class="sans" font-size="12.5" fill="#334155">debugImplementation 物理隔离 · R8 减重 76.5%</text>
+
+  <rect x="1138" y="330" width="102" height="26" rx="6" fill="#FEF2F2"/>
+  <text x="1189" y="347" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">追溯闭环</text>
+  <text x="1252" y="347" class="sans" font-size="12.5" fill="#334155">KSP 免反射 · seeds/usage 与 CI Retrace 演练</text>
+
+  <rect x="1138" y="374" width="438" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="1152" y="394" class="sans" font-size="12" font-weight="700" fill="#D93848">关键衡量维度与证据</text>
+  <text x="1152" y="412" class="sans" font-size="11.5" fill="#475569">主线程 0 违规 · 150ms 捕获率 · Release 调试 0 残留 · Retrace 准确率</text>
+
+  <!-- Col 3 Card 2: JNI -->
+  <rect x="1120" y="456" width="474" height="286" rx="11" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.3"/>
+  <text x="1138" y="484" class="sans" font-size="15" font-weight="700" fill="#0F172A">跨语言 JNI 与端侧高性能计算权衡</text>
+  <text x="1138" y="508" class="sans" font-size="12" fill="#475569">矛盾：密集算力/跨端复用 vs 跨界搬运、.so 包体与 SIGSEGV 代价</text>
+
+  <rect x="1138" y="522" width="102" height="26" rx="6" fill="#FFFBEB"/>
+  <text x="1189" y="539" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">原生差距</text>
+  <text x="1252" y="539" class="sans" font-size="12.5" fill="#334155">ART vs C++ 缓存/NEON · AoS → SoA 先决战</text>
+
+  <rect x="1138" y="558" width="102" height="26" rx="6" fill="#FFFBEB"/>
+  <text x="1189" y="575" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">内存通道</text>
+  <text x="1252" y="575" class="sans" font-size="12.5" fill="#334155">Elements / Region / Critical / DirectByteBuffer</text>
+
+  <rect x="1138" y="594" width="102" height="26" rx="6" fill="#FFFBEB"/>
+  <text x="1189" y="611" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">包体盲区</text>
+  <text x="1252" y="611" class="sans" font-size="12.5" fill="#334155">R8 不裁剪 .so(+535.5KB) · AAB 按需分发</text>
+
+  <rect x="1138" y="630" width="102" height="26" rx="6" fill="#FFFBEB"/>
+  <text x="1189" y="647" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">五条防线</text>
+  <text x="1252" y="647" class="sans" font-size="12.5" fill="#334155">批跨界 · RAII · 引用/JavaVM · Kotlin 降级</text>
+
+  <rect x="1138" y="674" width="438" height="48" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="1152" y="694" class="sans" font-size="12" font-weight="700" fill="#D97706">关键衡量维度与证据</text>
+  <text x="1152" y="712" class="sans" font-size="11.5" fill="#475569">四段端到端规模拐点 · 精度一致率 · ABI 字节增量 · ndk-stack 还原率</text>
+
+  <!-- ==================== BOTTOM: Cross-Plane Collaboration ==================== -->
+  <rect x="32" y="776" width="1576" height="134" rx="14" fill="#0F172A"/>
+  <text x="52" y="805" class="sans" font-size="14.5" font-weight="700" fill="#F8FAFC">典型跨切面工程协同（各切面平等正交，在真实生产链路中按需配合而非固定先后顺序）</text>
+
+  <rect x="52" y="820" width="372" height="72" rx="9" fill="#FFFFFF"/>
+  <text x="68" y="844" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">实时推流 ⇄ 高频渲染保护</text>
+  <text x="68" y="866" class="sans" font-size="11.5" fill="#334155">入口有界熔断 + 160ms 合批保护 16.6ms 帧预算，</text>
+  <text x="68" y="883" class="sans" font-size="11.5" fill="#334155">位掩码 Payload 就地刷新，避免主线程雪崩</text>
+
+  <rect x="440" y="820" width="372" height="72" rx="9" fill="#FFFFFF"/>
+  <text x="456" y="844" class="sans" font-size="13" font-weight="700" fill="#065F46">会话寿命 ⇄ 金融级幂等恢复</text>
+  <text x="456" y="866" class="sans" font-size="11.5" fill="#334155">切号递增代次阻断迟到写入；am kill 进程重建后</text>
+  <text x="456" y="883" class="sans" font-size="11.5" fill="#334155">绕开旧弹窗，优先读盘未决意图按原键查单对账</text>
+
+  <rect x="828" y="820" width="372" height="72" rx="9" fill="#FFFFFF"/>
+  <text x="844" y="844" class="sans" font-size="13" font-weight="700" fill="#92400E">专业图表 ⇄ 端侧原生算力拐点</text>
+  <text x="844" y="866" class="sans" font-size="11.5" fill="#334155">后台线程先用 SoA 原始数组；仅当四段端到端</text>
+  <text x="844" y="883" class="sans" font-size="11.5" fill="#334155">实测跨过拐点或需跨端共用内核才下沉 JNI</text>
+
+  <rect x="1216" y="820" width="372" height="72" rx="9" fill="#FFFFFF"/>
+  <text x="1232" y="844" class="sans" font-size="13" font-weight="700" fill="#991B1B">R8 交付瘦身 ⇄ Native 符号闭环</text>
+  <text x="1232" y="866" class="sans" font-size="11.5" fill="#334155">R8 裁剪 DEX 却不裁剪 .so，叠加 AAB 分发与</text>
+  <text x="1232" y="883" class="sans" font-size="11.5" fill="#334155">Retrace + ndk-stack 双轨构建指纹归档还原</text>
+</svg>

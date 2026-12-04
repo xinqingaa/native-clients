@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img">
+  <title>Android 双 UI 体系：View 渲染与 U 型事件分发链 vs Compose 三阶段与 Snapshot 重组</title>
+  <desc>左右对照展示 View / XML 命令式体系（PhoneWindow/DecorView/ViewRootImpl、measure-layout-draw、U 型触摸分发链与 RecyclerView 五角色）和 Jetpack Compose 声明式体系（三阶段管线、Snapshot 定向重组、状态提升与副作用边界）。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D93848"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 双 UI 体系：View 命令式骨架 vs Jetpack Compose 声明式管线</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">两者并非简单的新旧替换，而是两套底层更新哲学：命令式精准改局部节点，声明式由状态驱动 Snapshot 定向重组</text>
+
+  <!-- ==================== LEFT DOMAIN: View / XML ==================== -->
+  <rect x="32" y="92" width="664" height="482" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="636" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">View / XML 命令式体系：视图树遍历与 U 型事件分发</text>
+
+  <!-- 1. Window Host & 3-pass Render -->
+  <rect x="46" y="148" width="636" height="162" rx="10" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="62" y="172" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">1. 宿主挂载与三大渲染阶段</text>
+  <rect x="62" y="184" width="604" height="32" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="364" y="205" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#1E3A8A">Activity → PhoneWindow → DecorView → ViewRootImpl（连接 WMS / Choreographer）</text>
+
+  <rect x="62" y="226" width="188" height="72" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="156" y="248" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">measure()</text>
+  <text x="156" y="268" text-anchor="middle" class="sans" font-size="12" fill="#334155">MeasureSpec 三模式算宽高</text>
+  <text x="156" y="286" text-anchor="middle" class="mono" font-size="11.5" fill="#1F6FEB">EXACTLY/AT_MOST/UNSPEC</text>
+
+  <line x1="252" y1="262" x2="266" y2="262" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="270" y="226" width="188" height="72" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="364" y="248" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">layout(l,t,r,b)</text>
+  <text x="364" y="268" text-anchor="middle" class="sans" font-size="12" fill="#334155">自顶向下钉死子 View 边界</text>
+  <text x="364" y="286" text-anchor="middle" class="sans" font-size="12" fill="#D93848">requestLayout 重跑前两步</text>
+
+  <line x1="460" y1="262" x2="474" y2="262" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="478" y="226" width="188" height="72" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="572" y="248" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">draw()</text>
+  <text x="572" y="268" text-anchor="middle" class="sans" font-size="12" fill="#334155">录 DisplayList 交 GPU</text>
+  <text x="572" y="286" text-anchor="middle" class="sans" font-size="12" fill="#0FA968">invalidate() 仅轻量重绘</text>
+
+  <!-- 2. U-shaped Touch Dispatch -->
+  <rect x="46" y="322" width="636" height="156" rx="10" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="62" y="346" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">2. U 型触摸事件分发责任链（ACTION_DOWN 决定归属，半路拦截补发 CANCEL）</text>
+
+  <rect x="62" y="362" width="170" height="46" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="147" y="382" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">Activity.dispatch</text>
+  <text x="147" y="400" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">自顶向下起点</text>
+
+  <line x1="234" y1="385" x2="266" y2="385" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="270" y="362" width="194" height="46" rx="8" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.4"/>
+  <text x="367" y="382" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">ViewGroup.onIntercept</text>
+  <text x="367" y="400" text-anchor="middle" class="sans" font-size="11.5" fill="#1E3A8A">不拦截传下 · 拦截则独占</text>
+
+  <line x1="466" y1="385" x2="498" y2="385" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <rect x="502" y="362" width="164" height="46" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="584" y="382" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">Child.onTouch</text>
+  <text x="584" y="400" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">true 消费 · false 回吐</text>
+
+  <!-- U-turn upward return path in dedicated channel y=424 -->
+  <path d="M 584 410 L 584 438 L 367 438 L 367 412" fill="none" stroke="#D93848" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-red)"/>
+  <text x="476" y="432" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#991B1B">子不消费则沿父链回吐 onTouchEvent</text>
+  <text x="62" y="464" class="sans" font-size="12" fill="#475569">防抢夺锁流：子控件调 parent.requestDisallowInterceptTouchEvent(true) 声明独占</text>
+
+  <!-- 3. RecyclerView 5 Roles -->
+  <rect x="46" y="490" width="636" height="70" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="62" y="514" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">3. 工程基石：ViewBinding（编译期类型安全）+ RecyclerView 五角色解耦复用</text>
+  <text x="62" y="540" class="mono" font-size="12" font-weight="600" fill="#334155">LayoutManager(排版回收) · Adapter(数据) · ViewHolder(缓存) · Decoration · Animator</text>
+
+  <!-- ==================== RIGHT DOMAIN: Jetpack Compose ==================== -->
+  <rect x="716" y="92" width="652" height="482" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="730" y="104" width="624" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="746" y="125" class="sans" font-size="15" font-weight="700" fill="#065F46">Jetpack Compose 声明式体系：UI = f(State) 与三阶段管线</text>
+
+  <!-- 1. Three Phases -->
+  <rect x="730" y="148" width="624" height="162" rx="10" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="746" y="172" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">1. 帧渲染三阶段模型（强制单遍测量消除指数级嵌套重算）</text>
+
+  <rect x="746" y="190" width="184" height="104" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="838" y="214" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#065F46">组合 Composition</text>
+  <text x="838" y="238" text-anchor="middle" class="sans" font-size="12" fill="#334155">执行 @Composable</text>
+  <text x="838" y="258" text-anchor="middle" class="sans" font-size="12" fill="#334155">产出/更新 SlotTable</text>
+  <text x="838" y="278" text-anchor="middle" class="mono" font-size="11.5" fill="#0FA968">UI 树描述生成</text>
+
+  <line x1="932" y1="242" x2="948" y2="242" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <rect x="952" y="190" width="184" height="104" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1044" y="214" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#065F46">布局 Layout</text>
+  <text x="1044" y="238" text-anchor="middle" class="sans" font-size="12" fill="#334155">强制单遍测量原则</text>
+  <text x="1044" y="258" text-anchor="middle" class="sans" font-size="12" fill="#334155">测量宽高并摆放坐标</text>
+  <text x="1044" y="278" text-anchor="middle" class="mono" font-size="11.5" fill="#0FA968">避免 O(2^N) 测量爆炸</text>
+
+  <line x1="1138" y1="242" x2="1154" y2="242" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <rect x="1158" y="190" width="180" height="104" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1248" y="214" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#065F46">绘制 Drawing</text>
+  <text x="1248" y="238" text-anchor="middle" class="sans" font-size="12" fill="#334155">将节点直接绘制上画布</text>
+  <text x="1248" y="258" text-anchor="middle" class="sans" font-size="12" fill="#334155">尽量延迟到本阶段读值</text>
+  <text x="1248" y="278" text-anchor="middle" class="mono" font-size="11.5" fill="#0FA968">仅重绘不触发组合</text>
+
+  <!-- 2. Snapshot Recomposition & State Hoisting -->
+  <rect x="730" y="322" width="624" height="156" rx="10" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="746" y="346" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">2. Snapshot 精准局部重组 + 状态提升闭环</text>
+
+  <rect x="746" y="362" width="288" height="102" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="762" y="384" class="sans" font-size="13" font-weight="700" fill="#065F46">Snapshot 精准追踪读取点</text>
+  <text x="762" y="408" class="sans" font-size="12.5" fill="#334155">• 仅定向重跑读取过变更 State 的最小作用域</text>
+  <text x="762" y="430" class="sans" font-size="12.5" fill="#334155">• 参数未变的兄弟与子组件直接智能跳过</text>
+  <text x="762" y="452" class="mono" font-size="11.5" font-weight="600" fill="#0FA968">remember(临时) vs rememberSaveable(抗杀)</text>
+
+  <rect x="1050" y="362" width="288" height="102" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="1066" y="384" class="sans" font-size="13" font-weight="700" fill="#065F46">状态提升（无状态纯函数）</text>
+  <text x="1066" y="408" class="sans" font-size="12.5" fill="#334155">↓ 状态向下：只读 UiState 传入组件</text>
+  <text x="1066" y="430" class="sans" font-size="12.5" fill="#334155">↑ 事件向上：onClick / onChange Lambda</text>
+  <text x="1066" y="452" class="mono" font-size="11.5" font-weight="600" fill="#0FA968">collectAsStateWithLifecycle 感知可见性</text>
+
+  <!-- 3. Side Effects -->
+  <rect x="730" y="490" width="624" height="70" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="746" y="514" class="sans" font-size="13.5" font-weight="700" fill="#92400E">3. 副作用隔离红线（禁在 @Composable 体内直接发请求，重组可并行执行与丢弃）</text>
+  <text x="746" y="540" class="mono" font-size="11.5" font-weight="600" fill="#92400E">LaunchedEffect(切 key 取消重启) · DisposableEffect(强制 onDispose) · SideEffect</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="592" width="1336" height="46" rx="10" fill="#0F172A"/>
+  <text x="700" y="620" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">混合共存实战分工：高频局部刷新列表 / 零分配 Canvas 图表 / SurfaceView 视频留给 View；复杂联动表单与设计系统组件交给 Compose</text>
+</svg>

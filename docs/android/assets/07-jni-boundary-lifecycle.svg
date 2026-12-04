@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img">
+  <title>批量原始数组穿越 JNI 边界、RAII 释放与线程引用寿命闭环</title>
+  <desc>从左到右展示五条口述可闭环的 JNI 工程防线：AoS 转 SoA 批量入参、C++ RAII 守卫释放（JNI_ABORT vs 0）、LocalRef/GlobalRef 与 JavaVM 跨线程 Attach/Detach 规则、ExceptionCheck 与 consumer-rules.pro 契约保活，以及底部纯 Kotlin 降级开关与线上排障双通道。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">批量穿越 JNI 边界、RAII 释放守卫与引用/线程寿命工程闭环</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">一次跨界算完批处理，用语言机制与构建契约把内存泄漏、野指针、R8 误删和跨线程崩溃彻底封死</text>
+
+  <!-- ==================== MAIN FLOW ROW: 4 Defenses ==================== -->
+  <!-- Card 1: Batch SoA -->
+  <rect x="32" y="96" width="302" height="328" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="108" width="274" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="128" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">防线 1｜批量 SoA 连续跨界</text>
+
+  <text x="48" y="164" class="sans" font-size="13" font-weight="700" fill="#0F172A">Kotlin 侧打平列式原始数组</text>
+  <text x="48" y="188" class="mono" font-size="12" fill="#1E3A8A">highs / lows / closes: FloatArray</text>
+  <text x="48" y="210" class="mono" font-size="12" fill="#1E3A8A">volumes: LongArray</text>
+  <text x="48" y="232" class="mono" font-size="12" fill="#0FA968">output: FloatArray (扁平一维)</text>
+
+  <rect x="48" y="254" width="270" height="72" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="60" y="276" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">红线：严禁循环内逐元素调 JNI</text>
+  <text x="60" y="298" class="sans" font-size="12" fill="#334155">消除 N 次 kRunnable→kNative 切换</text>
+  <text x="60" y="316" class="sans" font-size="12" fill="#334155">入参前校验 size * cols 防 32 位溢出</text>
+
+  <rect x="48" y="340" width="270" height="68" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="60" y="362" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">高频大吞吐持续管线替代方案</text>
+  <text x="60" y="384" class="mono" font-size="11.5" fill="#1E3A8A">DirectByteBuffer 池化复用零拷贝</text>
+  <text x="60" y="400" class="sans" font-size="11.5" fill="#475569">需严控堆外分配上限防止原生 OOM</text>
+
+  <line x1="336" y1="260" x2="366" y2="260" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <!-- Card 2: C++ RAII Guard -->
+  <rect x="370" y="96" width="308" height="328" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="384" y="108" width="280" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="398" y="128" class="sans" font-size="14" font-weight="700" fill="#065F46">防线 2｜C++ RAII 零泄漏守卫</text>
+
+  <text x="386" y="164" class="sans" font-size="13" font-weight="700" fill="#0F172A">栈对象析构兜底 Release</text>
+  <text x="386" y="188" class="sans" font-size="12.5" fill="#334155">• 构造时 GetPrimitiveArrayElements</text>
+  <text x="386" y="210" class="sans" font-size="12.5" fill="#334155">• 任何 early return / 异常分支均释放</text>
+  <text x="386" y="232" class="sans" font-size="12.5" fill="#334155">• 杜绝人工漏配对长期 Pin 死堆内存</text>
+
+  <rect x="386" y="254" width="276" height="72" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.1"/>
+  <text x="398" y="276" class="mono" font-size="12.5" font-weight="700" fill="#065F46">只读输入数组 → mode = JNI_ABORT</text>
+  <text x="398" y="298" class="sans" font-size="12" fill="#065F46">直接释放原生缓冲，省掉无效回拷</text>
+  <text x="398" y="316" class="sans" font-size="12" fill="#065F46">大幅降低输入数组跨界释放带宽</text>
+
+  <rect x="386" y="340" width="276" height="68" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="398" y="362" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">结果输出数组 → mode = 0</text>
+  <text x="398" y="384" class="sans" font-size="12" fill="#334155">写回结果到托管层后释放原生缓冲</text>
+  <text x="398" y="400" class="sans" font-size="11.5" fill="#475569">严禁把原始裸指针保存到函数返回后</text>
+
+  <line x1="680" y1="260" x2="710" y2="260" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- Card 3: Ref & Thread Rules -->
+  <rect x="714" y="96" width="320" height="328" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="728" y="108" width="292" height="30" rx="8" fill="#FFFBEB"/>
+  <text x="742" y="128" class="sans" font-size="14" font-weight="700" fill="#92400E">防线 3｜引用寿命与多线程规范</text>
+
+  <text x="730" y="164" class="sans" font-size="13" font-weight="700" fill="#0F172A">三类 JNI 引用严格隔离</text>
+  <text x="730" y="188" class="sans" font-size="12.5" fill="#334155">• LocalRef：仅本次调用有效，循环内</text>
+  <text x="738" y="208" class="sans" font-size="12.5" fill="#334155">需及时 DeleteLocalRef 防引用表溢出</text>
+  <text x="730" y="232" class="sans" font-size="12.5" fill="#334155">• GlobalRef：跨次调用必须 NewGlobalRef</text>
+  <text x="730" y="254" class="sans" font-size="12.5" fill="#334155">• WeakGlobalRef：使用前判 IsSameObject</text>
+
+  <rect x="730" y="274" width="288" height="134" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.1"/>
+  <text x="744" y="298" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">多线程禁忌：JNIEnv* 严禁跨线程缓存</text>
+  <text x="744" y="322" class="sans" font-size="12" fill="#334155">✓ 全局缓存进程级共享 JavaVM*</text>
+  <text x="744" y="344" class="mono" font-size="11.5" fill="#0F172A">✓ 新线程先 AttachCurrentThread 取本</text>
+  <text x="752" y="362" class="mono" font-size="11.5" fill="#0F172A">线程专属 JNIEnv*</text>
+  <text x="744" y="386" class="sans" font-size="12" font-weight="600" fill="#991B1B">✓ 线程退出前成对 DetachCurrentThread</text>
+
+  <line x1="1036" y1="260" x2="1066" y2="260" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <!-- Card 4: Exceptions & Consumer Rules -->
+  <rect x="1070" y="96" width="298" height="328" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="1084" y="108" width="270" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="1098" y="128" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">防线 4｜异常与 R8 契约防线</text>
+
+  <rect x="1086" y="152" width="266" height="122" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="1100" y="176" class="sans" font-size="13" font-weight="700" fill="#92400E">C++ 回调托管层的未决异常检查</text>
+  <text x="1100" y="200" class="sans" font-size="12" fill="#334155">• JVM 异常不会中断当前 C++ 执行流</text>
+  <text x="1100" y="222" class="mono" font-size="11.5" font-weight="600" fill="#92400E">• 调用后立即 ExceptionCheck()</text>
+  <text x="1100" y="244" class="sans" font-size="12" fill="#334155">• 存在未决异常须清理或中止后续 JNI</text>
+  <text x="1100" y="262" class="sans" font-size="11.5" fill="#991B1B">  否则 ART 检测到待决状态直接 Abort</text>
+
+  <rect x="1086" y="286" width="266" height="122" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="1100" y="310" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">Library 级桥接契约防 R8 误删</text>
+  <text x="1100" y="334" class="sans" font-size="12" fill="#334155">• C++ 反调符号与 native 方法签名</text>
+  <text x="1100" y="356" class="mono" font-size="11.5" font-weight="600" fill="#1F6FEB">• 随模块固化 consumer-rules.pro</text>
+  <text x="1100" y="378" class="sans" font-size="12" fill="#334155">• 仅精准 Keep 桥接类，禁止全包保活</text>
+  <text x="1100" y="396" class="sans" font-size="11.5" fill="#065F46">• 推荐 RegisterNatives 提前校对签名</text>
+
+  <!-- ==================== BOTTOM SECTION: Defense 5 Fallback + Troubleshooting ==================== -->
+  <rect x="32" y="444" width="664" height="190" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="46" y="456" width="636" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="62" y="476" class="sans" font-size="14.5" font-weight="700" fill="#065F46">防线 5｜面向接口的双实现与纯 Kotlin 降级开关</text>
+
+  <rect x="46" y="498" width="290" height="120" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="62" y="522" class="mono" font-size="12.5" font-weight="700" fill="#0F172A">interface ComputeEngine</text>
+  <text x="62" y="546" class="sans" font-size="12.5" fill="#065F46">↳ KotlinSoAEngine（零依赖默认兜底）</text>
+  <text x="62" y="570" class="sans" font-size="12.5" fill="#1E3A8A">↳ JniNativeEngine（高规模开关开启）</text>
+  <text x="62" y="598" class="sans" font-size="12" fill="#475569">本地单测无缝对照精度；异常时秒级热降级</text>
+
+  <rect x="352" y="498" width="330" height="120" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="368" y="522" class="sans" font-size="13" font-weight="700" fill="#065F46">双路径验证与 AB 基准闭环</text>
+  <text x="368" y="546" class="sans" font-size="12.5" fill="#334155">1. 上线前同批极端样本比对浮点等价性</text>
+  <text x="368" y="570" class="sans" font-size="12.5" fill="#334155">2. 同真机验证四段真实加速拐点</text>
+  <text x="368" y="594" class="sans" font-size="12.5" fill="#065F46">3. 缺失 .so 或兼容机型自动回落纯 Kotlin</text>
+
+  <rect x="714" y="444" width="654" height="190" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="728" y="456" width="626" height="30" rx="8" fill="#FEF2F2"/>
+  <text x="744" y="476" class="sans" font-size="14.5" font-weight="700" fill="#991B1B">线上双类疑难排障闭环：链接失败 vs 原生段错误</text>
+
+  <rect x="728" y="498" width="306" height="120" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="744" y="522" class="mono" font-size="12.5" font-weight="700" fill="#92400E">UnsatisfiedLinkError 四因排查</text>
+  <text x="744" y="546" class="sans" font-size="12" fill="#334155">1. 检查 APK 内 lib/&lt;abi&gt;/*.so 打包完整</text>
+  <text x="744" y="568" class="sans" font-size="12" fill="#334155">2. 核对 CMake 关联库链 (READELF NEEDED)</text>
+  <text x="744" y="590" class="sans" font-size="12" fill="#334155">3. 核对 R8 是否误改外部调用名与包名</text>
+  <text x="744" y="610" class="sans" font-size="12" fill="#334155">4. 检查 JNI_OnLoad 是否返回错误版本号</text>
+
+  <rect x="1048" y="498" width="306" height="120" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="1064" y="522" class="mono" font-size="12.5" font-weight="700" fill="#991B1B">SIGSEGV 崩溃还原闭环</text>
+  <text x="1064" y="546" class="sans" font-size="12" fill="#334155">1. Tombstone 提取 PC 地址与 Build ID</text>
+  <text x="1064" y="568" class="sans" font-size="12" fill="#334155">2. 匹配带调试符号的未裁剪 obj 归档文件</text>
+  <text x="1064" y="590" class="mono" font-size="11.5" font-weight="600" fill="#991B1B">3. ndk-stack -sym &lt;dir&gt; 还原 C++ 行号</text>
+  <text x="1064" y="610" class="sans" font-size="12" fill="#334155">4. llvm-addr2line 精确定位崩溃偏移地址</text>
+</svg>

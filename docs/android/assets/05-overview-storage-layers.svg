@@ -1,85 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 398" width="1040" height="398" role="img" aria-labelledby="t50 d50">
-  <title id="t50">Android 本地持久化四层选型与安全边界总览</title>
-  <desc id="d50">对比 DataStore、Room/SQLite、Android Keystore AES-GCM 与文件磁盘缓存四类存储的适用场景、线程模型、账号隔离与安全红线。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img">
+  <title>Android 本地持久化四类载体选型与安全边界总览</title>
+  <desc>四列并行清晰对照 Android 本地四类存储载体：SharedPreferences（淘汰及原因）、Preferences DataStore（轻量配置与三条踩坑红线）、Room + SQLite WAL（受控缓存/未决意图与并发快照真相）以及 Android Keystore + AES-GCM（凭据隔离与三类密钥失效分级处置）。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .tag { font-size: 10.5px; font-weight: 700; }
-      .dt { font-size: 12.5px; font-weight: 700; fill: #F8FAFC; }
-      .ds { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
     </style>
-    <filter id="s50" x="-3%" y="-3%" width="106%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="398" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="396" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 本地持久化四类载体选型与安全边界总览</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">先让每种数据各归其位：轻量开关、结构化本地快照、敏感加密凭据、媒体缓存各有唯一安全宿主</text>
 
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
-  <text x="43" y="37" class="sans h1">Android 本地持久化四类载体选型与安全边界总览</text>
+  <!-- ==================== 4 PARALLEL CARRIERS ==================== -->
+  <!-- Column 1: SharedPreferences (Deprecated) -->
+  <rect x="32" y="96" width="290" height="444" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="46" y="108" width="262" height="32" rx="8" fill="#FEF2F2"/>
+  <text x="60" y="129" class="sans" font-size="14" font-weight="700" fill="#991B1B">SharedPreferences（淘汰）</text>
 
-  <!-- 4 Cards across -->
-  <!-- Card 1: DataStore -->
-  <g filter="url(#s50)">
-    <rect x="28" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
-    <path d="M 28 70 Q 28 58 40 58 L 248 58 Q 260 58 260 70 L 260 98 L 28 98 Z" fill="#EFF6FF"/>
-  </g>
-  <text x="144" y="83" text-anchor="middle" class="mono node" fill="#1E3A8A">Preferences DataStore</text>
-  <text x="44" y="122" class="sans node">轻量配置与用户偏好</text>
-  <text x="44" y="144" class="sans sub">• 主题模式 / 业务配色开关</text>
-  <text x="44" y="164" class="sans sub">• 异步协程 Flow，不阻塞主线程</text>
-  <text x="44" y="184" class="sans sub">• 原子写回，取代 SP 的 ANR 坑</text>
-  <rect x="44" y="246" width="200" height="30" rx="6" fill="#EFF6FF"/>
-  <text x="144" y="265" text-anchor="middle" class="sans tag" fill="#1E40AF">严禁存大列表或明文凭据</text>
+  <rect x="46" y="152" width="262" height="72" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="60" y="176" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">仅存量老工程迁移期可见</text>
+  <text x="60" y="200" class="sans" font-size="12" fill="#475569">新架构严禁引入，老数据一次迁走</text>
 
-  <!-- Card 2: Room / SQLite -->
-  <g filter="url(#s50)">
-    <rect x="278" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
-    <path d="M 278 70 Q 278 58 290 58 L 498 58 Q 510 58 510 70 L 510 98 L 278 98 Z" fill="#ECFDF5"/>
-  </g>
-  <text x="394" y="83" text-anchor="middle" class="mono node" fill="#065F46">Room / SQLite (WAL)</text>
-  <text x="294" y="122" class="sans node">结构化缓存与未决事务</text>
-  <text x="294" y="144" class="sans sub">• 支持事务原子性与复合索引</text>
-  <text x="294" y="164" class="sans sub">• 按 userId 隔离多账号数据</text>
-  <text x="294" y="184" class="sans sub">• 导出 schema + 无损 Migration</text>
-  <rect x="294" y="246" width="200" height="30" rx="6" fill="#ECFDF5"/>
-  <text x="394" y="265" text-anchor="middle" class="sans tag" fill="#065F46">严禁 fallback 清库丢事务</text>
+  <rect x="46" y="236" width="262" height="170" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="60" y="260" class="sans" font-size="13" font-weight="700" fill="#991B1B">淘汰的两大致命根因</text>
+  <text x="60" y="286" class="sans" font-size="12" fill="#334155">1. 首读全量同步阻塞解析 XML</text>
+  <text x="60" y="310" class="sans" font-size="12" fill="#991B1B">2. apply() 在 onStop / Service</text>
+  <text x="68" y="330" class="sans" font-size="12" fill="#991B1B">销毁前触发 QueuedWork</text>
+  <text x="68" y="350" class="mono" font-size="11.5" font-weight="700" fill="#991B1B">.waitToFinish() 卡死主线程！</text>
+  <text x="60" y="382" class="sans" font-size="12" fill="#334155">极易在切页退后台瞬间爆 ANR</text>
 
-  <!-- Card 3: Keystore AES-GCM -->
-  <g filter="url(#s50)">
-    <rect x="528" y="58" width="232" height="236" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.3"/>
-    <path d="M 528 70 Q 528 58 540 58 L 748 58 Q 760 58 760 70 L 760 98 L 528 98 Z" fill="#FEF2F2"/>
-  </g>
-  <text x="644" y="83" text-anchor="middle" class="mono node" fill="#991B1B">Keystore + AES-GCM</text>
-  <text x="544" y="122" class="sans node">敏感令牌与会话凭据</text>
-  <text x="544" y="144" class="sans sub">• 密钥托管于系统硬件安全区</text>
-  <text x="544" y="164" class="sans sub">• 随机 IV + 认证加密防篡改</text>
-  <text x="544" y="184" class="sans sub">• 登出即刻清除，不进云备份</text>
-  <rect x="544" y="246" width="200" height="30" rx="6" fill="#FEF2F2"/>
-  <text x="644" y="265" text-anchor="middle" class="sans tag" fill="#991B1B">解密损坏安全降级回游客</text>
+  <rect x="46" y="420" width="262" height="104" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="60" y="444" class="sans" font-size="12.5" font-weight="700" fill="#92400E">切记：绝不把高敏凭据/待查</text>
+  <text x="60" y="466" class="sans" font-size="12.5" font-weight="700" fill="#92400E">交易单混存明文 XML</text>
+  <text x="60" y="494" class="sans" font-size="11.5" fill="#475569">迁移后立即清理旧文件避留脏态</text>
 
-  <!-- Card 4: Disk LRU File Cache -->
-  <g filter="url(#s50)">
-    <rect x="778" y="58" width="234" height="236" rx="12" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.3"/>
-    <path d="M 778 70 Q 778 58 790 58 L 1000 58 Q 1012 58 1012 70 L 1012 98 L 778 98 Z" fill="#FFFBEB"/>
-  </g>
-  <text x="895" y="83" text-anchor="middle" class="mono node" fill="#92400E">File / Disk LRU Cache</text>
-  <text x="794" y="122" class="sans node">大体积二进制媒体缓存</text>
-  <text x="794" y="144" class="sans sub">• 存放在应用 cacheDir 目录</text>
-  <text x="794" y="164" class="sans sub">• 图片磁盘缓存 / 视频 SimpleCache</text>
-  <text x="794" y="184" class="sans sub">• 固定上限自动 LRU 淘汰</text>
-  <rect x="794" y="246" width="202" height="30" rx="6" fill="#FFFBEB"/>
-  <text x="895" y="265" text-anchor="middle" class="sans tag" fill="#92400E">系统可随时清理，需可重建</text>
+  <!-- Column 2: Preferences DataStore -->
+  <rect x="342" y="96" width="322" height="444" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="356" y="108" width="294" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="370" y="129" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">Preferences DataStore（配置）</text>
 
-  <!-- Bottom Invariant Strip -->
-  <g filter="url(#s50)">
-    <rect x="28" y="314" width="984" height="62" rx="11" fill="#0F172A"/>
-  </g>
-  <text x="520" y="339" text-anchor="middle" class="sans dt">核心数据铁律：所有本地存储均为「服务端真相的受控副本或待确认意图」</text>
-  <text x="520" y="360" text-anchor="middle" class="sans ds">严禁在主线程执行磁盘 I/O（Debug 用 StrictMode 兜底）· 私有表按 userId 分区 · 退出登录清理会话级状态</text>
+  <rect x="356" y="152" width="294" height="84" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="370" y="176" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">适用：主题 / 配色 / 轻量开关</text>
+  <text x="370" y="200" class="sans" font-size="12" fill="#334155">• 协程 + Flow 异步原子更新落盘</text>
+  <text x="370" y="220" class="sans" font-size="12" fill="#065F46">• 零生命周期阻塞，防并发读改覆盖</text>
+
+  <rect x="356" y="248" width="294" height="276" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="370" y="272" class="sans" font-size="13" font-weight="700" fill="#0F172A">三条极易踩错的工程边界</text>
+  <text x="370" y="298" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">1. 原子变更 updateData</text>
+  <text x="370" y="318" class="sans" font-size="12" fill="#334155">读后再加写回会丢增量，必放同一变换内</text>
+
+  <text x="370" y="348" class="sans" font-size="12" font-weight="700" fill="#991B1B">2. 全进程每文件严格唯一实例</text>
+  <text x="370" y="368" class="sans" font-size="12" fill="#334155">多实例直接抛 IllegalStateException</text>
+  <text x="370" y="388" class="sans" font-size="11.5" fill="#475569">（多进程不可混用单/多进程实现）</text>
+
+  <text x="370" y="418" class="sans" font-size="12" font-weight="700" fill="#92400E">3. 严谨配置损坏处理器</text>
+  <text x="370" y="438" class="sans" font-size="12" fill="#334155">区分「首装不存在 / 真 Corruption /</text>
+  <text x="370" y="458" class="sans" font-size="12" fill="#334155">临时 I/O 满盘」；绝不吞错清空状态！</text>
+  <text x="370" y="492" class="mono" font-size="11.5" font-weight="600" fill="#1F6FEB">AppContainer 单例托管唯一路径</text>
+
+  <!-- Column 3: Room + SQLite WAL -->
+  <rect x="684" y="96" width="356" height="444" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="698" y="108" width="328" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="712" y="129" class="sans" font-size="14" font-weight="700" fill="#065F46">Room / SQLite WAL（结构化数据）</text>
+
+  <rect x="698" y="152" width="328" height="84" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.1"/>
+  <text x="712" y="176" class="sans" font-size="13" font-weight="700" fill="#065F46">适用：离线列表 · 快照 · pending 意图</text>
+  <text x="712" y="200" class="sans" font-size="12" fill="#334155">• 编译期 SQL 校验 + Flow 响应式刷新</text>
+  <text x="712" y="220" class="sans" font-size="12" fill="#065F46">• 定位：受控缓存与待查意图（非权威账本）</text>
+
+  <rect x="698" y="248" width="328" height="276" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="712" y="272" class="sans" font-size="13" font-weight="700" fill="#0F172A">WAL 并发锁机制与三条限制</text>
+  <text x="712" y="298" class="sans" font-size="12" fill="#334155">• WAL 一写多读：写追加到 -wal 不堵读，</text>
+  <text x="720" y="318" class="sans" font-size="12" fill="#334155">老读者看旧帧快照；但写操作依然单写者！</text>
+
+  <text x="712" y="346" class="sans" font-size="12" font-weight="700" fill="#991B1B">• 长读事务阻滞 Checkpoint → -wal 膨胀</text>
+  <text x="720" y="366" class="sans" font-size="12" fill="#334155">禁在事务内等网络；备份不可只拷主 .db</text>
+
+  <text x="712" y="394" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">• 大批量导入保原子可见性</text>
+  <text x="720" y="414" class="sans" font-size="12" fill="#334155">包单事务；超大数据用带 generation 暂存</text>
+  <text x="720" y="434" class="sans" font-size="12" fill="#334155">区写完后用极短事务切换活动版本号</text>
+
+  <text x="712" y="468" class="mono" font-size="11.5" font-weight="700" fill="#065F46">• 私有表强制带 userId 索引 + sessionId</text>
+  <text x="720" y="492" class="sans" font-size="12" fill="#065F46">校验，绝不覆盖更新服务端时间戳</text>
+
+  <!-- Column 4: Keystore + AES-GCM -->
+  <rect x="1060" y="96" width="308" height="444" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="1074" y="108" width="280" height="32" rx="8" fill="#FFFBEB"/>
+  <text x="1088" y="129" class="sans" font-size="14" font-weight="700" fill="#92400E">Keystore + AES-GCM（高敏）</text>
+
+  <rect x="1074" y="152" width="280" height="96" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="1088" y="176" class="sans" font-size="13" font-weight="700" fill="#92400E">适用：AT / RT / 高敏凭据</text>
+  <text x="1088" y="200" class="sans" font-size="12" fill="#334155">• 硬件级不可导出主密钥 + 随机 12B IV</text>
+  <text x="1088" y="220" class="sans" font-size="12" fill="#334155">• 版本+别名+IV+密文原子写盘，禁云备</text>
+  <text x="1088" y="238" class="sans" font-size="11.5" font-weight="600" fill="#991B1B">同一 Key+IV 严禁复用！</text>
+
+  <rect x="1074" y="260" width="280" height="264" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="1088" y="284" class="sans" font-size="13" font-weight="700" fill="#0F172A">密钥失效分级处置（防冷启死循环）</text>
+
+  <text x="1088" y="310" class="mono" font-size="11.5" font-weight="700" fill="#92400E">1. KeyStoreException (瞬态忙)</text>
+  <text x="1088" y="330" class="sans" font-size="12" fill="#334155">有限退避重试，勿误判销毁凭据</text>
+
+  <text x="1088" y="358" class="mono" font-size="11.5" font-weight="700" fill="#1F6FEB">2. UserNotAuthenticated</text>
+  <text x="1088" y="378" class="sans" font-size="12" fill="#334155">引导解锁设备 / 生物认证后继续解</text>
+
+  <text x="1088" y="406" class="mono" font-size="11.5" font-weight="700" fill="#991B1B">3. KeyPermanentlyInvalidated</text>
+  <text x="1088" y="426" class="sans" font-size="12" fill="#334155">校代次清理损坏密文并降回游客态</text>
+
+  <rect x="1088" y="446" width="252" height="66" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="1100" y="468" class="sans" font-size="12" font-weight="700" fill="#991B1B">隔离铁律：清密文绝不连带删</text>
+  <text x="1100" y="488" class="sans" font-size="12" fill="#991B1B">Room pending_orders（重登需对账）</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="556" width="1336" height="44" rx="10" fill="#0F172A"/>
+  <text x="700" y="583" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">诊断收尾：Database Inspector 按 userId 验表隔离；遇 -wal 膨胀查 journal_mode 与 wal_checkpoint(PASSIVE) 并揪长读事务</text>
 </svg>

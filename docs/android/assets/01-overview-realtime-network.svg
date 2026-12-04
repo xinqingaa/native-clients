@@ -1,130 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 476" width="1040" height="476" role="img" aria-labelledby="ot1 od1">
-  <title id="ot1">Android 实时网络与弱网恢复通用分层架构总览</title>
-  <desc id="od1">从上到下展示表现与状态层、一致性与背压消费层、传输与会话控制层、系统多网络路由层的四层通用客户端架构与数据流向。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img">
+  <title>Android 实时网络与弱网恢复通用分层架构总览</title>
+  <desc>展示实时通道选型（短轮询/SSE/WebSocket）、全进程唯一 OkHttpClient 基础设施底座、并发 401 SessionScope 单飞刷新、TCP 半开假死探测与多网卡路由绑定，以及 epoch+sequence 一致性屏障和双轨背压消费管线。</desc>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .h1 { font-size: 17px; font-weight: 700; fill: #0F172A; }
-      .layer-lbl { font-size: 11.5px; font-weight: 700; fill: #64748B; }
-      .node { font-size: 13px; font-weight: 700; fill: #0F172A; }
-      .sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .dark-t { font-size: 13px; font-weight: 700; fill: #F8FAFC; }
-      .dark-s { font-size: 11px; font-weight: 500; fill: #CBD5E1; }
-      .tag { font-size: 10.5px; font-weight: 600; }
     </style>
-    <filter id="osh" x="-3%" y="-3%" width="106%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <marker id="oa-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F6FEB"/>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
     </marker>
-    <marker id="oa-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0FA968"/>
-    </marker>
-    <marker id="oa-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
-    </marker>
-    <marker id="oa-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D93848"/>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
     </marker>
   </defs>
 
-  <!-- Canvas -->
-  <rect x="0" y="0" width="1040" height="476" rx="16" fill="#F8FAFC"/>
-  <rect x="1" y="1" width="1038" height="474" rx="15" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 实时网络与弱网恢复 · 通用分层架构总览</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">打通「基座共享 → 鉴权单飞 → 半开探测与多网卡切换 → 序号屏障与双轨背压 → 分段归因观测」全链路</text>
 
-  <!-- Header -->
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1F6FEB"/>
-  <text x="43" y="37" class="sans h1">Android 实时网络与弱网恢复 · 通用分层架构总览</text>
+  <!-- ==================== TOP BAR: Channel Selection ==================== -->
+  <rect x="32" y="92" width="1336" height="86" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="50" y="116" class="sans" font-size="14" font-weight="700" fill="#0F172A">入口策略｜按通信方向与订阅动态性选型（拒绝无脑重开连接）</text>
 
-  <!-- ==================== LAYER 1: UI / STATE ==================== -->
-  <g filter="url(#osh)">
-    <rect x="28" y="56" width="984" height="64" rx="11" fill="#FFFFFF" stroke="#CBD5E1"/>
-  </g>
-  <text x="46" y="83" class="sans layer-lbl">表现与状态层</text>
-  <text x="46" y="101" class="mono tag" fill="#94A3B8">UI / ViewModel</text>
+  <rect x="50" y="128" width="380" height="36" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.1"/>
+  <text x="240" y="151" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#92400E">短轮询（30s+ 降级兜底）：HTTP 头冗余，高频耗电</text>
 
-  <rect x="180" y="68" width="254" height="40" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <text x="307" y="93" text-anchor="middle" class="sans node" fill="#1E3A8A">不可变状态流（StateFlow）</text>
+  <rect x="450" y="128" width="420" height="36" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.1"/>
+  <text x="660" y="151" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#1E3A8A">SSE（单向流 · AI 输出/固定通知）：Last-Event-ID 续传</text>
 
-  <rect x="454" y="68" width="254" height="40" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
-  <text x="581" y="93" text-anchor="middle" class="sans node" fill="#065F46">局部增量刷新（Payload）</text>
+  <rect x="890" y="128" width="460" height="36" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <text x="1120" y="151" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">WebSocket（全双工多路复用）：按可见页面引用计数增删订阅</text>
 
-  <rect x="728" y="68" width="266" height="40" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
-  <text x="861" y="93" text-anchor="middle" class="sans node" fill="#92400E">弱网陈旧态（保留旧数据）</text>
+  <!-- ==================== MIDDLE ROW: 3 Parallel Core Pillars ==================== -->
+  <!-- Pillar 1: OkHttp + Single-Flight -->
+  <rect x="32" y="196" width="426" height="346" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="208" width="398" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="228" class="sans" font-size="14.5" font-weight="700" fill="#1E3A8A">1. OkHttp 基座与 401 单飞刷新</text>
 
-  <!-- Connectors L2 -> L1 -->
-  <line x1="430" y1="150" x2="430" y2="124" stroke="#1F6FEB" stroke-width="1.7" marker-end="url(#oa-blue)"/>
-  <line x1="760" y1="150" x2="760" y2="124" stroke="#0FA968" stroke-width="1.7" marker-end="url(#oa-green)"/>
+  <rect x="46" y="250" width="398" height="132" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="60" y="274" class="sans" font-size="13" font-weight="700" fill="#0F172A">四条共享池基础设施红线</text>
+  <text x="60" y="298" class="sans" font-size="12.5" fill="#334155">• 全进程唯一基座 OkHttpClient（newBuilder 派生）</text>
+  <text x="60" y="320" class="sans" font-size="12.5" fill="#334155">• 必配 callTimeout 兜底，防滴水慢响应拖死连接池</text>
+  <text x="60" y="342" class="sans" font-size="12.5" fill="#334155">• 非幂等 POST 禁传输层重试（交给业务幂等查单）</text>
+  <text x="60" y="364" class="sans" font-size="12.5" fill="#1F6FEB">• 刷新请求独立调度路径并跳过 401 递归防死锁</text>
 
-  <!-- ==================== LAYER 2: CONSISTENCY & BACKPRESSURE ==================== -->
-  <g filter="url(#osh)">
-    <rect x="28" y="150" width="984" height="84" rx="11" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.3"/>
-  </g>
-  <text x="46" y="186" class="sans layer-lbl">一致性与背压层</text>
-  <text x="46" y="204" class="mono tag" fill="#94A3B8">Data Pipeline</text>
+  <rect x="46" y="394" width="398" height="134" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="60" y="418" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">Refresh Token Rotation 单飞闭环</text>
+  <text x="60" y="442" class="sans" font-size="12.5" fill="#334155">• 会话 Mutex + 共享 Deferred，出锁再挂起等待</text>
+  <text x="60" y="464" class="sans" font-size="12.5" fill="#334155">• SessionScope 托管寿命（页面关闭不中断 RT2 落盘）</text>
+  <text x="60" y="486" class="sans" font-size="12.5" fill="#334155">• 提交校验 sessionGeneration 防切号串写凭据</text>
+  <text x="60" y="510" class="mono" font-size="11.5" font-weight="600" fill="#991B1B">断网/超时保留本地 RT；401/403 才退游客态</text>
 
-  <rect x="180" y="164" width="220" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="290" y="188" text-anchor="middle" class="sans node">一致性校验闸门</text>
-  <text x="290" y="207" text-anchor="middle" class="mono sub">epoch · seq · sessionId</text>
+  <!-- Pillar 2: WS Keepalive & Multi-Network -->
+  <rect x="480" y="196" width="440" height="346" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="494" y="208" width="412" height="30" rx="8" fill="#FFFBEB"/>
+  <text x="508" y="228" class="sans" font-size="14.5" font-weight="700" fill="#92400E">2. TCP 半开探测与多网卡切换绑定</text>
 
-  <line x1="400" y1="192" x2="424" y2="192" stroke="#475569" stroke-width="1.6" marker-end="url(#oa-slate)"/>
+  <rect x="494" y="250" width="412" height="132" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="508" y="274" class="sans" font-size="13" font-weight="700" fill="#0F172A">应用层双向心跳 + Full Jitter 退避</text>
+  <text x="508" y="298" class="sans" font-size="12.5" fill="#334155">• 链路蒸发无 FIN/RST → 单调时钟 Ping + 10s Pong 闹钟</text>
+  <text x="508" y="320" class="sans" font-size="12.5" fill="#334155">• 单协程 select 复用：收包 / 订阅变更 / 最近超时</text>
+  <text x="508" y="342" class="sans" font-size="12.5" fill="#334155">• 101 握手 ≠ 业务可用：须认证+订阅+首帧 snapshot 就绪</text>
+  <text x="508" y="364" class="sans" font-size="12.5" fill="#92400E">• 收到有效基线帧才清零退避计数；顺应 Doze 后台释放</text>
 
-  <rect x="430" y="164" width="258" height="56" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
-  <text x="559" y="188" text-anchor="middle" class="sans node" fill="#1E3A8A">可覆盖高频流 · 时间窗合批</text>
-  <text x="559" y="207" text-anchor="middle" class="sans sub">latest-wins 节流降频</text>
+  <rect x="494" y="394" width="412" height="134" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="508" y="418" class="sans" font-size="13" font-weight="700" fill="#92400E">Android 多网卡共存路由绑定</text>
+  <text x="508" y="442" class="sans" font-size="12.5" fill="#334155">• Wi-Fi 切 5G 过渡期双网卡并存，旧池粘死半开 Socket</text>
+  <text x="508" y="464" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">• registerDefaultNetworkCallback + collectLatest 抢占</text>
+  <text x="508" y="486" class="sans" font-size="12.5" fill="#334155">• 绑定新 network.socketFactory / dns + 全新连接池</text>
+  <text x="508" y="510" class="sans" font-size="11.5" font-weight="600" fill="#065F46">效果：彻底跳过旧网卡残余等待，秒级建连恢复</text>
 
-  <rect x="706" y="164" width="288" height="56" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
-  <text x="850" y="188" text-anchor="middle" class="sans node" fill="#065F46">强一致基准帧 · 0 延迟直通</text>
-  <text x="850" y="207" text-anchor="middle" class="sans sub">全量 Snapshot / 关键状态变更</text>
+  <!-- Pillar 3: Stream Consistency & Backpressure -->
+  <rect x="942" y="196" width="426" height="346" rx="13" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="956" y="208" width="398" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="970" y="228" class="sans" font-size="14.5" font-weight="700" fill="#065F46">3. 一致性屏障与双轨背压消费</text>
 
-  <!-- Connectors L3 <-> L2 -->
-  <line x1="290" y1="264" x2="290" y2="238" stroke="#475569" stroke-width="1.7" marker-end="url(#oa-slate)"/>
-  <line x1="590" y1="264" x2="590" y2="238" stroke="#0FA968" stroke-width="1.7" marker-end="url(#oa-green)"/>
-  <path d="M 218 234 L 218 260" stroke="#D93848" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#oa-red)"/>
-  <text x="208" y="252" text-anchor="end" class="sans tag" fill="#D93848">缺口 / 满队熔断</text>
+  <rect x="956" y="250" width="398" height="132" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="970" y="274" class="mono" font-size="13" font-weight="700" fill="#065F46">epoch + sequence 缺口熔断自愈</text>
+  <text x="970" y="298" class="sans" font-size="12.5" fill="#334155">• 单协程状态机串行定序：epoch 不符整条重连</text>
+  <text x="970" y="320" class="sans" font-size="12.5" fill="#334155">• 增量严格 seq == lastSeq + 1；跳跃立刻重订 snapshot</text>
+  <text x="970" y="342" class="sans" font-size="12.5" fill="#334155">• HTTP vs WS 比较 asOf + 订阅态，防慢回包倒流</text>
+  <text x="970" y="364" class="sans" font-size="12.5" fill="#1F6FEB">• 断网窗口保留末帧 + 轻量 Stale 标记，禁止闪白屏</text>
 
-  <!-- ==================== LAYER 3: TRANSPORT & SESSION ==================== -->
-  <g filter="url(#osh)">
-    <rect x="28" y="264" width="984" height="92" rx="11" fill="#FFFFFF" stroke="#CBD5E1"/>
-  </g>
-  <text x="46" y="304" class="sans layer-lbl">传输与会话层</text>
-  <text x="46" y="322" class="mono tag" fill="#94A3B8">Transport &amp; Auth</text>
+  <rect x="956" y="394" width="398" height="134" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="970" y="418" class="sans" font-size="13" font-weight="700" fill="#065F46">有界缓冲熔断 + 双轨背压管线</text>
+  <text x="970" y="442" class="sans" font-size="12.5" fill="#334155">• 入口定长有界 Channel：trySend 失败宁可重连补快照</text>
+  <text x="970" y="464" class="sans" font-size="12.5" fill="#334155">• 轨道 A（高频可覆盖）：100–200ms 合批 latest-wins</text>
+  <text x="970" y="486" class="sans" font-size="12.5" fill="#334155">• 轨道 B（快照/成交流）：0 延迟直通状态层不丢不卡</text>
+  <text x="970" y="510" class="mono" font-size="11.5" font-weight="600" fill="#065F46">绝不无界缓存 OOM，绝不逐条切主线程打穿 16.6ms</text>
 
-  <rect x="180" y="278" width="246" height="64" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
-  <text x="303" y="303" text-anchor="middle" class="sans node" fill="#1E3A8A">HTTP 短连接与单飞鉴权</text>
-  <text x="303" y="324" text-anchor="middle" class="sans sub">连接池 · 超时 · 401 Single-Flight</text>
-
-  <rect x="446" y="278" width="286" height="64" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
-  <text x="589" y="303" text-anchor="middle" class="sans node" fill="#065F46">WebSocket 状态机与保活</text>
-  <text x="589" y="324" text-anchor="middle" class="sans sub">ping/pong 探活 · 有界队列 · 指数退避</text>
-
-  <rect x="752" y="278" width="242" height="64" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
-  <text x="873" y="303" text-anchor="middle" class="sans node" fill="#991B1B">会话作用域隔离屏障</text>
-  <text x="873" y="324" text-anchor="middle" class="sans sub">SessionScope 取消 · 切号防串数据</text>
-
-  <!-- Connector L4 -> L3 -->
-  <line x1="303" y1="384" x2="303" y2="360" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#oa-blue)"/>
-  <line x1="589" y1="384" x2="589" y2="360" stroke="#93C5FD" stroke-width="1.8" marker-end="url(#oa-blue)"/>
-  <text x="602" y="375" class="sans tag" fill="#1F6FEB">路由变更触发抢占重连</text>
-
-  <!-- ==================== LAYER 4: ANDROID SYSTEM NETWORK ==================== -->
-  <g filter="url(#osh)">
-    <rect x="28" y="384" width="984" height="70" rx="12" fill="#0F172A"/>
-  </g>
-  <text x="46" y="415" class="sans" font-size="11.5" font-weight="700" fill="#93C5FD">Android 系统层</text>
-  <text x="46" y="433" class="mono tag" fill="#64748B">OS Network</text>
-
-  <rect x="180" y="396" width="260" height="46" rx="8" fill="#1E293B" stroke="#334155"/>
-  <text x="310" y="417" text-anchor="middle" class="sans dark-t">ConnectivityManager</text>
-  <text x="310" y="433" text-anchor="middle" class="sans dark-s">感知 Wi-Fi / 蜂窝多网络共存</text>
-
-  <rect x="460" y="396" width="262" height="46" rx="8" fill="#1E293B" stroke="#3B82F6" stroke-width="1.3"/>
-  <text x="591" y="417" text-anchor="middle" class="sans dark-t">Network 句柄路由绑定</text>
-  <text x="591" y="433" text-anchor="middle" class="mono dark-s" fill="#93C5FD">socketFactory + DNS + Pool</text>
-
-  <rect x="742" y="396" width="252" height="46" rx="8" fill="#1E293B" stroke="#334155"/>
-  <text x="868" y="417" text-anchor="middle" class="sans dark-t">前后台与 Doze 生命周期</text>
-  <text x="868" y="433" text-anchor="middle" class="sans dark-s">退后台释放 · 回前台快照追平</text>
+  <!-- ==================== BOTTOM: EventListener + Generation Timeline Observability ==================== -->
+  <rect x="32" y="562" width="1336" height="72" rx="10" fill="#0F172A"/>
+  <text x="56" y="590" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">线上排障双证据链</text>
+  <text x="220" y="590" class="sans" font-size="12.5" fill="#93C5FD">1. OkHttp EventListener 精准切分慢请求阶段（DNS / TLS / Connect / 首字节 TTFB / Body 下载）</text>
+  <text x="220" y="616" class="sans" font-size="12.5" fill="#6EE7B7">2. 连接代次日志（connId / epoch / lastSeq）快速区分「真断流」「入口熔断重连」与「UI 节流丢帧」</text>
 </svg>

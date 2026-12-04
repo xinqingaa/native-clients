@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img">
+  <title>Android 现代分层架构、UDF 单向数据流与 Gradle 多模块拓扑</title>
+  <desc>左半区展示 UI(Screen+ViewModel)、按需 Domain、Data(Repository SSOT) 三层单向数据流，状态寿命三件套及 OnBackPressedDispatcher；右半区展示显式容器 vs Hilt 选型及 :app / :feature / :core 多模块单向依赖红线。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">Android 现代应用分层架构、UDF 单向数据流与 Gradle 多模块拓扑</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">把状态寿命装进明确的 Jetpack 边界，再用单向多模块依赖树防止工程腐化成网状耦合</text>
+
+  <!-- ==================== LEFT HALF: UDF & Jetpack Lifetimes ==================== -->
+  <rect x="32" y="92" width="690" height="482" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="662" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="62" y="125" class="sans" font-size="15" font-weight="700" fill="#1E3A8A">官方三层架构、UDF 单向数据流与状态寿命三件套</text>
+
+  <!-- Left column inside: 3 Layers + UDF -->
+  <rect x="46" y="148" width="388" height="106" rx="10" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.4"/>
+  <text x="62" y="172" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">UI Layer（Screen + ViewModel）</text>
+  <text x="62" y="196" class="sans" font-size="12.5" fill="#334155">• 不可变 sealed UiState（防旋转重放）</text>
+  <text x="62" y="218" class="sans" font-size="12.5" fill="#334155">• 独立一次性 Effect（弹窗/导航不复用状态位）</text>
+  <text x="62" y="240" class="mono" font-size="11.5" font-weight="600" fill="#1F6FEB">统一返回仲裁：OnBackPressedDispatcher (LIFO)</text>
+
+  <!-- Dedicated vertical flow arrows between UI and Domain -->
+  <line x1="150" y1="256" x2="150" y2="294" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="160" y="280" class="sans" font-size="12" font-weight="600" fill="#065F46">Intent / Action 向下驱动</text>
+  <line x1="340" y1="294" x2="340" y2="256" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="350" y="280" class="sans" font-size="12" font-weight="600" fill="#1E3A8A">权威 Flow 向上</text>
+
+  <rect x="46" y="298" width="388" height="72" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="62" y="322" class="sans" font-size="14" font-weight="700" fill="#0F172A">Domain Layer（按需引入 UseCase）</text>
+  <text x="62" y="346" class="sans" font-size="12.5" fill="#475569">仅跨多 Repository 编排或复用逻辑抽取，拒绝透传空壳</text>
+
+  <line x1="240" y1="372" x2="240" y2="404" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <rect x="46" y="408" width="388" height="150" rx="10" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/>
+  <text x="62" y="432" class="sans" font-size="14" font-weight="700" fill="#065F46">Data Layer（Repository + 双源）</text>
+  <text x="62" y="456" class="sans" font-size="12.5" fill="#065F46">• 对外暴露唯一 SSOT 单一事实源流</text>
+  <rect x="62" y="472" width="170" height="72" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="147" y="496" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">Local Source</text>
+  <text x="147" y="518" text-anchor="middle" class="mono" font-size="11.5" fill="#334155">Room / DataStore</text>
+  <text x="147" y="534" text-anchor="middle" class="sans" font-size="11.5" fill="#0FA968">本地真相落盘</text>
+
+  <rect x="248" y="472" width="170" height="72" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="333" y="496" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">Remote Source</text>
+  <text x="333" y="518" text-anchor="middle" class="mono" font-size="11.5" fill="#334155">OkHttp / WebSocket</text>
+  <text x="333" y="534" text-anchor="middle" class="sans" font-size="11.5" fill="#1F6FEB">网络同步写入本地</text>
+
+  <!-- Right column inside left half: Jetpack Lifetime Trio -->
+  <rect x="452" y="148" width="256" height="410" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="468" y="172" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">状态寿命三件套边界</text>
+
+  <rect x="466" y="188" width="228" height="106" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="480" y="210" class="mono" font-size="13" font-weight="700" fill="#1E3A8A">1. Lifecycle</text>
+  <text x="480" y="232" class="sans" font-size="12" fill="#334155">感知 CREATED/STARTED 等迁移</text>
+  <text x="480" y="252" class="sans" font-size="12" fill="#334155">控制协程订阅与定位自动启停</text>
+  <text x="480" y="276" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">杀进程后随宿主从头建立</text>
+
+  <rect x="466" y="308" width="228" height="114" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="480" y="330" class="mono" font-size="13" font-weight="700" fill="#92400E">2. ViewModel</text>
+  <text x="480" y="352" class="sans" font-size="12" fill="#334155">借 NonConfigurationInstances</text>
+  <text x="480" y="372" class="sans" font-size="12" fill="#334155">无损跨过屏幕旋转重建</text>
+  <text x="480" y="394" class="sans" font-size="11.5" font-weight="700" fill="#D93848">✕ Process Death 瞬间归零</text>
+  <text x="480" y="410" class="sans" font-size="11.5" fill="#92400E">禁持 View / Activity 引用</text>
+
+  <rect x="466" y="436" width="228" height="108" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="480" y="458" class="mono" font-size="13" font-weight="700" fill="#065F46">3. SavedStateHandle</text>
+  <text x="480" y="480" class="sans" font-size="12" fill="#334155">onStop 经 Bundle + Binder 存系统</text>
+  <text x="480" y="500" class="sans" font-size="12" fill="#065F46">✓ 跨杀进程自动灌回重生</text>
+  <text x="480" y="524" class="sans" font-size="11.5" font-weight="700" fill="#D93848">受 Binder 1MB 上限，只存锚点 ID</text>
+
+  <!-- ==================== RIGHT HALF: DI & Gradle Multi-Module ==================== -->
+  <rect x="742" y="92" width="626" height="482" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="756" y="104" width="598" height="32" rx="8" fill="#F1F5F9"/>
+  <text x="772" y="125" class="sans" font-size="15" font-weight="700" fill="#0F172A">依赖装配选型与 Gradle 三层单向多模块拓扑</text>
+
+  <!-- Top: DI Selection -->
+  <rect x="756" y="148" width="598" height="126" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="772" y="172" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">依赖装配去全局单例化：显式作用域容器 vs 编译期 DI</text>
+
+  <rect x="772" y="186" width="276" height="74" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="786" y="208" class="sans" font-size="13" font-weight="700" fill="#065F46">显式作用域容器（透明可控）</text>
+  <text x="786" y="229" class="mono" font-size="11.5" fill="#334155">AppContainer + SessionContainer</text>
+  <text x="786" y="248" class="sans" font-size="12" fill="#065F46">切号一键 cancel()；构造直传零黑盒</text>
+
+  <rect x="1062" y="186" width="276" height="74" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="1076" y="208" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">Hilt / Dagger（大型多团队）</text>
+  <text x="1076" y="229" class="mono" font-size="11.5" fill="#334155">@Singleton / KSP 自动生成装配图</text>
+  <text x="1076" y="248" class="sans" font-size="12" fill="#1E3A8A">省去手工样板，代价是编译增耗</text>
+
+  <!-- Bottom: Gradle Topology DAG -->
+  <rect x="756" y="288" width="598" height="270" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="772" y="312" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">Gradle 三层严格单向依赖 DAG（严禁循环引用与横向互联）</text>
+
+  <!-- :app -->
+  <rect x="960" y="328" width="190" height="44" rx="8" fill="#0F172A"/>
+  <text x="1055" y="355" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#FFFFFF">:app（壳与总路由协调）</text>
+
+  <!-- Arrows down to features -->
+  <line x1="1000" y1="374" x2="862" y2="408" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <line x1="1055" y1="374" x2="1055" y2="408" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <line x1="1110" y1="374" x2="1248" y2="408" stroke="#1F6FEB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- :feature:* row -->
+  <rect x="774" y="412" width="176" height="44" rx="8" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.3"/>
+  <text x="862" y="439" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">:feature:market</text>
+
+  <rect x="967" y="412" width="176" height="44" rx="8" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.3"/>
+  <text x="1055" y="439" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">:feature:trade</text>
+
+  <rect x="1160" y="412" width="176" height="44" rx="8" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.3"/>
+  <text x="1248" y="439" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">:feature:feed</text>
+
+  <!-- Forbidden horizontal markers -->
+  <text x="958" y="439" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#D93848">✕</text>
+  <text x="1151" y="439" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#D93848">✕</text>
+
+  <!-- Arrows down to core -->
+  <line x1="862" y1="458" x2="900" y2="492" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
+  <line x1="1055" y1="458" x2="1055" y2="492" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
+  <line x1="1248" y1="458" x2="1210" y2="492" stroke="#0FA968" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <!-- :core:* row -->
+  <rect x="774" y="496" width="270" height="46" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <text x="909" y="517" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">:core:model（纯 Kotlin JVM）</text>
+  <text x="909" y="534" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">零 Android 依赖 · 毫秒级单测</text>
+
+  <rect x="1062" y="496" width="274" height="46" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.3"/>
+  <text x="1199" y="517" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">:core:network / storage / design</text>
+  <text x="1199" y="534" text-anchor="middle" class="sans" font-size="11.5" fill="#065F46">稳定底座 · internal + implementation</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="592" width="1336" height="46" rx="10" fill="#0F172A"/>
+  <text x="700" y="620" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">工程红线：Feature 模块严禁互依（通过 :core 契约由 :app 协调）；全仓默认 implementation 隐藏传递依赖 + internal 封住内部实现</text>
+</svg>

@@ -22,7 +22,7 @@
 | [产品方案](docs/product.md) | 海港产品范围、游客态/登录态边界、离线可见性、交易与异常恢复规则 |
 | [设计语言](docs/design.md) | 视觉与交互原则、设计 Token 与组件归类 |
 | [接口与可控测试床契约](shared/services/docs/api.md) | 共享 Node mock 的 HTTP / WebSocket 业务契约与可控故障/压测控制设计 |
-| [Android 原理正文索引](docs/android/README.md) | 九个能力域（16 篇规划）底层原理沉淀，随实际工程问题反推补充 |
+| [Android 原理正文索引](docs/android/README.md) | 3 篇基础底座 + 7 篇架构场景专题与 29 张矢量配图（正文与全部配图均已完成定稿与视觉核验） |
 | [知识总索引](docs/README.md) | 九个能力域全景与双端对照大纲 |
 | [协作规范](AGENTS.md) · [成果底线](SPEC.md) · [工作流](WORKFLOW.md) | 仓库规则、可 Review 交付底线与执行闭环 |
 
@@ -46,8 +46,9 @@
 ## 当前真实状态
 
 - **上游规范与目标架构**：已按 Android 高级客户端架构师目标完成定版（支持游客态、10 核心模块拓扑、显式作用域容器、社区多媒体一等模块、首期随行开发者面板、14 项高阶工程场景与两层文档体系）。
-- **共享 Mock 服务**：已实现首版港股业务接口、WebSocket 推送及默认关闭的 `/api/v1/dev/faults` 可控故障/压测开关（12 项服务端测试全通过）；社区 Feed 与本地媒体托管规划在 Phase 5 落地。
-- **Android 工程（`kotlin-app/`）**：**Phase 1–4（金融主线 S1–S8）已全部落地并通过离线构建、31 项单测与 Release 零残留审计**——已完成 10 核心模块骨架、显式 `AppContainer` + `SessionContainer` / `SessionManager` 切号硬隔离与 401 单飞刷新（**S2**）、Room `2.8.0`（导出 schema `1.json`）+ DataStore `1.1.7` + Android Keystore AES-GCM 加密凭据、Wi-Fi ↔ 蜂窝网络句柄切换与 WS 私有认证恢复（**S5**）、冷启动自选首屏隔离（**S1**）、Jetpack Compose 与 View/Fragment 混合架构（**S8**）、纯整数分 `MoneyMath` 与完整交易台/15 秒确认弹窗/`SavedStateHandle` 进程重建恢复（**S3**）、`TradeManager` 提交前 `pending_orders` 落盘与 `504` 丢回执查单恢复（**S4**）、`MarketFrameCoalescer` 160ms 高频背压合批 + 整数位掩码 Payload + 零分配 Sparkline + Debug `FrameMetrics` 慢帧/P95 观测与 A/B 对照开关（**S6**）、纯 Kotlin `ChartIndicators`（`VWAP/MA/BOLL/MACD/RSI`）+ `ChartViewport` 历史视口锁定 + 无冲突缩放/横滑/十字线与零分配 `CandleChartView.onDraw`（**S7**），以及 `debugImplementation` 隔离的 `:feature:devtools`。社区图文与路演短视频（Phase 5，S13–S14）与底层治理专项（Phase 6，S9–S12）按路线推进。
+- **共享 Mock 服务**：已实现首版港股业务接口、社区多媒体与本地 JPEG/MP4 托管（支持 HTTP Range 与限速，15 项服务端测试通过）及默认关闭的 `/api/v1/dev/faults` 可控故障/压测开关。
+- **Android 工程（`kotlin-app/`）**：**Phase 1–6（11 个一等模块 · S1–S14 全部场景）已全部落地并通过离线构建、49 项 JVM 单测、真机验证与 Release 零残留审计**——已完成显式 `AppContainer` + `SessionContainer` / `SessionManager` 切号硬隔离与 401 单飞刷新（**S2**）、Room `2.8.0`（`1.json → 2.json` 无损 `MIGRATION_1_2`，**S12**）+ DataStore `1.1.7` + Android Keystore AES-GCM 加密凭据、Wi-Fi ↔ 蜂窝网络句柄切换与 WS 私有认证恢复（**S5**）、冷启动自选首屏隔离（**S1**）、Jetpack Compose 与 View/Fragment 混合架构（**S8**）、纯整数分 `MoneyMath` 与完整交易台/`SavedStateHandle` 进程重建恢复（**S3**）、`TradeManager` 提交前 `pending_orders` 落盘与 `504` 丢回执查单恢复（**S4**）、`MarketFrameCoalescer` 160ms 高频背压合批 + 位掩码 Payload + 零分配 Sparkline + `FrameMetrics` 观测（**S6**）、纯 Kotlin `ChartIndicators` + `ChartViewport` 历史视口锁定 + 无冲突手势与零分配 `CandleChartView.onDraw`（**S7**）、社区图文多图与 Media3 短视频预取池（**S13–S14**）、`StrictMode` + 150ms 心跳看门狗（**S9**）、`:core:chart-native` C++17 JNI 基准模块（**S10**）、R8 全模式瘦身与 `Retrace` 还原（`12.02 MB → 2.82 MB`，**S11**），以及 `debugImplementation` 物理隔离的 `:feature:devtools`。
+- **知识体系（`docs/android/`）**：已完成 **3 篇基础底座 + 7 篇高级客户端架构专题**全部正文重构定稿，并完成全套 **29 张矢量 SVG 配图**（2 张全局全景图 + 27 张单篇配图）制作与 `xmllint` / 高清 PNG 视觉验收。
 
 ## 仓库目录
 

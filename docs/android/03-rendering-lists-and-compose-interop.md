@@ -1,204 +1,201 @@
 # 03｜渲染管线、高频列表、自定义绘制与 Compose 互操作
 
-客户端用户体验最直接的标尺是流畅度——列表滑起来是否跟手、高频数据跳动时是否闪烁、复杂图表拖动时是否掉帧、混合页面切深浅色是否撕裂。要系统性治理这些问题，不能靠“加个缓存”或“少写点布局”的直觉碰运气，必须从 **Android 帧渲染管线、列表局部刷新与手势仲裁、自定义 Canvas 零分配绘制，以及 View/Compose 混合边界** 四个层面建立清晰认知。
+渲染与交互流畅度是客户端用户体验最直接的标尺：高频推送跳动时行与行之间是否闪烁、专业图表双指缩放与长按跟手度如何、动态表单和传统列表混在一个页面里会不会撕裂掉帧。要系统性治理渲染问题，不能靠“加个缓存”或“少套几层布局”的直觉碰运气，必须从 **16.6ms 帧流水线延迟权衡、高频列表与零分配 Canvas 绘制、以及 View/Compose 混合栈硬边界** 三个层面打透底层因果。
 
-> **前置基础回查**：理解“为什么主线程耗时和同步屏障会导致掉帧”以及“为什么 `onDraw` 分配对象会触发 GC 卡顿”，可先回查 [00-1 Android 平台底座、四大组件与工具链](00-1-android-fundamentals.md)。
+本文的**全局核心矛盾**在于：**60Hz（`16.6ms`）乃至 120Hz（`8.3ms`）刚性帧渲染预算，与高频实时数据刷新、密集交互自定义图表及业务快速迭代诉求之间的冲突**。治理渲染与 UI 架构时，重点锁定四个定量维度：
+
+1. **`FrameMetrics` 慢帧率与 P95 帧耗时**（拆开主线程与 GPU 提交各阶段，区分首次进入与稳定滚动）；
+2. **输入到呈现的跟随延迟**（防止用高队列缓冲换来虚假流畅曲线却拖慢跟手度）；
+3. **`onDraw` 期间内存分配速率**（排查年轻代 GC 抖动引发的周期性掉帧）；
+4. **Compose 重组 / 跳过计数**（`Layout Inspector` 与 Compiler Reports 验证状态下推是否命中叶子）。
 
 ---
 
-## 1. Android 帧渲染管线与掉帧（Jank）的本质
+## 1. Android 帧渲染管线、缓冲区权衡与慢帧分段归因
 
-在 60Hz 屏幕上，每一帧的总预算只有 **16.6ms**（120Hz 高刷屏更是压缩到 **8.3ms**）。一帧画面从代码状态变成屏幕像素，需要跨过两个进程与两条线程的接力：
+### 1.1 跨进程、跨线程的帧渲染接力赛
 
 ![Android 帧渲染管线总览](assets/03-overview-render-pipeline.svg)
 
-1. **VSync 节拍与 `Choreographer`**：显示硬件每 16.6ms（或 8.3ms）发出一次 VSync 脉冲。当业务代码调用 `invalidate()` 或 `requestLayout()` 时，`ViewRootImpl` 并不会立刻重绘，而是往主线程 `MessageQueue` 插入一个**同步屏障**并向 `Choreographer` 预约下一拍 VSync 异步回调，确保绘制任务能跳过普通业务消息优先出队。
-2. **UI 主线程（`ViewRootImpl`）**：VSync 到达后，主线程在同一帧内依次执行 **输入事件（Input）→ 动画（Animation）→ 视图遍历（Traversal：`measure` 算尺寸 / `layout` 定位置 / `draw` 录指令）**。注意现代 Android 的 `draw()` 并不是用 CPU 逐像素画图，而是把绘制指令录制成硬件加速的 `DisplayList`（`RenderNode`）。
-3. **`RenderThread` 与 GPU**：录制完成后，主线程与独立的 **`RenderThread`** 经过一个极短的 `Sync` 同步点，把变动的 `RenderNode` 与位图纹理上传给 `RenderThread`；之后主线程立刻解放，由 `RenderThread` 驱动 Skia / HWUI 将命令提交给 GPU 光栅化。
-4. **`SurfaceFlinger` 合成上屏**：系统合成服务在下一拍 VSync 到来前，将应用窗口缓冲、状态栏、输入法等多个图层交给硬件合成器（HWC）或 GPU 合成，最终呈现到屏幕。
+一帧画面从代码状态变为屏幕像素，需要跨过两条线程与两个进程的紧密接力：
+1. **VSync 节拍与 `Choreographer`**：显示硬件每 `16.6ms`（120Hz 高刷屏压缩到 **`8.3ms`**）发出一次 VSync 同步脉冲。当视图调 `invalidate()` 或 `requestLayout()` 时，`ViewRootImpl` 往主线程队列插入**同步屏障**并预约下一拍 VSync 异步回调，确保绘制优先跳过普通消息出队；
+2. **主线程录制（Input → Animation → Traversal）**：VSync 到来后，主线程依次执行触摸输入、属性动画推进与视图遍历（`measure / layout / draw`）。现代硬件加速下，`draw()` 并不做 CPU 逐像素光栅化，而是把绘制命令录制成高度优化的 `DisplayList`（`RenderNode`）；
+3. **Sync 同步点与 `RenderThread`**：主线程与独立的 **`RenderThread`** 通过一个极短的 Sync 点交接变动的 `RenderNode` 与纹理；随后主线程立刻解放去接下一拍输入，由 `RenderThread` 驱动 Skia / HWUI 向 GPU 提交绘图命令；
+4. **`SurfaceFlinger` 合成上屏**：系统合成服务在下一拍 VSync 到来前，通过 `BufferQueue` 与硬件同步栅栏（Sync Fence）协调应用窗口、状态栏、输入法等多层图形缓冲，交给硬件合成器（HWC）或 GPU 合成显示。
 
-一帧是否迟到，要看它是否赶上自己的呈现截止点。主线程可能在录制下一帧时，GPU 仍然在处理上一帧；合成器还要等待缓冲就绪的 fence。各线程的工作有重叠，不能简单把 Profiler 上几条轨道的最长切片相加，再与 16.6ms 比较。若某一阶段长期产出慢于消费节拍，屏幕会重复显示旧内容；若只有一帧偶发变慢，还要看此前的缓冲与调度余量。
+*(关键认知：因为主线程录制、GPU 光栅化与合成器存在流水线重叠，在 Profiler 里简单把几条轨道的最大切片相加去和 16.6ms 比是不准确的——主线程录制下一帧时 GPU 可能还在光栅上一帧；在 120Hz 模式下，一旦某一环流水线余量被吃掉，屏幕就会在未赶上截止点 `DEADLINE` 时重复显示上一帧。)*
 
-### 1.1 双缓冲、三重缓冲与手指跟随感
+### 1.2 双缓冲 vs 三重缓冲：平滑帧率与手指跟随感的隐藏取舍
 
-先把图表当成一张不断改画的纸。显示硬件扫描一帧需要时间，若应用同时改写正在显示的图像，同一屏可能混入两个时刻的内容。双缓冲用两个可交换的缓冲隔开生产与消费：显示端读取一个，应用在另一个上绘制；提交就绪的缓冲后，要等消费者释放可写的槽位才能继续。Android 用 BufferQueue 和同步 fence 协调生产、排队、获取与释放，实际在途缓冲数取决于窗口、系统版本与调度策略。RenderNode 中录制的指令与最终供合成器消费的像素缓冲也处在不同层次。[Android 图形缓冲队列](https://source.android.com/docs/core/graphics/arch-bq-gralloc)
+为什么同样偶尔超时一拍，有的页面滑起来干脆跟手，有的页面却总感觉图表“滞后手指半拍”？根源在 `BufferQueue` 协调生产与消费的排队深度：
+- **双缓冲**：显示端扫描前缓冲的同时，应用端在后缓冲绘制下一帧。只要主线程 + GPU 偶发超出 16.6ms 错过同步点，因为前缓冲还没释放可写槽位，应用就被迫干等一整拍形成双倍间隔卡顿；但好处是**只要出画，反映的永远是紧贴当前触控的最新坐标**；
+- **三重缓冲**：增加第三个可用缓冲后，即使上一帧仍在排队等展示，生产者依然能拿到空槽继续绘制下一帧，从而吸收偶发波动、大幅减少空等掉帧让 FPS 曲线变得好看。但它的**隐性代价是队列加深导致输入到呈现的延迟变长**：用户手指已经向右拖出一段距离，屏幕上显示的却是队列前面更早一拍采样的坐标。因此专业交互图表的优化评审，**绝不能只看平均帧率，必须同时盯住帧间隔分布与输入跟随延迟**；而每帧稳定都算不完的重型绘制，再加几层缓冲也救不回来。
 
-增加第三个可用缓冲后，显示端占一个、下一帧已排队时，生产者仍可能拿到另一个继续绘制。如果上一拍偶发推迟，流水线可以吸收部分波动，减少因等待空槽造成的后继空转。代价是已画好的帧可能排队更久：手指已经移到右边，下一次显示的却是更早采样的坐标。延迟取决于实际队列深度、帧调度与合成时机，不能固定写成“三重缓冲必加一帧”。持续每拍算不完的图表，即使再加槽位也会耗尽余量。评价优化时要同时观察帧间隔和输入到呈现的延迟，否则稳定输出落后手指的图像，也可能得到一张漂亮的帧率曲线。
+### 1.3 用 `FrameMetrics` 把慢帧分到具体责任桶
 
-### 1.2 用 FrameMetrics 把同一个慢帧分到不同环节
+自 API 24 起，硬件加速窗口可注册 `Window.OnFrameMetricsAvailableListener`，把同一帧的总耗时按阶段拆进独立观测桶（API 31 起还可结合 `GPU_DURATION` 与 `DEADLINE` 对照系统 `FrameTimeline` 核验是否真正超时错帧）：
 
-API 24 起，硬件加速窗口可以注册 Window.OnFrameMetricsAvailableListener。先看 TOTAL_DURATION，再从下列四组时间寻找下一次跟踪的方向。系统还有动画、交换缓冲等指标；四组便于定位工作位置，不能相加代替总耗时。下表中的 API 字段均属于 FrameMetrics。[FrameMetrics 字段与版本](https://developer.android.com/reference/android/view/FrameMetrics)
-
-| 耗时组 | 实际在等什么 | 优先追哪段代码或哪条线程 |
+| 耗时桶 | 实际代表什么阶段 | 首选排查路径 |
 | --- | --- | --- |
-| INPUT_HANDLING_DURATION | 本帧处理输入事件的时间 | MOVE 中是否扫描所有数据点、同步通知多个观察者或做格式化 |
-| LAYOUT_MEASURE_DURATION | 视图树测量与布局 | 高频字段变化是否触发 requestLayout；行宽、高度与父容器约束是否反复变化 |
-| DRAW_DURATION | 主线程绘制阶段，硬件加速下通常在录制或更新绘制指令 | 哪个 View 的 onDraw 在构造路径、排字或遍历不可见数据 |
-| SYNC_DURATION 与 COMMAND_ISSUE_DURATION | 同步渲染状态、向 GPU 发出命令，两个数应分别保留 | 到 RenderThread 轨道核实同步与命令提交，结合纹理、图层与栅栏判断压力来源 |
-
-同样是拖动十字线，若输入桶高，先把命中查找从整表扫描变为对可见时间轴的索引；若输入很轻而 DRAW 高，则检查每次移动是否重录整个背景。COMMAND_ISSUE 描述提交命令所花的时间，不能独自证明 GPU 光栅化慢。API 31 起可结合 GPU_DURATION 和 DEADLINE，再在支持的设备上用系统跟踪的 FrameTimeline 核对实际呈现。监听器本身要轻量；保留样本时复制所需数值，避免异步引用会被复用的 FrameMetrics 对象。
+| **`INPUT_HANDLING_DURATION`** | 本帧处理触摸输入事件耗时 | 检查 `ACTION_MOVE` 中是否扫全表做命中查找、同步格式化文本或发全量通知 |
+| **`LAYOUT_MEASURE_DURATION`** | 视图树重新测量与布局 | 高频字段刷新是否误触发了 `requestLayout()`（例如数字宽度没固定导致整行重测） |
+| **`DRAW_DURATION`** | 主线程录制绘制指令（`onDraw`） | 追查哪个自定义 View 在 `onDraw` 里反复构造 `Path`、排字或遍历不可见数据 |
+| **`SYNC` + `COMMAND_ISSUE`** | 主线程同步状态 + 向 GPU 发命令 | 对照 `RenderThread` 轨道，核查大纹理上传、过多离屏硬件图层或栅栏等待（注意它描述命令提交时间，不能单独等同 GPU 光栅慢） |
 
 ---
 
-## 2. 高频列表刷新与自定义 Canvas 零分配绘制
+## 2. 高频列表治理与自定义 Canvas 零分配绘制
 
-看清了 16.6ms 的帧时间账后，就能精准定位移动端最容易击穿帧预算的两个“耗电大户”：**高频局部刷新的长列表（`RecyclerView`）**，以及**密集重绘、带多手势交互的自定义画布（`Canvas`）**。
-
-### 2.1 高频更新场景下的 `RecyclerView` 治理
-
-当列表既要支持用户快速滚动，又要承接每秒十几次的实时字段更新时，最容易踩两个坑：**整行闪烁**和**滑动掉帧**。
-
-- **四级缓存的真实命中顺序**：当列表滚入一个新位置时，`RecyclerView` 会按 `Scrap`（本帧布局内临时拆下的屏内视图）→ `CachedViews`（刚滑出屏幕的最近几项，保留原始数据，滚回来**直接复用、连 `onBindViewHolder` 都省了**）→ `ViewCacheExtension`（自定义扩展）→ `RecycledViewPool`（只保留壳子、需要重新 `onBind`，但省去了昂贵的 XML `inflate`）依次查找，全部未命中才被迫 `onCreateViewHolder` 创建新视图。因此遇到“外层列表嵌套内层网格/横滑列表”的异构流时，把内层多个 `RecyclerView` 绑定到同一个共享 `RecycledViewPool` 并调大对应 `viewType` 容量，可减少新建成本，前提是各适配器相同 viewType 确实代表兼容的 ViewHolder。
-- **为什么裸调 `notifyItemChanged` 会闪烁，而整数位掩码 Payload 不会？** 很多人以为闪烁只是重绘慢，其实根因在 `DefaultItemAnimator`：当没有传 Payload 时，`DefaultItemAnimator` 默认 `supportsChangeAnimations = true`，它为了做旧内容到新内容的交叉淡入淡出动画，会**额外拉出第二个 `ViewHolder` 同时做透明度渐变**——在每秒刷新多次的列表里，整行文字和图片就会疯狂闪烁！而在 `DiffUtil.ItemCallback.getChangePayload` 中返回一个紧凑的 **整数位掩码（`Int` bitmask，可合并字段标志，跨 Any 接口仍可能装箱）** 后，动画器知道这是“就地局部更新”，直接复用当前 `ViewHolder` 调用三参 `onBindViewHolder(holder, pos, payloads)`：仅当价格位为 1 才改价格 `TextView`，仅当走势位为 1 才刷迷你折线图，其余静态字段与图标纹丝不动。
+看清帧时间账后，原生体系最常见、也最能拉开资深工程师差距的两个战场是：**每秒跳动十几次的 `RecyclerView` 长列表**，以及**密集重绘且带多指手势竞争的自定义 `Canvas` 图表**。
 
 ![RecyclerView 局部刷新复用与自定义 Canvas 手势冲突仲裁](assets/03-recyclerview-canvas-gestures.svg)
 
-#### 刚滑进屏幕的行，能否在上一帧提前准备？
+### 2.1 高频更新下的 `RecyclerView` 治理
 
-RecyclerView 的 GapWorker 利用两次遍历之间的机会在 **UI 线程**预取。LayoutManager 依据滚动方向、距离和待出现的位置登记候选项，GapWorker 汇总任务、优先处理更快需要的候选，尝试在截止点前创建或绑定 ViewHolder，已准备的结果进入缓存。如果预测方向正确，下一次布局就不必在滚入的当拍支付全部 inflate 与 bind 成本。它不会在后台线程随意创建 Android View，也不保证某一行一定预取。立即需要的任务、成本估计失准或复杂的绑定都可能挤占当前时间余量。
+当列表既要支持高速甩滑（Fling），又要承受后台每秒十几次的局部价格/状态推送时，最容易同时引爆**整行闪烁**与**滑动掉帧**：
 
-这解释了为何给横向子列表设置很大的初始预取数有时更慢。外层滚进新卡片，内层一次预取十几项，用户真正看见的却只有三项；调度器花时间绑定不可见文本，反而推迟了下一次输入。应先从首屏可见数量估算需求，跟踪 RV Prefetch、创建与绑定切片，以及随后真正命中的项。缓存和共享池还会延长持有图片或子树的时间，需要同时看内存峰值；未测量就把每个 viewType 的池调大，只会把一次滑动问题移到另一页。
+1. **四级缓存命中顺序与内存代价**：条目滚入视口时，`RecyclerView` 依次按 **`Scrap`**（本帧布局内临时拆下的屏内视图）→ **`CachedViews`**（刚滑出视口外默认 2 项的最近视图，连绑定好的业务数据都留着，回滑直接贴上连 `onBindViewHolder` 都省了）→ **`ViewCacheExtension`**（自定义扩展）→ **`RecycledViewPool`**（清掉数据只留控件壳子，复用省去了昂贵的 XML `inflate`，但必须重跑 `onBindViewHolder`）查找。对于外层列表内嵌横向子列表的异构流，把所有内层子列表绑定到同一个共享 `RecycledViewPool` 并调大对应 `viewType` 容量能大幅降低建视图耗时——前提是各适配器同一 `viewType` 布局完全兼容，且**必须同步监测内存峰值**（大缓存池会拉长旧卡片与图片引用的存活时间）。
+2. **`GapWorker` 预取边界与 `setHasFixedSize`**：`GapWorker` 利用帧间空档在 UI 线程预先创建或绑定即将进入屏幕的 `ViewHolder`；因此给横向子列表设置过大的 `initialPrefetchItemCount` 往往适得其反——用户屏幕只看得到 3 项，外层滑入时内层却一口气预绑十几个不可见项直接挤爆当前帧预算！此外，当列表自身宽高不受条目增删影响时开启 `setHasFixedSize(true)`，阻止局部更新向父容器蔓延重测重排；若启用稳定 ID（`hasStableIds`），其身份规则必须与 `DiffUtil.areItemsTheSame` 严格一致，切忌拿 `position` 当 ID（头部插一行就全表身份错位）。
+3. **为什么裸调 `notifyItemChanged` 会闪烁，而不可变快照 + 整数位掩码 Payload 不会？** 提交给 `ListAdapter + DiffUtil` 的必须是**不可变列表快照**（原地修改同一个可变对象再提交，新旧版本看到的是同一份数据，永远差分不出差异）。更为隐蔽的是：`DefaultItemAnimator` 默认启用了变更交叉淡入动画（`supportsChangeAnimations = true`），不传 Payload 时会额外拉出第二个 `ViewHolder` 做透明度渐变，高频刷新下整行文字图片立刻狂闪！而在 `getChangePayload` 返回紧凑的**整数位掩码（`Int` bitmask）**后，动画器识别为就地局部更新，直接复用现存 `ViewHolder` 触发三参局部绑定：
 
-`setHasFixedSize(true)` 声明的是 **RecyclerView 自己的尺寸不受适配器内容变化影响**。占满父容器的列表可满足条件，即使每行高度不同；包住三行内容的 wrap_content 列表则可能随插入第四行而变高。这一承诺让 RecyclerView 在适用的更新路径中避免因自身尺寸可能改变而重新请求外层布局，内部变动的子项仍可能重测。稳定 itemId 回答另一个问题：刷新或移动前后的两个位置是否属于同一个实体？唯一且跨排序不变的 Long ID 有助于匹配现存 Holder、保持视觉连续和组织动画，并不保证内容或几何未变。用 position 当 ID，头部插入一项后整张表的身份就错位了。[RecyclerView API](https://developer.android.com/reference/androidx/recyclerview/widget/RecyclerView)
+```kotlin
+override fun onBindViewHolder(holder: QuoteHolder, pos: Int, payloads: MutableList<Any>) {
+    val mask = payloads.fold(0) { acc, p -> acc or (p as? Int ?: return onBindViewHolder(holder, pos)) }
+    if (mask == 0) return onBindViewHolder(holder, pos) // 首次绑定、身份变化或空载荷必须走全量绑定
+    if (mask and MASK_PRICE != 0) holder.renderPrice(getItem(pos))
+    if (mask and MASK_SPARK != 0) holder.renderSparkline(getItem(pos))
+}
+```
 
-一个完整更新需要同时维护身份、内容与展示。DiffUtil 的 areItemsTheSame 对应业务身份，areContentsTheSame 对应所有会改变显示或无障碍语义的字段；如果启用稳定 ID，两套身份规则应相容。向异步差分提交新的不可变列表快照，若把同一可变对象原地改完又当新旧版本提交，差分时两边看到的都是新值，根本推不出变更。还应让点击监听按点击时的绑定身份取值，位置失效时忽略；不能捕获第一次绑定时的 position，等排序改变后再去操作另一个实体。
+*(防串图铁律：离屏 `ViewHolder` 收不到增量 Payload 且多次局部刷新可能被合并，因此位掩码只是“提示从最新模型重读哪些字段”，绝不能在 View 原状态上做相对累加；空 Payload 与全量绑定必须覆盖涨跌色、占位图、选中态与无障碍文本在内的全部控件。)*
 
-Payload 只是“在当前全量基线上，这些字段需要从**最新模型**重读”的提示。离屏 Holder 可能收不到它，多次局部更新可能合并；空列表、未知 payload、持有身份不符、首次绑定或恢复后创建新 Holder 都应走全量绑定。合并多个位掩码后按字段从新模型赋值，不要按收到的次数在 View 上累加。全量路径要覆盖涨跌色、可见性、图标占位、选中态与 contentDescription，并取消旧图片加载。可做一个小实验：先把涨的行滚出屏幕，在离屏期间让它变跌，返回再旋转。首次出现的内容必须与始终在屏幕内接受局部更新的结果一致。
+### 2.2 自定义 Canvas 零分配绘制与硬件层取舍
 
-### 2.2 自定义 Canvas 的绘制与交互边界：零分配 `onDraw` 与手势仲裁
+专业金融 K 线、分时、波形或热力图无法靠拼装标准 `TextView` 胜任，必须下沉到自定义 `View.onDraw(canvas)`：
 
-对于专业图表（K 线、分时、热力图、自定义波形）这类高频重绘控件，标准布局组件无法胜任，必须下沉到自定义 `View.onDraw(canvas)`：
+- **铁律一：`onDraw` 严格零临时对象分配**：`onDraw` 在拖动或高频推送时每秒执行 60–120 次。如果在里面随手 `Paint()`、`Path()`、`RectF()`、`DecimalFormat()` 或用集合操作符生成临时 `List`，数秒内就会制造海量短命对象反复引爆年轻代 GC 掉帧。全部画笔、路径与原始坐标数组（`FloatArray`）必须在初始化期预分配复用；技术指标在 `Dispatchers.Default` 上用原始数组算完后，以只读快照或在明确同步交换点轮换缓冲区交给 UI 绘制（避免后台线程正在改写 UI 正在遍历的同一块数组）。同时，当夜间模式或系统大字号变化时，静态缓存的颜色与 `Paint.textSize` 必须跟着更新。
+- **铁律二：哪些内容值得缓存成硬件层（`LAYER_TYPE_HARDWARE`）？** `DisplayList` 只复用绘制命令，硬件层则会把子树光栅化进离屏 GPU 纹理再参与合成。若一块复杂图形静止不动只做短暂平移或透明度动画，临时硬件层能省掉重绘；但**对蜡烛、网格和十字线几乎每拍都变的实时图表，长期打开 `LAYER_TYPE_HARDWARE` 会导致每帧重画整张离屏纹理，白白多付显存、带宽与纹理拷贝账**！正确策略是按更新频率分层重绘（缩放/视口范围变更才重算静态刻度与背景网格，十字线移动只失效顶层读数），并实测慢帧分布后再决定是否启用临时硬件层。
 
-1. **`onDraw` 严格零临时对象分配**：`onDraw` 在拖动、缩放或高频推送时每秒可被调用 60–120 次。如果在 `onDraw` 里随手 `Paint()`、`Path()`、`RectF()`、`DecimalFormat()` 或做集合 `map/filter` 生成临时 `List`，会瞬间制造大量短命对象，频繁触发 ART 年轻代 GC 抢占帧预算。正确写法是：**所有 `Paint` / `Path` / 原始数组缓冲区（`FloatArray`）全部预分配为成员变量复用**；指标计算全部放在 `Dispatchers.Default` 后台线程用原始数组算完再一次性提交给视图绘制。
-2. **父子嵌套手势冲突仲裁（理解事件分发链）**：Android 的触摸事件按 `Activity → 父 ViewGroup.dispatchTouchEvent → 父 onInterceptTouchEvent → 子 View.onTouchEvent` 自顶向下传递。把支持横向拖动、双指缩放、长按十字线的自定义画布放进可纵向滚动的详情页（`ScrollView` / `NestedScrollView`）时，每来一个 `ACTION_MOVE`，父容器都有权在 `onInterceptTouchEvent` 里半路把事件抢走并给子 View 发一个 `ACTION_CANCEL`。
-   - **不要在 `ACTION_DOWN` 就一刀切禁用父拦截**——否则用户手指落在图表区域想往下滑看页面下方内容时，整个详情页会被锁死滑不动；
-   - **标准方向仲裁**：在 `ACTION_DOWN` 只记录起点坐标，等到手指移动越过系统阈值 `touchSlop` 时再按斜率裁决：一旦检测到**横向主导拖动、双指缩放或长按读数激活**，立即调用 `parent.requestDisallowInterceptTouchEvent(true)` 锁定本轮手势事件流，直到 `ACTION_UP` / `ACTION_CANCEL` 结束再释放；若判定为**纵向主导滑动**，直接放行给父容器顺滑滚动页面。
-3. **历史视口时间锚定**：实时数据不断推入时，如果用户正在向左拖动查看历史区间，客户端绝不能简单按数组下标把视口“硬拉回最新”，而应锚定当前视口右侧的**时间戳**，新数据只在末尾追加、保持用户正在阅读的历史区间纹丝不动，直到用户主动点击“回到最新”。
+### 2.3 专业图表多指手势仲裁与历史视口锚定
 
-### 2.3 两根手指为什么能让视口瞬移？
+将支持横向拖动、双指缩放与长按十字线的自定义图表放进纵向滚动页时，必须同时防住“父子滑动打架”和“双指缩放抬起第一指导致图面瞬移”两大痛点：
 
-单指测试看不出的错误，常发生在缩放结束的一刻。ACTION_DOWN 时第一根手指落在 x=100，第二根落在 x=400。代码一直读取 getX(0) 并保存上次 x；第一根抬起后，剩下那根在下一次 MOVE 可能占据 index 0。两次采样差了约 300 像素，程序误以为用户横向猛拖，连带惯性滚动也得到一个虚假的大速度。index 仅是本次 MotionEvent 中的槽位，pointerId 才标识本轮手势中持续存在的那根手指。[Android 多指触摸](https://developer.android.com/develop/ui/views/touch-and-input/gestures/multi)
+1. **方向斜率仲裁**：`ACTION_DOWN` 只记起点与主指 `pointerId` 并放行（绝不一开始就锁死父拦截，否则手指落在图表上想上下看页面会滑不动）；等 `ACTION_MOVE` 越过 `touchSlop` 后按斜率裁决——横向拖动、双指缩放或长按十字线激活时立即调 `parent.requestDisallowInterceptTouchEvent(true)` 锁定本轮事件流；纵向滑动则直接放行给父容器。
+2. **用 `pointerId` 追踪手指并优雅交接（防抬指跳变）**：在多指缩放时直接写 `getX(0)` 是重大隐患——当第一指抬起时，原本在 `index 1` 的第二指瞬间补位到 `index 0`，差值突跳几百像素就会让图面和惯性速度猛跳一大截！必须全程用 `pointerId` 寻址，并在 `ACTION_POINTER_UP` 做好基线交接：
 
-1. DOWN 登记 activePointerId 与基线坐标；每次 MOVE 通过 findPointerIndex(activePointerId) 找到本事件中的下标再读坐标。若查不到，结束该段拖动或重建基线，不能用无效 index 继续计算差值。
-2. POINTER_DOWN 后转入缩放状态，用两指的焦点与间距驱动缩放，将焦点下的时间或价格固定在相同屏幕位置。缩放期间暂停单指速度积分，否则焦点和单指偏移会重复作用于视口。
-3. POINTER_UP 用 actionIndex 得到离场者的 ID。本事件仍包含即将抬起的那根。若抬起主指，从剩余指中选接替者，并立即以它**当前**的 x/y 重设拖动基线；若抬起副指，保留原主指。两种情况下从缩放退回拖动都要重设最后采样与速度历史，不能接着用双指焦点当单指起点。
-4. 最后一指 UP 才按当前有效手势决定点击或惯性；CANCEL 无条件清除延迟长按、活动 ID、速度追踪与父拦截请求。父容器可能在子 View 收到足以判定方向的 MOVE 前就拦截，因此有冲突时应让父容器也执行一致的方向判定，必要时采用嵌套滚动协议。
+```kotlin
+when (event.actionMasked) {
+    MotionEvent.ACTION_POINTER_UP -> {
+        val liftedIdx = event.actionIndex
+        if (event.getPointerId(liftedIdx) == activePointerId) {
+            val newIdx = if (liftedIdx == 0) 1 else 0 // 选剩余手指接替主指
+            activePointerId = event.getPointerId(newIdx)
+            lastX = event.getX(newIdx) // 立刻以接替手指当前真实坐标重设基线，并重置速度追踪
+        }
+    }
+}
+```
 
-### 2.4 哪些像素值得缓存成硬件层？
-
-DisplayList 能复用录好的绘制指令，硬件层则把子树光栅化到离屏纹理，再由 GPU 合成。若一块复杂图表内容静止，只做短暂平移或透明度动画，缓存纹理可以减少重复绘制；动画结束后释放临时层。若蜡烛、网格和十字线每拍一起 invalidate，离屏纹理几乎每帧重画，还要支付额外显存、带宽和合成成本。画布越大、像素密度越高，代价越明显。把全屏图表长期设成 LAYER_TYPE_HARDWARE 并不能推导出帧时间会下降。
-
-更细的边界是把变化频率不同的内容分开：坐标变换或视口范围改变时才重算静态刻度，手指移动只失效十字线，行情更新只重算受影响的数据区。后台生成的原始数组在交给 UI 后必须保持只读，或在明确定义的交换点轮换缓冲，避免后台继续改写 UI 正在遍历的数组。缓存键至少要覆盖尺寸、缩放、主题和字体配置；否则打开大字号后，省下的重绘换来的是刻度重叠。最终用同一段缩放与拖动比较慢帧、分配和图层成本，再决定是否保留硬件层。
+3. **`ACTION_CANCEL` 兜底清理**：父容器半路截胡或系统中断触发 `ACTION_CANCEL` 时，无条件撤掉长按定时器、清空速度追踪与活动 `pointerId`。
+4. **历史视口时间戳锚定**：新行情不断推入末尾时，只要用户向左滑动离开了最新端，就以**当前视口右边界的时间戳**为锚点，新数据只追加在序列末尾，确保用户正在研判的历史区间纹丝不动，直到主动点击“回到最新”才恢复跟随。
 
 ---
 
-## 3. Jetpack Compose 原理与 View 混合栈工程边界
+## 3. Jetpack Compose 性能模型与 View 混合栈五条硬边界
 
-View/XML 与自定义 Canvas 擅长掌控底层列表缓存与逐像素绘制，但面对高度动态联动的状态表单、倒计时弹窗和复杂设置页时，命令式手动同步数十个控件的可见性与状态极易出错——这正是现代 Android 团队引入 **Jetpack Compose**、形成混合技术栈的真实动因。
+### 3.1 UI 技术体系选型矩阵
 
-### 3.1 Compose 的性能模型：组合、状态追踪与跳过重组
+| 界面场景 | 首选技术选型 | 核心架构依据 |
+| --- | --- | --- |
+| **高频局部微刷新长列表** | View：`RecyclerView` + `ListAdapter` + 位掩码 Payload | 精准复用成熟 `ViewHolder` 与四级缓存，零组合对象开销，高频跳动下控帧最稳 |
+| **专业多手势密集交互图表** | View：自定义 `Canvas`（预分配 + 原始数组 + 手势仲裁） | 完全掌控 `onDraw` 内存零分配、`pointerId` 与硬件图层策略 |
+| **强状态联动表单 / 抽屉 / 设置页** | Jetpack Compose（Fragment 内嵌 `ComposeView`） | 声明式状态映射消灭大量命令式显隐同步样板代码，配合设计 Token 迭代极快 |
 
-Jetpack Compose 用声明式组合取代了命令式 View 树，一次完整更新可以经历 **组合（Composition）→ 布局（Layout）→ 绘制（Drawing）** 三个阶段。Compose 性能优化的核心只有一件事——**缩小重组范围，让未变化的 Composable 被智能跳过（Skippable）**：
+### 3.2 Compose 重组治理：状态下推、Strong Skipping 与诊断
 
-- **状态读取尽量下推**：如果一个高频变化的数值（如实时报价或倒计时）在页面顶层 Composable 就被读取，使读取处所属的可重启作用域失效，子调用能否跳过还取决于参数与自身状态；把状态读取下推到只依赖该字段的叶子组件或 Lambda（如 `Modifier.graphicsLayer { ... }` / `drawBehind { ... }`）里，甚至可以完全跳过组合与布局阶段，直达绘制阶段。
-- **参数稳定性与不可变模型**：使用基础类型、`data class` 不可变字段与稳定集合，避免在组合期间把不稳定可变集合或每次新建的普通对象直接透传进子组件导致跳过失效。
-- **列表稳定 `key`**：`LazyColumn` 必须提供稳定业务 `key`，防止局部增删或状态更新引发整个列表错位重组。
+Compose 经历 **组合 → 布局 → 绘制** 三阶段，核心优化只有一条：**把状态读取下推到最小作用域，让未变化节点被智能跳过（Skippable）**。
 
-理解这三个建议，可以从“同一个 remember 到底在哪里”入手。Compose 编译器在可组合调用中插入 group 与位置标记；运行时的 SlotTable 记录组的结构、顺序以及槽中的 remembered 值等信息。它不是一棵 Android View 树，最终参与布局绘制的节点另有结构。经典 SlotTable 实现用间隙缓冲维护紧凑的组和槽数组：顺序遍历利于读，相邻插入移除可以利用间隙，跨很远的结构编辑仍有移动成本。这是理解运行时的实现模型，应用不应依赖内部数组布局。[Compose Runtime 设计说明](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/runtime/design/how-compose-works.md)
+- **状态延迟读取（直达绘制阶段）**：如果一个高频倒计时或滑动偏移量在父级 Composable 就被解包读取，每次变化都会令父级作用域重跑组合；而把状态或 `State` 读取推迟到叶子组件，甚至传进 `Modifier.graphicsLayer { ... }` 或 `drawBehind { ... }` 的 Lambda 里，就能**完全跳过组合与布局阶段，只在绘制阶段读取更新**：
 
-设想一个用户正在编辑第三行草稿，列表头部插入一行。若只根据调用位置认身份，原第三个位置的 remember 就可能落到另一项；业务 key 给运行时额外的身份线索，让同一项移动后能找到原组。key 处理结构身份，Snapshot State 的读取则决定**哪个作用域被数据变动唤醒**。给每行一个正确 key，并不能阻止它读取的全局时钟每秒使自己失效。反过来，手指位置若只改变绘制，可以在绘制阶段才读取，使布局和组合阶段无需为这次变化重新执行。
+```kotlin
+// 反例：父级直接读 animatedAlpha，每帧触发父级及兄弟组件重组
+// 正例：将读取延迟到图形层 Lambda 内，完全跳过组合与布局，直达 RenderNode 绘制阶段
+Box(Modifier.graphicsLayer { alpha = animatedAlphaState.value }) { StaticHeader() }
+```
 
-Kotlin 2.0.20 起 Compose Compiler 默认启用 Strong Skipping Mode。可重启的 composable 通常即使含不稳定参数也可跳过；比较稳定参数时用 equals，不稳定参数用实例身份，编译器还会记忆带捕获值的 lambda。条件是本组本身无需因被观察的状态变化重新执行。一个每次都新建但内容相等的普通 List 可能让身份比较失败；把同一个普通可变 List 原地改写又可能让 UI 没有失效信号。应提供可观察且语义正确的状态，再讨论跳过。把可变类标成 @Immutable 相当于向编译器许下不成立的承诺，可能直接留下旧画面。[Strong skipping 规则](https://developer.android.com/develop/ui/compose/performance/stability/strongskipping)
+- **稳定性与 Strong Skipping Mode**：Compose 编译器插入位置组与槽表（SlotTable）追踪 remembered 状态，因此 `LazyColumn` 必须配唯一稳定业务 `key`（防头部插行导致下方项的 `remember` 错位）。自 Kotlin 2.0.20 起 Compose 默认开启 Strong Skipping Mode——稳定参数按 `equals` 对比、不稳定参数（如默认标准 `List`）按实例引用身份（`===`）判断是否跳过，且带捕获值的 Lambda 自动记忆。但前提是你传入语义正确的不可变快照：若上游每次刷新都重新复制一个内容相同的普通 `List`，`===` 检查照样失败；而**若为了骗过编译器把真正会原地改写的类标成 `@Immutable`，则会导致界面根本不刷新的严重 Bug**！配合 Compose Compiler Metrics/Reports 的 `classes` 与 `composables` 报告，即可精准揪出使模型不稳定的字段源头。
 
-要判断一处无效重组来自参数还是读取位置，先对实际使用的 Kotlin/Compose 插件与 release 变体启用 Compose Compiler Metrics 和 reports（现代插件对应 metricsDestination 与 reportsDestination）。模块统计说明有多少函数符合跳过条件；composables 报告列出 restartable/skippable 及参数稳定性，classes 报告可追到使某个 UI 模型不稳定的字段。报告描述的是编译结果，不会记录一次拖动里具体执行了几次。带着“父层不断创建新列表”这样的假设去看运行时计数，再比较传入同一不可变快照后的行为，比追求一个模块的 skippable 百分比更有意义。
-
-### 3.2 View 与 Compose 混合栈的五条硬边界
-
-绝大多数生产级 Android 工程都不是“全 XML”或“全 Compose”，而是 **View 与 Compose 长期共存**。混合栈最怕边界模糊导致内存泄漏、双导航栈打架和视觉撕裂。经过验证的稳健混合架构必须守住五条铁律：
+### 3.3 View 与 Compose 混合栈五条硬边界
 
 ![View 与 Jetpack Compose 混合栈架构边界](assets/03-view-compose-interop.svg)
 
-1. **单一导航宿主**：由 Fragment 统一掌管多 Tab 返回栈、转场与系统返回键，**绝不**在同一应用里再混入一套 Navigation Compose 形成两套互相割裂的导航栈。
-2. **强制视图生命周期销毁组合**：Fragment 内嵌 `ComposeView` 时，必须显式设置 `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed`。现代默认策略考虑 detach 与池化容器释放；显式绑定 Fragment 的视图寿命可避免临时分离引发不合时宜的重建。是否泄漏需要检查实际保留链。
-3. **单一状态真相源**：View 页面与 Compose 页面共享同一套 `ViewModel` / Repository 暴露的 `StateFlow`（View 用 `repeatOnLifecycle(STARTED)`，Compose 用 `collectAsStateWithLifecycle()`），绝不各维护一份状态副本。
-4. **唯一设计 Token 源**：颜色、字号与深浅色主题以 XML 资源（`values` / `values-night`）为唯一定义源，Compose 主题层直接从同一资源和偏好流动态桥接，确保切换深浅色或动态业务色板时，View 页与 Compose 页瞬间同步、零视觉割裂。
-5. **混用边界停留在页面与弹层层级**：让 View/XML 承担强项（高频 `RecyclerView`、专业自定义 Canvas 图表），让 Compose 承担强项（复杂联动表单、倒计时确认抽屉、设置与时间线页），本混合架构优先维持整页边界；若在池化列表内使用 ComposeView，须验证组合复用、业务 key 与释放时机，避免滚动复用时反复创建/销毁组合容器引发严重卡顿。
+生产级应用长期处于 View 与 Compose 共存态，要防止双导航栈打架、组合泄漏与视觉割裂，必须死守五条边界：
+1. **单一导航宿主与返回调度**：由 Fragment 统一掌管多 Tab 返回栈，**绝不在同一应用再引入一套 Navigation Compose 搞双导航栈**；系统返回手势（含预测性返回）统一经 `OnBackPressedDispatcher` 分发——Compose 的 `BackHandler` 仅在覆盖层可见时启用，消费关闭弹层后状态同步关闭，避免手动关弹层又连带弹出底层页面一次退两层。
+2. **强制绑定视图寿命销毁组合**：Fragment 内嵌 `ComposeView` 必须设置 `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed`，确保压入返回栈销毁旧视图树时同步清理组合记忆。
+3. **单一 `StateFlow` 真相源**：View 侧用 `viewLifecycleOwner + repeatOnLifecycle(STARTED)`、Compose 侧用 `collectAsStateWithLifecycle()` 共同消费同一份 `ViewModel` 状态流。
+4. **唯一设计 Token 源与防重复 `sp` 缩放**：颜色、深浅色与动态涨跌色以 XML 资源（`values` / `values-night`）和偏好流为唯一源头，Compose 主题层直接桥接；文字字号保留 `sp` 语义由各自排版系统按当前 `Configuration` 解析（尤其 Android 14+ 支持非线性字体缩放），绝不能把 XML 维度先转为像素再当 `sp` 喂给 Compose 造成双重放大。
+5. **混用边界停留在页面与弹层层级**：不在高频复用的 `RecyclerView` 单行内部反复嵌 `ComposeView`（若不得已用于异构列表，须专门评估组合复用与滚动卡顿代价）。
 
 ---
 
-### 3.3 配置变化和系统返回怎样跨过两套 UI？
+## 4. 排障思维与关键证据链
 
-字体缩放尤其容易暴露主题桥接的漏洞。XML 的文字使用 sp，Compose 的 Typography 也应保留可缩放的 sp 语义；若先把 XML dimension 解析成像素再直接当 sp 传入，会重复应用密度或字体缩放。尽量让两边读取同一份语义字号与颜色映射，由各自的文字系统在当前 Configuration 下解析。Android 14 的大字体支持非线性缩放，手算单一 fontScale 倍数并不等价于平台转换。切换夜间模式、大字号与显示大小后，分别验证常态和错误态文本、按钮最小高度、截断与滚动；静态缓存的颜色和 Paint.textSize 也要跟随配置更新。
+### 4.1 用同一滑动窗口区分“主线程录制慢”还是“GPU/队列堵”
 
-系统返回从宿主的 OnBackPressedDispatcher 进入，Compose 的 BackHandler 通过相同的 owner 注册回调；多个启用回调按分发顺序竞争，最靠前消费的那一个不会自动继续传给下一层。把“当前有确认弹层”表达为状态，仅在弹层可见时启用关闭弹层的处理，普通页面返回交给 Fragment 导航宿主。若使用具有独立 Window 的 Dialog，还要统一 onDismissRequest 的状态更新，避免窗口已消失但页面仍启用拦截。用户按一次先关闭覆盖层，再按一次才退出详情；回调里无条件再次调用同一 dispatcher 可能递归，手动关弹层后又 pop 则一次退两层。旋转、硬件返回与系统手势返回都应按同一状态序列验证，预测返回还要检查手势取消后页面保持原状。
+排障切忌在每次改完代码后凭手感滑动下结论，务必建立固定刷新率、数据规模与操作路径的对照采样窗口：
+- 系统侧：`adb shell dumpsys gfxinfo <pkg> reset` 后滑完固定轨迹立刻执行 `dumpsys gfxinfo <pkg> framestats`，解析每帧纳秒级时间轴（注意先剥离首次进入页面转场，避免大量轻帧淹没稳定滑动的长尾，且 `gfxinfo` 仅保留有限近期历史）；
+- 应用侧：在 Debug 包按窗口挂载 `FrameMetrics` 监听器，用后台环形数组记录最近 120 帧总耗时、慢帧占比与 P95，且单独计数回调来不及消费的 `dropCountSinceLastInvocation` 防止误算成掉帧。
+- **分段归因**：`INPUT` 高查 `MOVE` 命中扫描；`DRAW` 偶发跳高立刻在 Profiler 开启 **Record Java/Kotlin allocations**（只录短短几秒稳定拖动期），对比分配调用栈揪出 `onDraw` 里的字符串拼接、格式化或临时集合（静态堆快照看不到已回收的短命垃圾）；若主线程各桶都很轻而 `SYNC` / 整体掉帧依然高，转系统 Trace 核对 `RenderThread` 纹理上传或 `BufferQueue` 栅栏等待。
 
-## 4. 线上排障与观测实战
+### 4.2 用重组计数反查具体状态读取点
 
-### 4.1 建立一段可反复采样的滑动窗口
+遇到 Compose 表单或弹层掉帧，在 Android Studio **Layout Inspector** 打开重组计数并清零，只做一次可重复动作（如展开确认抽屉让倒计时跳 3 秒）：核对顶层容器、静态标题与倒计时叶子的 `recomposition / skip` 增量——如果静态标题跟着倒计时一起上涨而非被跳过，顺藤摸瓜看是顶层提前解包读取了时钟状态，还是上游每次重新复制了不稳定集合参数；改完下推后复测，并回到接近发布配置的包上验证实际帧预算（注意 Inspector 仅反映调试态执行次数，不代表真实耗时，且重组次数少却漏更新比多一次轻重组更糟）。
 
-在同一设备固定刷新率、应用变体、数据规模与更新频率，先完成一次预热，再执行 `adb shell dumpsys gfxinfo <pkg> reset`。按同一路径滑动列表或拖动图表，操作结束立即读 `adb shell dumpsys gfxinfo <pkg> framestats`。替换包名，按窗口与 PROFILEDATA 表头解析近期帧，注意时间戳单位为纳秒以及设备版本、缺失值与 FLAGS。先隔离进入页面和转场，再比较实际操作期间的长尾。gfxinfo 保留的是有限历史，长时间混合操作后才读可能已经丢掉最慢的那一段。[Android 渲染性能诊断](https://developer.android.com/topic/performance/vitals/render)
+---
 
-应用内按窗口登记 listener，在后台 Handler 将每个有效样本的总时长、阶段耗时与交互标签复制到环形数组，例如保留最近 120 帧。窗口未满要记实际样本数；回调的 dropCountSinceLastInvocation 表示观测报告来不及消费，不能直接计成屏幕掉帧。报告 P95、超预算比例和样本数，按刷新率与页面状态分组；API 31 及以上可对照 DEADLINE，较早版本用实际刷新周期作估计并注明限制。退出时注销 listener。若慢帧只出现在首次进入，分开报告首次绑定和稳定滚动，别让大量轻帧淹没问题。
+## 5. 架构师压力复盘卡
 
-### 4.2 沿一次图表抖动追到对象创建处
-
-同一段拖动若 DRAW 偶尔升高，先用系统跟踪标记 onDraw、数据准备与 GC，再在支持分配记录的调试进程打开 Android Studio Profiler 的 **Record Java/Kotlin allocations**。从进入稳定拖动前开始记录，数秒后停止，按类和分配调用栈筛选目标 View；检查字符串拼接、格式化、集合装箱和每次重建的几何对象。对比静止时与同样手势时的调用次数。留存堆快照只会看到当时仍活着的对象，大量已经回收的短命对象要靠分配记录才能看到。
-
-若发现标签格式化发生在每次 MOVE 所触发的 draw 内，可在数据或可见刻度变化时生成标签再复用。改后重录，确认同一路径的分配次数下降，再关闭高开销记录，回到接近发布的变体比较慢帧与输入响应。Java/Kotlin 分配跟踪无法证明底层 GPU 或原生库完全零分配，也不能把 GC 和慢帧的时间接近直接写成因果。若分配下降而 SYNC 仍高，转看 RenderThread、缓冲等待与纹理更新。
-
-### 4.3 从重组计数返回具体的状态读取点
-
-在可检查的调试构建打开 Layout Inspector，选中 Compose 树，开启重组与跳过计数，重置计数后只做一次可重复操作，例如展开确认框并让倒计时跳三次。查顶层、标题与倒计时叶子各自的 recomposition/skip 增量。静态标题被父调用访问但成功跳过，与每次都重新执行标题，是不同的现象；若叶子读取时钟则其更新本来就是预期。离开组合又进入会产生新实例，计数也会重新开始。不要横向比较两个生命周期不同的节点累计值。
-
-若整个表单都跟着时钟变化，将读取下推到倒计时文本，重复同一操作；若传给静态列表的参数仍在变化，用编译器报告定位身份比较，再查上游是否每次复制集合或捕获新对象。最后验证过期按钮确实禁用、主题切换仍生效，以及发布配置下实测的帧预算。计数少却漏更新，比多一次成本很小的重组更糟；Inspector 观察到的是调试条件中的执行次数，并不提供每个函数的实际耗时。
-
-## 5. 架构师自检追问
-
-**1. 图表拖动时每隔几秒停一拍，怎样区分输入计算、分配抖动和渲染队列等待？**
+**1. 某自定义 K 线图表在拖动时每隔一两秒就会卡顿一拍，而单独看单帧逻辑计算不到 2ms。如何快速区分这是“输入计算慢”、“`onDraw` 分配引发的 GC 抖动”还是“三重缓冲排队等待”？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- 从同一动作窗口的 FrameMetrics 与系统跟踪定位慢帧所在阶段，保留刷新率和窗口样本数。
-- 用分配调用栈验证 onDraw 的短命对象，关闭重型探针后重复基线对照。
-- 若主线程很轻，检查 RenderThread 与 BufferQueue 的等待，区分吞吐和输入延迟。
+- **先用 `FrameMetrics` 分桶**：在固定手势窗口采 P95 与慢帧样本，看耗时尖峰落在 `INPUT_HANDLING_DURATION`（输入）、`DRAW_DURATION`（录制）还是 `SYNC/GPU` 阶段。
+- **抓短命分配栈区分 GC 抖动**：`DRAW` 周期性毛刺多半不是画得慢，而是年轻代分配爆了触发 GC。用 Profiler 录制几秒稳定拖动的 Allocation 调用栈（而非静态堆快照），专门揪出 `onDraw` 里的 `DecimalFormat`、`Path` 或临时集合分配。
+- **核查帧调度与跟随延迟**：若主线程各桶都很轻，转系统 Trace 对照 `RenderThread`、`BufferQueue` 栅栏等待及输入到呈现延迟，判断是否存在图形缓冲积压或重型离屏硬件层每帧重画。
+
 </details>
 
-**2. 同一行在持续可见时正确，滚出再滚回却显示旧涨跌色，首先检查什么？**
+**2. 实时行情列表在一直停留屏幕上时涨跌色刷新完全正常，但快速滑出屏幕再滑回来后，某几行却显示着旧涨跌色甚至保留了上一只股票的迷你折线图，排查的第一顺位是什么？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- Holder 可换实体，离屏时 payload 可被丢弃，首次与空 payload 绑定必须覆盖全部显示字段。
-- 稳定 ID 标识实体，DiffUtil 比较不可变内容；位掩码仅提示需从最新模型重读哪些字段。
-- 测试离屏更新、头部插入与恢复，观察完整绑定、局部绑定和动画复用三条路径。
+- **离屏不收增量 Payload 与 Holder 复用错位**：`RecyclerView` 的 `ViewHolder` 被复用给新条目或离屏期间状态多次变动时，可能根本收不到之前的增量 Payload，或者收到多次合并。
+- **三点核心核查**：(1) 空 Payload、首次绑定以及身份发生变化时是否严格退回到**全量绑定路径**覆盖包括涨跌色、折线图、选中态和辅助描述在内的全部控件；(2) `getChangePayload` 位掩码是否只用于提示“从最新模型重读该字段”，而非在 View 原状态上做相对累加；(3) 提交给 `DiffUtil` 的列表是否每次都是独立不可变快照（且启用了稳定 ID 时业务身份是否一致）。
+
 </details>
 
-**3. 一个 Compose 表单退栈后仍更新，怎样核实是组合、业务任务还是返回处理出了问题？**
+**3. 在 View + Compose 混合页面里，为什么在图表或列表上单指纵滑页面正常，但双指缩放刚抬起第一根手指时图表突然猛跳一大截？把 `touchSlop` 调大能解决吗？**
 
 <details>
-<summary>展开参考架构思路</summary>
+<summary>展开口述要点</summary>
 
-- 分清 Fragment、旧视图、组合与 ViewModel 的寿命，记录销毁时点与订阅数。
-- 核对 DisposeOnViewTreeLifecycleDestroyed 和生命周期感知收集，再看业务生产者是否本就由会话持有。
-- 验证 BackHandler 只在弹层可见时启用，一次返回消费一个状态变化；若怀疑泄漏，查旧视图的真实保留链。
-</details>
+- **调大 `touchSlop` 完全无效**：`touchSlop` 只负责判定刚开始移动的方向斜率阈值，抬指瞬移的根因是**把数组槽位下标 `getX(0)` 当成了同一根手指的持续标识**。
+- **正确修法**：全程用 `pointerId` 配合 `findPointerIndex(activePointerId)` 追踪主指；进入双指缩放态暂停单指速度积分；在 `ACTION_POINTER_UP` 时用 `actionIndex` 判别离场手指，若主指离场，立刻选定剩余手指为新主指并以它**此刻最新的坐标**重置基线与清空速度追踪，彻底消灭几百像素的坐标跳变。
 
-**4. 单指纵滚正常，双指缩放后抬起主指却突然跳图，为什么调大 touchSlop 无效？**
-
-<details>
-<summary>展开参考架构思路</summary>
-
-- 阈值管方向识别，跳变源自把不同 pointerId 的坐标当作同一指的连续采样。
-- POINTER_UP 排除 actionIndex 所指的离场者，从剩余指重建基线并清除旧速度。
-- 测两种抬指顺序、父容器接管与 CANCEL，确认纵向页面滚动和横向历史锚点都可恢复。
 </details>
 
 ---
 
 ### 本仓库工程参考锚点
 
-- 帧率观测与高频列表局部刷新：[FrameMetricsTracker.kt](../../kotlin-app/feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/FrameMetricsTracker.kt) · [QuoteListAdapter.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/QuoteListAdapter.kt) · [SparklineView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/SparklineView.kt)
-- 零分配 Canvas 图表、指标引擎与手势仲裁：[ChartIndicators.kt](../../kotlin-app/core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartIndicators.kt) · [ChartViewport.kt](../../kotlin-app/core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartViewport.kt) · [CandleChartView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) · [ChartScrollView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ChartScrollView.kt)
-- View / Compose 混合宿主与主题桥接：[HarborTheme.kt](../../kotlin-app/core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborTheme.kt) · [HarborComposeView.kt](../../kotlin-app/core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborComposeView.kt) · [TradeDeskScreen.kt](../../kotlin-app/feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskScreen.kt)
-- 对应自动化单测：`ChartIndicatorsTest`、`ChartViewportTest`、`BackpressureCoalescingTest`
+- **帧率观测与高频列表位掩码局部刷新**：[FrameMetricsTracker.kt](../../kotlin-app/feature/devtools/src/main/java/dev/nativeclients/harbor/feature/devtools/FrameMetricsTracker.kt) · [QuoteListAdapter.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/QuoteListAdapter.kt) · [SparklineView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/SparklineView.kt)
+- **零分配 Canvas K 线、原始数组指标与多指手势仲裁**：[ChartIndicators.kt](../../kotlin-app/core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartIndicators.kt) · [ChartViewport.kt](../../kotlin-app/core/model/src/main/kotlin/dev/nativeclients/harbor/core/model/ChartViewport.kt) · [CandleChartView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/CandleChartView.kt) · [ChartScrollView.kt](../../kotlin-app/feature/market/src/main/java/dev/nativeclients/harbor/feature/market/ChartScrollView.kt)
+- **View / Compose 混合宿主与 XML Token 主题桥接**：[HarborTheme.kt](../../kotlin-app/core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborTheme.kt) · [HarborComposeView.kt](../../kotlin-app/core/design/src/main/java/dev/nativeclients/harbor/core/design/HarborComposeView.kt) · [TradeDeskScreen.kt](../../kotlin-app/feature/trade/src/main/java/dev/nativeclients/harbor/feature/trade/TradeDeskScreen.kt)
+- **对应自动化单测**：`ChartIndicatorsTest`、`ChartViewportTest`、`BackpressureCoalescingTest`
+
+### 前置与延伸阅读
+
+- 前置基础：[00-1 Android 系统底座、运行机制与构建交付链](00-1-android-fundamentals.md) · [00-3 Android 应用层开发骨架：组件、UI 体系、Jetpack 与现代架构](00-3-android-app-skeleton-and-architecture.md)
+- 关联专题：[01 实时网络、长连接保活与弱网恢复](01-realtime-network-and-ws.md) · [07 跨语言 JNI 与端侧高性能计算权衡](07-cross-language-jni-and-native-compute.md)
