@@ -4,4 +4,4 @@
 
 - [Node mock 服务](services/README.md)：维护原生端共用的业务接口与模拟数据。
 - [Codex 手动安装与配置](docs/codex-setup.md)：共用 CLI、配置范围及两端工具入口。
-- [架构方案](../docs/architecture.md)：共享范围、职责和数据流建议。
+- [架构方案](../docs/harbor/architecture.md)：共享范围、职责和数据流建议。

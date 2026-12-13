@@ -4,8 +4,8 @@
 
 > **范围说明**
 >
-> - **当前阶段专注 Android**（Kotlin，View/XML 为主、Jetpack Compose 为辅）；**iOS 阶段当前暂停**，文末仅保留未来双端共享的契约边界。
-> - 产品与游客态规则见 [产品方案](product.md)，视觉 Token 见 [设计语言](design.md)，HTTP/WS 与故障注入契约见 [接口方案](../shared/services/docs/api.md)。
+> - 本方案约束第一阶段 Harbor（Kotlin，View/XML 为主、Compose 为辅）。第 1–6 期均为 Harbor 内部里程碑。
+> - 产品与游客态规则见 [产品方案](product.md)，视觉 Token 见 [设计语言](design.md)，HTTP/WS 与故障注入契约见 [接口方案](../../shared/services/docs/api.md)。
 > - 本文讲**为什么这样设计、边界在哪、代价是什么**；具体怎么读代码、怎么 Review、怎么改功能、怎么调试，统一归属 `kotlin-app/docs/`。
 
 ---
@@ -17,7 +17,7 @@
 | 编号 | 决策主题 | 选定方案 | 不选的方案 | 选择理由与代价 |
 | --- | --- | --- | --- | --- |
 | **ADR-01** | 模块拓扑 | **10 个一等核心模块**：`:app` + 4 个 `:core:*`（`model`/`network`/`storage`/`design`）+ 4 个平级业务 `:feature:*`（`market`/`community`/`trade`/`account`）+ 首期随行的 `:feature:devtools`（`debugImplementation` 隔离，Release 零残留）。仅后期 C++ 性能对照专项按需增加基准模块 `:core:chart-native`。 | 单模块平铺；或把社区多媒体与调试面板边缘化为后期临时外挂 | 金融实时一致性与多媒体/长列表性能优化同为高级客户端架构师的必备核心能力，必须从第一天就纳入统一模块拓扑；`:feature:devtools` 从 Phase 1 起就服务所有场景调试与观测，通过 Gradle 构建变体保证 Release 零残留。 |
-| **ADR-02** | 依赖注入与作用域 | **显式手写作用域容器**（`AppContainer` + 可整体销毁重建的 `SessionContainer`） | Hilt / Dagger 注解生成 | 零代码生成黑盒，面向 Flutter/Dart 背景学习者极易通读对象创建顺序、作用域边界和切账号回收逻辑；仍严格坚持面向接口装配。与 Hilt 的机制对照见 [DI 选型与 Hilt 对照](../kotlin-app/docs/di-and-hilt-guide.md)。 |
+| **ADR-02** | 依赖注入与作用域 | **显式手写作用域容器**（`AppContainer` + 可整体销毁重建的 `SessionContainer`） | Hilt / Dagger 注解生成 | 零代码生成黑盒，面向 Flutter/Dart 背景学习者极易通读对象创建顺序、作用域边界和切账号回收逻辑；仍严格坚持面向接口装配。与 Hilt 的机制对照见 [DI 选型与 Hilt 对照](../../kotlin-app/docs/di-and-hilt-guide.md)。 |
 | **ADR-03** | 状态与数据流 | 统一 **UDF 单向数据流**（不可变 `UiState` + 显式 `Action` + 一次性 `Effect`），ViewModel 暴露 `StateFlow` | 分散的多 `LiveData` / 双向数据绑定 / 在 View 回调里直接写业务判断 | 状态迁移集中、纯函数式 Reducer 易于单测与 Code Review，View 与 Compose 消费同一套状态出口。代价是需控制大状态对象频繁拷贝，列表与 K 线高频项需局部拆分或节流。 |
 | **ADR-04** | 网络与序列化 | `OkHttp`（HTTP + WebSocket）+ 显式 `JSONObject` 映射，HTTP 共用可取消的 `readData` | Retrofit 与编译期序列化暂缓 | 沿用已验证的错误信封、取消与会话刷新路径。代价是字段映射手写，契约变化由集成测试把关。若多模块重复维护映射或接口数量显著增长，再评估声明式接口。 |
 | **ADR-05** | 本地存储与 SSOT | `Room`（行情快照、当前账号账本快照、待确认订单意图）+ `DataStore`（外观与涨跌色偏好）+ Keystore 加密凭据存储 | 纯内存无落盘；或全塞 `SharedPreferences` | 离线展示、进程被杀恢复、下单结果不明查单、数据库 Schema 升级与回滚兼容都依赖真实持久层。代价是需维护数据表账号隔离与迁移测试。 |
@@ -267,7 +267,7 @@ sequenceDiagram
 
 ## 6. 三梯队 · 14 项高阶工程场景与验证矩阵
 
-以下 14 项场景是海港对标**高级客户端开发 / 架构师**的核心验收面（覆盖金融实时一致性 + 社交多媒体显性性能优化），全部要求通过 **Debug 工程实验室 + 共享 mock** 在 App 内可直观体验与量化观测，直接映射到 [九个能力域](README.md#九篇核心正文大纲)：
+以下 14 项场景是海港对标**高级客户端开发 / 架构师**的核心验收面（覆盖金融实时一致性 + 社交多媒体显性性能优化），全部要求通过 **Debug 工程实验室 + 共享 mock** 在 App 内可直观体验与量化观测，直接映射到 [九个能力域](../README.md#九篇核心正文大纲)：
 
 ### 第一梯队：底座骨架（Phase 1–3 必须全部打通）
 
@@ -304,7 +304,7 @@ sequenceDiagram
 
 ### 现有实现与目标架构的真实差距
 
-当前源码状态与构建、真机记录见 [Android 工程 README](../kotlin-app/README.md)。S13、S14 的性能结论以同条件真机记录为准。
+当前源码状态与构建、真机记录见 [Android 工程 README](../../kotlin-app/README.md)。S13、S14 的性能结论以同条件真机记录为准。
 
 ### 分阶段实施路线（每阶段均同步更新 `kotlin-app/docs/`）
 
@@ -325,7 +325,7 @@ sequenceDiagram
 
 ## 8. 未来 iOS 阶段的共享契约边界（当前暂停）
 
-待 Android 阶段全部吃透并验收完成后，再启动 `swift-app/`（Swift + SwiftUI）。届时双端继续保持：
+iOS 长期归档。仅当另行决定恢复 Harbor 的 Swift 实现时，沿用以下边界。
 
-- **共用**：[产品方案](product.md)、[设计语言](design.md)、[接口与故障契约](../shared/services/docs/api.md) 及 `shared/services` 本地服务。
+- **共用**：[产品方案](product.md)、[设计语言](design.md)、[接口与故障契约](../../shared/services/docs/api.md) 及 `shared/services` 本地服务。
 - **独立**：语言运行时、并发模型（Kotlin Coroutines vs Swift Concurrency）、生命周期宿主、持久化实现与 UI 渲染，不做跨端代码共享，也不机械照搬 Android 类名与分层。

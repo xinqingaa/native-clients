@@ -1,6 +1,6 @@
 # DI 选型说明：显式作用域容器与 Hilt 对照
 
-本文件解释海港 Android 工程为什么选择**显式手写作用域容器（`AppContainer` + `SessionContainer`）**（见 [架构方案 ADR-02](../../docs/architecture.md#1-核心架构决策记录adr)），同时系统拆解 Android 工业界最常见的 **Hilt** 到底在做什么、两者如何一一对应，以及真实团队何时该上 Hilt。
+本文件解释海港 Android 工程为什么选择**显式手写作用域容器（`AppContainer` + `SessionContainer`）**（见 [架构方案 ADR-02](../../docs/harbor/architecture.md#1-核心架构决策记录adr)），同时系统拆解 Android 工业界最常见的 **Hilt** 到底在做什么、两者如何一一对应，以及真实团队何时该上 Hilt。
 
 ---
 

@@ -1,0 +1,26 @@
+<div class="eyebrow" id="capacity" data-name="缓存预算">参数实验</div>
+<h1>同一段话，要留多少空间？</h1>
+<p class="lead">先猜一下。把 KV 头数减半，同时把已处理的长度翻倍，缓存里的数据量会怎样变化？</p>
+<div class="box" id="params" data-name="调整参数">
+<div class="flex between"><strong>单序列 · 全注意力</strong><button class="tool" data-icon="reset" aria-label="还原参数" id="defaults"></button></div>
+<div class="settings">
+<label>层数<select id="layers"><option>1</option><option>16</option><option selected>28</option><option>32</option></select></label>
+<label>每层 KV 头数<select id="heads"><option>1</option><option>2</option><option>4</option><option selected>8</option><option>16</option></select></label>
+<label>每头维度<select id="dim"><option>64</option><option selected>128</option><option>256</option></select></label>
+<label>缓存精度<select id="precision"><option value="2">FP16 · 2 字节</option><option value="4">FP32 · 4 字节</option></select></label>
+</div>
+<div class="flex between"><label for="length">已处理位置</label><output id="lenLabel" for="length"></output></div>
+<input type="range" min="512" max="16384" step="512" value="4096" id="length">
+<div class="result" aria-live="polite" id="res"></div>
+</div>
+<h2 id="static" data-name="有效量与预留量">写进去了多少，预留了多少？</h2>
+<p>设运行时一开始就为 16,384 个位置分配了固定容量。改变上方长度时，实色部分是已写入的数据，斜线部分是空余位置。</p>
+<div class="box">
+<div class="flex between"><strong>静态缓冲区</strong><output id="ratio"></output></div>
+<div class="memory" style="margin-top:14px"><div id="fill"></div></div>
+<div class="flex between scale"><span>0</span><output id="max"></output></div>
+<div class="flex between"><span>已写入</span><output id="used"></output></div>
+<div class="flex between"><span>仍空余</span><output id="free"></output></div>
+</div>
+<p>仅改变长度时，这个缓冲区的总容量一直不动。改变每个位置的大小时，实验会按新模型配置重新计算整块容量。真实设备的物理驻留和进程 PSS 还受页面访问、共享映射等因素影响。</p>
+<p class="muted">教学估算。所有层 KV 形状相同，忽略对齐、元数据、权重和工作区。参数可独立调节，用于比较假设。</p>

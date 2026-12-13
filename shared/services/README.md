@@ -1,6 +1,6 @@
 # 股票共享 mock 服务
 
-为[海港产品](../../docs/product.md)提供会话、自选、行情、K 线、资金流向、账户、委托与成交，以及社区图文和路演，通过 HTTP 和 WebSocket 供后续原生 App 使用。业务语义见[接口方案](docs/api.md)，源码分工见[src](src/README.md)。
+为[海港产品](../../docs/harbor/product.md)提供会话、自选、行情、K 线、资金流向、账户、委托与成交，以及社区图文和路演，通过 HTTP 和 WebSocket 供后续原生 App 使用。业务语义见[接口方案](docs/api.md)，源码分工见[src](src/README.md)。
 
 ## 运行
 

@@ -2,7 +2,7 @@
 
 本原型是海港（Harbor）的**高保真视觉与交互参照实现**，对标真实港股券商 + 金融社区 App 的信息层级、专业 K 线与多模态交互，并内置**工程实验室（Debug 面板）**用于直观体验高阶故障恢复与压测场景。
 
-业务边界见 [产品方案](../docs/product.md)，视觉 Token 见 [设计语言](../docs/design.md)，Android 架构与 14 项高阶场景见 [架构方案](../docs/architecture.md)。
+业务边界见 [产品方案](../docs/harbor/product.md)，视觉 Token 见 [设计语言](../docs/harbor/design.md)，Android 架构与 14 项高阶场景见 [架构方案](../docs/harbor/architecture.md)。
 
 ## 打开方式
 

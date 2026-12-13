@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>课程地图 · 端侧 AI</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192832;--muted:#526473;--bg:#f1f3f4;--paper:#fff;--line:#dfe5e8;--green:#006d64;--soft:#ddf3ed}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a{text-decoration:none;color:var(--green)}a:focus-visible{outline:3px solid #325ea4;outline-offset:2px}
+header,nav a,.between,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{position:sticky;top:0;background:var(--bg);height:64px;z-index:1;padding:0 28px}
+.brand{font-weight:650;font-size:16px;gap:8px}.brand svg{width:24px;color:var(--green)}
+main{max-width:1220px;margin:0 auto;display:grid;grid-template-columns:234px minmax(0,1fr);gap:24px;padding:0 28px 54px}
+nav{position:sticky;top:84px;align-self:start;font-size:14px}nav a{padding:10px 14px;border-radius:9px;justify-content:start;margin:5px 0;color:var(--muted)}
+nav a:hover{background:#e6eaed}nav a[aria-current]{color:var(--green);background:var(--soft);font-weight:600}
+article{background:var(--paper);border-radius:17px;padding:clamp(20px,4vw,60px);box-shadow:0 1px 4px #1c324310,0 0 0 1px #213e4c08}
+h1,h2,h3,h4,p{margin:0}h1{font-size:34px;letter-spacing:-1px}h2{font-size:22px;letter-spacing:-.3px}
+h3{margin:26px 0 0;color:var(--green);font-size:17px}h4{font-weight:600;font-size:16px}.intro{margin:8px 0 28px;color:var(--muted)}
+code,small{font:13px ui-monospace,monospace;color:var(--muted)}code{color:var(--green)}
+section{margin-top:40px}section:first-of-type{margin-top:26px}
+section, .unit{scroll-margin-top:88px}
+.between{padding:0 0 12px;border-bottom:1px solid var(--line)}
+.between small{white-space:nowrap}
+.unit{padding:17px 12px;border-bottom:1px solid var(--line)}
+.unit:target{background:var(--soft);border-radius:9px}.unit p{color:var(--muted);margin-top:4px}
+.unit a{display:inline-block;font-weight:600;margin-top:7px}.unit a:hover{text-decoration:underline}
+.goal{margin-top:14px;color:var(--muted);font-size:14px;line-height:1.8}.goal b{color:var(--ink);margin-right:10px}
+.cta{border-radius:9px;background:var(--green);color:white;font-weight:550;font-size:14px;padding:8px 14px}
+@media(max-width:860px){main{display:block;padding:0 10px 30px}header{padding:0 16px}nav{top:64px;display:flex;background:var(--bg);padding:0 0 6px;justify-content:space-between;gap:4px}nav a{padding:6px;justify-content:center;flex:1;font-size:13px;white-space:nowrap}nav code{display:none}section,.unit{scroll-margin-top:132px}.unit{padding-inline:2px;}h1{font-size:29px}h2{font-size:19px}}
+details{margin-top:6px;font-size:14px;color:var(--muted)}summary{cursor:pointer}.unit details a{margin:0;font-weight:400}nav a{padding-inline:4px}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>端侧 AI</div>{{featured}}</header>
+<main>
+<nav aria-label="课程阶段">{{nav}}</nav>
+<article>
+<h1>课程地图</h1>
+<p class="intro">{{summary}}</p>
+{{units}}
+</article>
+</main>
+<script>
+const nav=[...document.querySelectorAll('nav a')];
+function active(){
+ const cur=innerHeight+scrollY>=document.documentElement.scrollHeight-1 ? nav.at(-1) : nav.findLast(a=>document.querySelector(a.hash).getBoundingClientRect().top<155)||nav[0];
+ nav.forEach(a=>{if(a===cur)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
+}
+addEventListener('scroll',active,{passive:true});active();
+</script>
+</body>
+</html>

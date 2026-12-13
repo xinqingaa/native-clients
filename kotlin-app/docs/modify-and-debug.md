@@ -11,7 +11,7 @@
 | 你想改什么 | 改动顺序与落点 | 必查联动点 |
 | --- | --- | --- |
 | **接口新增或变更字段** | 1. [api.md](../../shared/services/docs/api.md) 与 `shared/services/src/`<br>2. `:core:model` 对应数据类<br>3. `:core:network` DTO 与映射<br>4. 若需缓存：`:core:storage` Entity + Room `Migration`<br>5. 对应 `:feature:*` 的 `UiState` 与 UI 绑定 | 检查 DTO 显式映射、默认值与向前/向后兼容；跑 mock 测试与 `:core:model` 单测 |
-| **调整业务规则**（如手数、佣金、15s 核对） | 1. [product.md](../../docs/product.md)<br>2. `shared/services/src/domain.js`（账本权威）<br>3. 客户端仅同步校验提示与展示格式（`:core:model` / `:feature:trade`） | 客户端不自行裁决成交与账本，金额计算严禁用 `Double` |
+| **调整业务规则**（如手数、佣金、15s 核对） | 1. [product.md](../../docs/harbor/product.md)<br>2. `shared/services/src/domain.js`（账本权威）<br>3. 客户端仅同步校验提示与展示格式（`:core:model` / `:feature:trade`） | 客户端不自行裁决成交与账本，金额计算严禁用 `Double` |
 | **新增/修改一个 View 页面或列表行** | 1. 对应 `:feature:*` 的 `UiState` / `Action` / `ViewModel`<br>2. XML 布局与 `Fragment` / `Adapter`（用 `DiffUtil` Payload）<br>3. 如需新路由：`:core:model` 路由契约 + `:app` 导航宿主 | 检查 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`、浅色/深色与涨跌色 Token |
 | **新增/修改一个 Compose 页面或弹层** | 1. 宿主 `Fragment` / `DialogFragment` 统一调用 `:core:design` 的 `composeContent(...)`（自动配置 `DisposeOnViewTreeLifecycleDestroyed` 与 `HarborTheme`）<br>2. 对应 `ViewModel` 用 `SavedStateHandle` 保存草稿并暴露 `StateFlow<UiState>`<br>3. 无状态 `@Composable` 界面（使用 `HarborTheme.colors`，严禁硬编码色板） | 仅 `:core:design`、`:feature:trade`、`:feature:account` 启用 Compose；不引入 Navigation Compose；不把跨页业务态塞进 `remember` |
 | **调整冷启动顺序或新增初始化项** | 1. `:app` 的 `StartupGraph` / `HarborApplication` / `AppContainer`<br>2. 明确归类为同步 / 异步并发 / 懒加载 | 对照修改前后 TTID/TTFD 打点，严禁在主线程引入磁盘/网络阻塞 |

@@ -2,8 +2,8 @@
 name: tech-article-and-svg
 description: >-
   Technical architecture article writing and vector SVG diagramming standards for
-  platform deep-dive docs (such as docs/android/). Use whenever authoring, revising,
-  or illustrating universal client engineering topics with multi-diagram SVGs.
+  first-stage Android Markdown articles in docs/android/. Use edge-ai-learning for
+  second-stage HTML lessons, including inline diagrams and animations.
 ---
 
 # 技术专题写作与矢量 SVG 配图规范

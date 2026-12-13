@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>课程地图 · 端侧 AI</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192832;--muted:#526473;--bg:#f1f3f4;--paper:#fff;--line:#dfe5e8;--green:#006d64;--soft:#ddf3ed}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a{text-decoration:none;color:var(--green)}a:focus-visible{outline:3px solid #325ea4;outline-offset:2px}
+header,nav a,.between,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{position:sticky;top:0;background:var(--bg);height:64px;z-index:1;padding:0 28px}
+.brand{font-weight:650;font-size:16px;gap:8px}.brand svg{width:24px;color:var(--green)}
+main{max-width:1220px;margin:0 auto;display:grid;grid-template-columns:234px minmax(0,1fr);gap:24px;padding:0 28px 54px}
+nav{position:sticky;top:84px;align-self:start;font-size:14px}nav a{padding:10px 14px;border-radius:9px;justify-content:start;margin:5px 0;color:var(--muted)}
+nav a:hover{background:#e6eaed}nav a[aria-current]{color:var(--green);background:var(--soft);font-weight:600}
+article{background:var(--paper);border-radius:17px;padding:clamp(20px,4vw,60px);box-shadow:0 1px 4px #1c324310,0 0 0 1px #213e4c08}
+h1,h2,h3,h4,p{margin:0}h1{font-size:34px;letter-spacing:-1px}h2{font-size:22px;letter-spacing:-.3px}
+h3{margin:26px 0 0;color:var(--green);font-size:17px}h4{font-weight:600;font-size:16px}.intro{margin:8px 0 28px;color:var(--muted)}
+code,small{font:13px ui-monospace,monospace;color:var(--muted)}code{color:var(--green)}
+section{margin-top:40px}section:first-of-type{margin-top:26px}
+section, .unit{scroll-margin-top:88px}
+.between{padding:0 0 12px;border-bottom:1px solid var(--line)}
+.between small{white-space:nowrap}
+.unit{padding:17px 12px;border-bottom:1px solid var(--line)}
+.unit:target{background:var(--soft);border-radius:9px}.unit p{color:var(--muted);margin-top:4px}
+.unit a{display:inline-block;font-weight:600;margin-top:7px}.unit a:hover{text-decoration:underline}
+.goal{margin-top:14px;color:var(--muted);font-size:14px;line-height:1.8}.goal b{color:var(--ink);margin-right:10px}
+.cta{border-radius:9px;background:var(--green);color:white;font-weight:550;font-size:14px;padding:8px 14px}
+@media(max-width:860px){main{display:block;padding:0 10px 30px}header{padding:0 16px}nav{top:64px;display:flex;background:var(--bg);padding:0 0 6px;justify-content:space-between;gap:4px}nav a{padding:6px;justify-content:center;flex:1;font-size:13px;white-space:nowrap}nav code{display:none}section,.unit{scroll-margin-top:132px}.unit{padding-inline:2px;}h1{font-size:29px}h2{font-size:19px}}
+details{margin-top:6px;font-size:14px;color:var(--muted)}summary{cursor:pointer}.unit details a{margin:0;font-weight:400}nav a{padding-inline:4px}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>端侧 AI</div><a class="cta" href="lessons/a10.html">体验样章　→</a></header>
+<main>
+<nav aria-label="课程阶段"><a href="#A">推理基础</a>
+<a href="#B">引擎执行</a>
+<a href="#C">语音知识</a>
+<a href="#D">性能治理</a></nav>
+<article>
+<h1>课程地图</h1>
+<p class="intro">先弄懂手机怎样生成一句话，再读推理引擎，最后做出能从录音中找到依据的离线助手。当前可读一篇样章，其余专题可展开查看练习。</p>
+<section id="A"><div class="between"><h2>模型怎样逐步生成回答</h2></div>
+<h3>同一个模型，为什么可以开启许多次对话？</h3><div class="unit" id="A01">
+<h4>模型与一次生成</h4><p>训练如何留下权重、推理输入、模型文件与运行时、请求状态、输出循环</p>
+<details><summary>如何练习</summary>
+
+<p>动手观察　对照成熟示例两次提问，标出常驻文件和会话数据</p><p>独立判断　判断清空会话后什么留下，不推导反向传播</p></details></div>
+<div class="unit" id="A02">
+<h4>数字如何组成张量</h4><p>标量与轴、Shape、索引、向量点积、矩阵内维、广播</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A01">模型与一次生成</a></p>
+<p>动手观察　将两行三列乘三行两列，逐项累加右上角</p><p>独立判断　换尺寸预测合法性与输出元素数，暂不讲物理布局</p></details></div>
+<div class="unit" id="A03">
+<h4>神经网络的前向计算</h4><p>输入特征、权重投影、偏置、激活、层间组合、参数与中间值</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
+<p>动手观察　给两层小网络切换激活，追踪负值分支</p><p>独立判断　修改一个权重重算输出，说明无激活时的合并条件</p></details></div>
+<h3>每个词在哪里获得上下文？</h3><div class="unit" id="A04">
+<h4>文本变成向量</h4><p>文本规范化、子词与词表、特殊标记、ID、查表、序列形状</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
+<p>动手观察　对比带空格的短句和聊天模板前后 ID，按行取向量</p><p>独立判断　解释为何字符数不能直接用作上下文预算，不训练词表</p></details></div>
+<div class="unit" id="A05">
+<h4>Decoder 一层如何工作</h4><p>输入残差流、归一化、注意力接口、逐位置前馈、残差相加、层堆叠与输出投影</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A03">神经网络的前向计算</a>、<a href="#A04">文本变成向量</a></p>
+<p>动手观察　用三个位置逐层标出形状和跨位置交流处</p><p>独立判断　找出不能残差相加的两个张量，注意力内部留给 A06</p></details></div>
+<div class="unit" id="A06">
+<h4>注意力如何选择信息</h4><p>Q/K/V 投影、点积缩放、因果遮罩、逐行 Softmax、V 加权求和</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A05">Decoder 一层如何工作</a></p>
+<p>动手观察　逐格算三位置的第二行，遮住未来列再归一化</p><p>独立判断　只改一个 V，预测注意力权重和输出各自怎样变，只算单头</p></details></div>
+<div class="unit" id="A07">
+<h4>位置与多头</h4><p>顺序信息、RoPE 二维旋转、相对位移、分头拼接、MHA/MQA/GQA 分组</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
+<p>动手观察　固定八个查询头，切换共享组并旋转一对坐标</p><p>独立判断　画出四个 KV 头的对应关系，区分头共享与位置复用，暂不研究长上下文外推</p></details></div>
+<h3>第一个输出和后面的输出有什么不同？</h3><div class="unit" id="A08">
+<h4>从分数到文字</h4><p>Logits、温度、归一化、贪心、Top-K 与 Top-P、随机数、终止标记</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
+<p>动手观察　在固定分数上移动截断线，用同一随机数取样</p><p>独立判断　换分布说明候选集合为何变化，区分采样和模型权重</p></details></div>
+<div class="unit" id="A09">
+<h4>自回归生成</h4><p>Prompt 组装、Prefill、首个采样、回填、Decode 循环、停止与文本显示</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A08">从分数到文字</a></p>
+<p>动手观察　三个输入生成两个输出，逐帧标记已计算与刚采样的位置</p><p>独立判断　解释首个可见字与首个 Token 的差别，暂不推断设备速度</p></details></div>
+<div class="unit" id="A10">
+<h4>KV Cache 到底省了什么？</h4><p>因果遮罩与前缀、逐层 K/V 读写、复用条件、头数与字节、有效长度和预留容量</p><a href="lessons/a10.html">打开样章　→</a>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A07">位置与多头</a>、<a href="#A09">自回归生成</a></p>
+<p>动手观察　对照同一序列缓存开关，修改前缀，计算新增一个位置的字节数</p><p>独立判断　换头数和长度重算，指出仍需读取的历史，限定普通全注意力</p></details></div>
+<div class="unit" id="A11">
+<h4>精度与容量</h4><p>位与字节、浮点指数和尾数、FP32/FP16/BF16、INT8/INT4、权重和缓存分别估算</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a>、<a href="#A10">KV Cache 到底省了什么？</a></p>
+<p>动手观察　同一组数比较舍入与范围，分别改权重和缓存精度</p><p>独立判断　估算给定参数量的裸权重，列出未包含的开销，量化细节留到权重量化</p></details></div>
+<div class="unit" id="A12">
+<h4>Android 首次推理</h4><p>模型与设备条件、初始化、会话、输入与流式回调、结束与释放</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A11">精度与容量</a></p>
+<p>动手观察　用成熟工程离线运行长短两条输入，标记加载、首回调和完成</p><p>独立判断　复述一次调用并指出缺失测点，不把单次记录当性能结论</p></details></div>
+<p class="goal"><b>阶段实践</b>换一组没见过的模型参数，先估算权重和缓存，再观察同一模型处理长短两条输入的过程。留下手算过程、手机上的时间线和一个尚未解释的差异。能说出哪些量可以算，哪些需要查运行时实现或在真机上测量，就有了进入下一部分的问题。</p></section>
+<section id="B"><div class="between"><h2>沿着推理引擎找到真正执行计算的地方</h2></div>
+<h3>下载到的模型文件，离手机上可运行的模型还差什么？</h3><div class="unit" id="B01">
+<h4>从训练产物到设备</h4><p>检查点、配置与分词器、导出、格式转换、目标运行时和版本兼容</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A12">Android 首次推理</a></p>
+<p>动手观察　追踪一个权重从来源到目标文件，核对固定输入的 ID</p><p>独立判断　列出迁移模型的最小资产集合，排除训练流程</p></details></div>
+<div class="unit" id="B02">
+<h4>模型文件内部</h4><p>文件头、架构元数据、张量名与形状、类型、偏移、分片与对齐</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B01">从训练产物到设备</a></p>
+<p>动手观察　读固定文件的元数据，定位一块权重起止位置</p><p>独立判断　识别截断与架构不支持的不同证据，仅深读一种格式</p></details></div>
+<div class="unit" id="B03">
+<h4>权重量化</h4><p>Scale、零点、舍入与截断、对称与非对称、分块、反量化与附加成本</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B02">模型文件内部</a>、<a href="#A11">精度与容量</a></p>
+<p>动手观察　手算一组含离群值的数据，实际转换一种受支持格式对照体积和输出</p><p>独立判断　换组大小预测误差来源，不由位宽直接判断速度</p></details></div>
+<h3>文件加载完成后，哪些内存真正属于这次请求？</h3><div class="unit" id="B04">
+<h4>读引擎所需的 C++</h4><p>值与引用、指针和边界、连续缓冲、栈与堆、构造析构、RAII 与智能指针</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
+<p>动手观察　用简短的 C++ 代码跟踪借用、移动和提前返回的析构次序</p><p>独立判断　标出悬空引用及最终释放者，跳过模板元编程</p></details></div>
+<div class="unit" id="B05">
+<h4>运行时对象关系</h4><p>模型、会话、上下文、批次、采样器、执行器与后端</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B01">从训练产物到设备</a>、<a href="#B04">读引擎所需的 C++</a></p>
+<p>动手观察　按真实符号画两个会话共享模型时的所有权图</p><p>独立判断　预测关闭单个会话可释放什么，不假定各引擎命名一致</p></details></div>
+<div class="unit" id="B06">
+<h4>权重如何驻留</h4><p>文件读取与映射、页表与缺页、文件页和匿名页、工作区、解除映射</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B02">模型文件内部</a>、<a href="#B05">运行时对象关系</a></p>
+<p>动手观察　对照加载前、加载后、首轮与稳定运行的映射和驻留</p><p>独立判断　解释虚拟地址增长与 RSS 分离，缺少映射证据时不归因</p></details></div>
+<div class="unit" id="B07">
+<h4>Tensor 在内存中怎样排列</h4><p>逻辑轴、字节与元素、Stride 和偏移、行列连续性、Slice、View、Reshape、转置、算子要求与源码字段</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a>、<a href="#B04">读引擎所需的 C++</a></p>
+<p>动手观察　用三行四列矩阵联动线性地址，切换类型、转置和复制，标出访问顺序</p><p>独立判断　换一组步长计算地址并判断能否共享存储，区分字节与元素步长，不展开专用 GPU 布局</p></details></div>
+<h3>一个矩阵乘法最终由谁执行？</h3><div class="unit" id="B08">
+<h4>图和算子调度</h4><p>构图、节点依赖、拓扑次序、算子选择、活跃区间、工作缓冲复用</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B05">运行时对象关系</a>、<a href="#B07">Tensor 在内存中怎样排列</a></p>
+<p>动手观察　追一个带残差分支的矩阵乘，逐步释放临时值</p><p>独立判断　解释提前复用导致哪条支路读错，不开发编译器</p></details></div>
+<div class="unit" id="B09">
+<h4>CPU 执行</h4><p>缓存行、数据局部性、SIMD 与 NEON、线程池、分块、带宽与计算上限</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B08">图和算子调度</a></p>
+<p>动手观察　固定输入改变线程数，结合访问布局与热点采样</p><p>独立判断　为增线程无收益提出两个可证伪解释，不写汇编</p></details></div>
+<div class="unit" id="B10">
+<h4>GPU 执行</h4><p>并行工作组、着色器、缓冲共享或复制、命令提交、同步与读回</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B08">图和算子调度</a></p>
+<p>动手观察　在同一张图标注 CPU 与 GPU 边界，支持时对照提交和完成时间</p><p>独立判断　解释小任务可能被同步抵消，实测选做</p></details></div>
+<div class="unit" id="B11">
+<h4>NPU 与异构执行</h4><p>设备能力、格式约束、图编译、分区、不支持算子、回退与跨区成本</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B08">图和算子调度</a></p>
+<p>动手观察　给中间节点移除支持，重画分区并核对后端日志</p><p>独立判断　区分请求加速和实际执行，设备不支持时只判读案例</p></details></div>
+<h3>用户点了停止，计算何时结束？</h3><div class="unit" id="B12">
+<h4>生成调用链</h4><p>分词入口、提交批次、图执行、Logits 读取、采样与回调</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B09">CPU 执行</a>、<a href="#A09">自回归生成</a></p>
+<p>动手观察　固定提交和短提示，在首轮和后续轮记录函数、线程与位置</p><p>独立判断　独立找出一个新 Token 进入下一轮的入口，先追 CPU</p></details></div>
+<div class="unit" id="B13">
+<h4>缓存实现</h4><p>槽位、层布局、容量分配、位置更新、前缀匹配与清理</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B12">生成调用链</a>、<a href="#B06">权重如何驻留</a>、<a href="#A10">KV Cache 到底省了什么？</a></p>
+<p>动手观察　追踪两条共享开头的请求，比较逻辑长度和分配容量</p><p>独立判断　改中间词定位不能沿用的槽位，按选定引擎验证</p></details></div>
+<div class="unit" id="B14">
+<h4>Android 与 Native 边界</h4><p>ABI 与库加载、JNI 句柄、数组复制、引用寿命、线程附着与回调</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B05">运行时对象关系</a>、<a href="#B12">生成调用链</a></p>
+<p>动手观察　跟踪一次字符串输入和输出跨界，标出所有权转交点</p><p>独立判断　判断回调跨线程后哪些对象仍有效，Android 复习放文末</p></details></div>
+<div class="unit" id="B15">
+<h4>停止与资源回收</h4><p>取消信号、轮询点、在途计算、输出代次、等待返回、复用和卸载</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B13">缓存实现</a>、<a href="#B14">Android 与 Native 边界</a></p>
+<p>动手观察　分别在 Prefill 和 Decode 停止后立即发新请求</p><p>独立判断　证明旧结果不会覆盖新请求，区分停止展示与底层返回</p></details></div>
+<div class="unit" id="B16">
+<h4>部署失败排查</h4><p>文件损坏、架构和 ABI、内存压力、Native 栈、后端回退</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B03">权重量化</a>、<a href="#B15">停止与资源回收</a>、<a href="#B10">GPU 执行</a>、<a href="#B11">NPU 与异构执行</a></p>
+<p>动手观察　使用损坏副本与不兼容配置，逐层检查日志和符号</p><p>独立判断　给陌生失败找最早异常，不能重现时列证据缺口</p></details></div>
+<p class="goal"><b>阶段实践</b>让一个请求停止后立即发送下一条，追查旧输出是否仍可能出现。给出两种解释，标出足以区分它们的断点或事件，实际改变一个条件再验证。保留固定版本的源码导读和失败复现步骤。换一个请求后，能独立找到下一次写入和最终释放的位置。</p></section>
+<section id="C"><div class="between"><h2>把录音变成可以查证的个人知识</h2></div>
+<h3>一句改口是在哪里丢失的？</h3><div class="unit" id="C01">
+<h4>声音怎样存成数字</h4><p>波形、采样率、位深、声道交错、PCM 帧与字节序</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
+<p>动手观察　截取一段波形联动样本编号、时间与缓冲长度</p><p>独立判断　改声道数计算每块时长，区分容器和原始数据</p></details></div>
+<div class="unit" id="C02">
+<h4>从波形到频谱</h4><p>分帧、窗长与步长、时频变换、功率谱、梅尔滤组与对数特征</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C01">声音怎样存成数字</a></p>
+<p>动手观察　用两种频率的合成音改变窗长，观察谱峰和时间分辨率</p><p>独立判断　读出特征矩阵两轴，不推导傅里叶证明</p></details></div>
+<div class="unit" id="C03">
+<h4>语音起止点</h4><p>音频队列、VAD 分数、阈值、前滚缓冲、尾部静音与断句</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C01">声音怎样存成数字</a></p>
+<p>动手观察　在带停顿的录音上拖动阈值，标出首尾丢失</p><p>独立判断　区分漏字和端点等待，暂不训练检测器</p></details></div>
+<div class="unit" id="C04">
+<h4>ASR 如何转写</h4><p>特征输入、编码、解码、流式状态、临时结果、最终结果与时间戳</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C02">从波形到频谱</a>、<a href="#C03">语音起止点</a></p>
+<p>动手观察　回放一句改口，逐块对照临时文本与最终区间</p><p>独立判断　判断哪些文本能落库，只追一个识别模型</p></details></div>
+<div class="unit" id="C05">
+<h4>长音频流水线</h4><p>采集与消费、分块重叠、边界去重、队列压力、取消与断点</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C04">ASR 如何转写</a>、<a href="#B15">停止与资源回收</a></p>
+<p>动手观察　延迟识别消费，检查跨块词和重复段</p><p>独立判断　用固定片段区分采集缺口、切分和识别错误</p></details></div>
+<h3>原文里写着周五，为什么回答仍然可能是周三？</h3><div class="unit" id="C06">
+<h4>句子如何比较</h4><p>Token 表示、池化、句向量、归一化、点积、余弦与距离</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
+<p>动手观察　用三个二维向量改变长度和方向，对照真实同义句</p><p>独立判断　换一组向量重排名，区分生成词嵌入与检索向量</p></details></div>
+<div class="unit" id="C07">
+<h4>材料与索引</h4><p>原始材料、文段边界、重叠、来源 ID、时间戳、版本与增量更新</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C06">句子如何比较</a></p>
+<p>动手观察　修改一段跨块日期，追踪哪些块及派生向量失效</p><p>独立判断　从命中块找回原句，排除旧版本证据</p></details></div>
+<div class="unit" id="C08">
+<h4>本地召回</h4><p>倒排与全文检索、精确向量扫描、近似索引、混合候选、去重与排序</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C07">材料与索引</a></p>
+<p>动手观察　对同一语料分别提人名、同义问和无答案问题</p><p>独立判断　找出相关片段在哪一步被遗漏，小语料先用精确扫描对照</p></details></div>
+<div class="unit" id="C09">
+<h4>有证据的生成</h4><p>查询、上下文预算、拼接、提取与摘要、引用校验、拒答</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C08">本地召回</a>、<a href="#A09">自回归生成</a></p>
+<p>动手观察　删除关键证据再提问，对照模型输入、回答与引用</p><p>独立判断　区分没检到、被截断和生成失真，不能以存在引用判正确</p></details></div>
+<h3>怎样把三个能独立工作的模型装进一个应用？</h3><div class="unit" id="C10">
+<h4>多模型协作</h4><p>ASR、Embedding 与生成模型的驻留、串并行、背压、优先级和释放</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C05">长音频流水线</a>、<a href="#C09">有证据的生成</a>、<a href="#B15">停止与资源回收</a></p>
+<p>动手观察　叠放三条资源时间线，对比串行与并行峰值</p><p>独立判断　预算缩小时安排卸载顺序并说明等待代价</p></details></div>
+<div class="unit" id="C11">
+<h4>助手架构决策</h4><p>用户任务、离线数据流、能力接口、任务所有权、存储与调试隔离</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C10">多模型协作</a></p>
+<p>动手观察　绘制从录音到引用的序列，比较同进程与隔离执行代价</p><p>独立判断　写出产品、原型与 ADR，明确失败恢复和替换点再启动工程</p></details></div>
+<div class="unit" id="C12">
+<h4>录音到有出处的回答</h4><p>录音、转写确认、持久化、索引、查询、摘要、回放</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C11">助手架构决策</a></p>
+<p>动手观察　断网运行一次全流程，点击回答回到录音区间</p><p>独立判断　独立定位一条错误待办，语音输出和视觉均选修</p></details></div>
+<p class="goal"><b>阶段实践</b>断网录入一段含改口的语音，换一种说法提问，从回答点回原声。若答错，依次替换转写稿、检索候选和最终送入模型的材料，找出第一处信息丢失。再换一条原文没有答案的问题，检查助手怎样处理证据不足。</p></section>
+<section id="D"><div class="between"><h2>让助手在手机上长期可靠地工作</h2></div>
+<h3>首次运行慢，连续运行更慢，应该先查什么？</h3><div class="unit" id="D01">
+<h4>时间花在哪里</h4><p>排队、加载、Prefill、TTFT、逐 Token 间隔、吞吐量与界面展示</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C12">录音到有出处的回答</a></p>
+<p>动手观察　给同一请求标出提交、首 Token、首个可见字和完成</p><p>独立判断　重算不同计时口径，解释不能互相替代的指标</p></details></div>
+<div class="unit" id="D02">
+<h4>内存账本</h4><p>权重映射、工作区、KV、托管堆、Native、峰值与常驻</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C10">多模型协作</a>、<a href="#B06">权重如何驻留</a>、<a href="#B13">缓存实现</a></p>
+<p>动手观察　对齐装载、生成、卸载三个快照，标出共享页和预留</p><p>独立判断　解释估算与观测差额，不重复累加重叠口径</p></details></div>
+<div class="unit" id="D03">
+<h4>可复现基准</h4><p>基线、冷热定义、预热、重复采样、分位数、Trace 与干扰</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D01">时间花在哪里</a>、<a href="#D02">内存账本</a></p>
+<p>动手观察　固定版本和输入，改变提示长度并保存逐次数据</p><p>独立判断　找出一组不公平比较，重设对照，样本不足不推总体</p></details></div>
+<div class="unit" id="D04">
+<h4>热与能耗</h4><p>负载、频率、热状态、降频、持续吞吐和能量单位</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D03">可复现基准</a></p>
+<p>动手观察　同设备持续回放与冷却后重测，对齐时间曲线</p><p>独立判断　区分相关和原因，没有功耗证据不声称省电</p></details></div>
+<div class="unit" id="D05">
+<h4>推理优化取舍</h4><p>线程、精度、上下文、批次、前缀复用、后端切换</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D04">热与能耗</a>、<a href="#B03">权重量化</a></p>
+<p>动手观察　从瓶颈假设选择一个参数，同时复测速度与质量</p><p>独立判断　在变慢或质量下降时决定回退，不追求单一跑分</p></details></div>
+<h3>模型切换、进程中断或删除材料后，怎样恢复？</h3><div class="unit" id="D06">
+<h4>多模型资源治理</h4><p>驻留策略、准入预算、互斥、优先级、内存告警与降级</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D02">内存账本</a>、<a href="#C10">多模型协作</a></p>
+<p>动手观察　录音中触发查询并收紧预算，记录排队与淘汰</p><p>独立判断　证明关键任务有可用退出路径，区分模拟和系统压力</p></details></div>
+<div class="unit" id="D07">
+<h4>本地模型资产</h4><p>导入、来源和校验、空间检查、兼容探测、原子切换、回退</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#B16">部署失败排查</a>、<a href="#C11">助手架构决策</a></p>
+<p>动手观察　注入截断文件与中断导入，验证旧模型可用</p><p>独立判断　判断哪些模型和索引可配对，暂不做在线分发</p></details></div>
+<div class="unit" id="D08">
+<h4>中断与一致性</h4><p>任务代次、进程重建、幂等写入、派生重建、删除传播</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D06">多模型资源治理</a>、<a href="#D07">本地模型资产</a>、<a href="#C07">材料与索引</a></p>
+<p>动手观察　转写中断、删材料后重启，尝试回放迟到结果</p><p>独立判断　证明旧索引不会复活，区分主动取消与进程死亡</p></details></div>
+<h3>一次“优化”究竟改善了什么？</h3><div class="unit" id="D09">
+<h4>模型效果评估</h4><p>标注与切分、识别字错率、召回命中、引用支持、拒答与漏答</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#C12">录音到有出处的回答</a></p>
+<p>动手观察　为同一组样本保留正确、错误、无答案三类，逐层评分</p><p>独立判断　说明分母和失败样本，避免单一综合分掩盖倒退</p></details></div>
+<div class="unit" id="D10">
+<h4>Debug 观察入口</h4><p>关联 ID、分段事件、中间快照、故障注入、对照回放与脱敏</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D03">可复现基准</a>、<a href="#D08">中断与一致性</a>、<a href="#D09">模型效果评估</a></p>
+<p>动手观察　复现错误日期，从结果反查来源和各模型版本</p><p>独立判断　独立定位首个偏差，确认调试入口不进入正式产物</p></details></div>
+<div class="unit" id="D11">
+<h4>离线验收与选型</h4><p>离线链路、数据生命周期、产物检查、设备矩阵、质量与资源取舍</p>
+<details><summary>如何练习</summary>
+<p>建议先读　<a href="#D05">推理优化取舍</a>、<a href="#D10">Debug 观察入口</a></p>
+<p>动手观察　断网冷启动并完成录音问答、故障恢复、删除与重开</p><p>独立判断　凭同条件记录选方案并写回退条件，单机结论限于该机</p></details></div>
+<p class="goal"><b>阶段实践</b>用同一批样本比较两种可运行的配置，展示一次异常恢复，再用一条陌生录音验证结论。留下可运行的离线助手、可隔离的调试入口、可重放的失败样本和一份说明选择理由的实测记录。若改善不稳定，能解释为什么继续使用原配置，同样完成了这次判断。</p></section>
+</article>
+</main>
+<script>
+const nav=[...document.querySelectorAll('nav a')];
+function active(){
+ const cur=innerHeight+scrollY>=document.documentElement.scrollHeight-1 ? nav.at(-1) : nav.findLast(a=>document.querySelector(a.hash).getBoundingClientRect().top<155)||nav[0];
+ nav.forEach(a=>{if(a===cur)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
+}
+addEventListener('scroll',active,{passive:true});active();
+</script>
+</body>
+</html>

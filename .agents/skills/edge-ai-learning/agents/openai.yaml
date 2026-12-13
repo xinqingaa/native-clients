@@ -1,0 +1,4 @@
+interface:
+  display_name: "端侧 AI 互动教学"
+  short_description: "制作单文件 HTML 教学章节，核对交互演算、导航与补学路径"
+  default_prompt: "使用 $edge-ai-learning 制作或复核本仓库的端侧 AI 互动章节。"

@@ -1,74 +1,59 @@
-# 原生客户端架构与工程实践
+# 从跨端开发到原生 Android 与端侧 AI
 
-面向已有资深 JavaScript / Dart / Flutter 复杂客户端经验的工程师，以港股模拟交易应用**海港（Harbor）**为真实载体，系统建立对标**高级客户端开发 / 客户端架构师**的原生平台机制理解与工程判断力。
+这个仓库记录一名有 JavaScript、Dart 和 Flutter 项目经验的客户端工程师，如何逐步接手一个复杂 Android 应用，再把技术能力延伸到手机上的模型推理。两段学习都围绕一个能实际操作、修改和调试的产品展开。
 
-> **当前阶段策略**
->
-> **现阶段彻底聚焦 Android（Kotlin，View/XML 为主、Jetpack Compose 为辅）**，先将 Android 架构骨架、核心业务闭环与 12 项高阶工程场景彻底吃透。**iOS 阶段当前暂停**，既有文档保留归档，待 Android 完成后再启动。
+第一段做的是**海港**，一款港股模拟交易应用。高频行情涌入时，界面怎样保持流畅？订单已经发出却没收到回执，再次打开应用怎样避免重复下单？沿这些问题追到 Android 的线程、生命周期、渲染和持久化机制，最终要能独立评审方案、修改实现和定位故障。
 
-## 协作与学习方式
+第二段要做的是**离线个人知识与语音助手**。你在手机上留下一段语音，几天后用自己的话询问当时的决定。手机即使断网也能找到相关内容，给出有依据的回答，并带你回到录音中的那句话。要把这件事做可靠，需要深入到模型计算、推理引擎和硬件执行，也要能判断一次错误究竟出在识别、检索还是生成。
 
-- **先架构与契约，再代码落地**：先在上游定死硬性架构决策（模块拓扑、作用域、启动编排、持久化、弱网状态机、渲染背压与治理基线），再用统一架构审视并演进代码。
-- **AI 编码 + 掌控级 Review**：AI 承担代码实现与自动化测试，学习者通过“理解原理与取舍 → Review 关键链路 → 掌控修改落点 → 独立断点/工具排障”建立真实掌控力，不以逐行手写或逐行通读全部代码为前提。
-- **两层文档体系**：外层文档只讲规范、产品、架构决策与底层原理；工程内文档（`kotlin-app/docs/`）专注讲清楚**怎么读代码、怎么 Review、怎么改功能、怎么调 Bug**。
+**当前进度**　海港的 Android 工程、十篇原理文章和配图已经完成，仍在阅读和消化。端侧 AI 已有[学习大纲](docs/edge-ai/curriculum.md)、[课程地图](courses/edge-ai/index.html)和一篇 [KV Cache 互动样章](courses/edge-ai/lessons/a10.html)。成熟示例与主引擎尚未选定，助手尚未开发。
 
-## 文档导航
+## 端侧 AI 要学到什么程度
 
-### 第一类：外层文档（规范、产品、架构与原理）
+最终希望能独立承担一个端侧推理功能从技术选型到真机交付的工作。拿到陌生模型时，知道要检查哪些文件，能估算手机容纳它的条件。模型运行起来后，能沿源码找到最耗时的计算和占用内存的对象。换了模型或设备，能用一组可重复的实验解释差异，决定保留、修改还是回退。
 
-| 入口 | 定位与职责 |
+这决定了学习重心。已有的客户端与 Agent 经验可以帮助组织应用、拆解任务。最值得投入精力的是过去由推理服务代为处理的部分，尤其是**一次生成怎样计算、这些计算怎样落到硬件、运行时怎样管理内存和任务**。训练模型、开发算子和实现编译器留作后续方向。
+
+| 学习顺序 | 从什么问题开始 | 自己动手得到什么 |
+| --- | --- | --- |
+| [理解模型推理](docs/edge-ai/curriculum.md#inference) | 同一个模型，为什么输入越长，等到第一个字的时间可能越久？ | 一份能手算的生成过程、一次缓存估算和一组手机上的观察 |
+| [读懂推理引擎](docs/edge-ai/curriculum.md#runtime) | 点下停止后，底层计算何时结束？那块内存还能不能复用？ | 一份带真实源码位置的调用链、一处可解释的修改和一组对照结果 |
+| [实现离线助手](docs/edge-ai/curriculum.md#assistant) | 录音里改过一次时间，怎样找到最终决定并指出依据？ | 一条从录音、转写到检索、问答和回放的离线链路 |
+| [治理性能与效果](docs/edge-ai/curriculum.md#delivery) | 怎样确认提速后仍能答对，连续使用也能稳定工作？ | 一套调试入口、可回放的失败样本和有真机依据的选型结论 |
+
+### 助手方案怎样评审
+
+与海港一样，端侧 AI 的[上游目录](docs/edge-ai/README.md)按职责组织 Markdown。先从[产品方案](docs/edge-ai/product.md)确认用户要找回什么，再看[交互设计](docs/edge-ai/design.md)能否从回答回到原声，最后核对[架构方案](docs/edge-ai/architecture.md)中的版本、任务和资源责任。助手方案仍在评审，实际技术选型需要由源码研究和设备实验支持。
+
+阅读课程直接进入 [HTML 课程地图](courses/edge-ai/index.html)。地图和章节可以整体带走离线使用。[制作工具](tools/course-reader/README.md)只在编写或修改课程时需要。
+
+### 第一次从哪里开始
+
+先读[端侧 AI 学习指南](docs/edge-ai/README.md)，了解怎样把一篇课、一次源码阅读和一个实验连起来。正式学习从“模型与一次生成”开始。第一个问题很小，清空一轮对话后，哪些东西需要重新计算，哪些可以留给下一次请求？这一步先分清模型文件、运行程序和会话状态，无须预习整门线性代数或 C++。
+
+目前可以直接在浏览器打开[互动样章](courses/edge-ai/lessons/a10.html)体验这种学法。在“我爱北京”的最后一个位置，先猜打开缓存会减少哪部分计算，再切换两种模式。注意同时观察新计算的数量和仍被读取的位置数。样章位于基础部分的后半段，遇到陌生概念可以回到[课程地图](courses/edge-ai/index.html)查看前面的内容安排。
+
+每篇课把正文、配图、推演、实验与自测放在同一份 HTML 里。阅读无需安装依赖或启动服务。学习进度由能独立完成的任务决定。完成一次有提示的练习之后，再换一个条件检验理解。卡住时从最早说不清的一步补起。
+
+## 怎样继续消化海港
+
+[Android 原理索引](docs/android/README.md)按三篇基础和七篇专题组织。第一次读可以先看系统如何启动应用、Kotlin 如何在运行时工作、页面与业务对象如何组织。随后从海港选一个自己关心的现象，带着它读专题和工程实现。
+
+例如复盘“下单后断网”。先从产品规则确定用户重新进入时应该看到什么，再看交易架构如何保存下单意图、何时查单、何时允许重试。最后进入工程找到写入位置，在共享服务中构造回执丢失，检查恢复结果。能够预测中断点前后的状态，再独立找到一处应修改的实现，就可以换下一个场景。
+
+| 想弄清的事 | 阅读入口 |
 | --- | --- |
-| [架构方案](docs/architecture.md) | **核心上游文档**：Android 10 核心模块拓扑、显式作用域容器、6 大底座骨架、4 条主链路、14 项高阶工程场景与 ADR 决策 |
-| [产品方案](docs/product.md) | 海港产品范围、游客态/登录态边界、离线可见性、交易与异常恢复规则 |
-| [设计语言](docs/design.md) | 视觉与交互原则、设计 Token 与组件归类 |
-| [接口与可控测试床契约](shared/services/docs/api.md) | 共享 Node mock 的 HTTP / WebSocket 业务契约与可控故障/压测控制设计 |
-| [Android 原理正文索引](docs/android/README.md) | 3 篇基础底座 + 7 篇架构场景专题与 29 张矢量配图（正文与全部配图均已完成定稿与视觉核验） |
-| [知识总索引](docs/README.md) | 九个能力域全景与双端对照大纲 |
-| [协作规范](AGENTS.md) · [成果底线](SPEC.md) · [工作流](WORKFLOW.md) | 仓库规则、可 Review 交付底线与执行闭环 |
+| 哪些行为是产品承诺，界面应该怎样反馈 | [产品规则](docs/harbor/product.md) · [设计语言](docs/harbor/design.md) · [交互原型](prototype/README.md) |
+| 模块怎样协作，哪些决策影响交易、行情与多媒体 | [架构方案与 14 项工程场景](docs/harbor/architecture.md) · [九个原生能力域](docs/native.md) |
+| 怎样运行工程，已有验证覆盖到哪里 | [Android 工程入口](kotlin-app/README.md) · [环境准备](kotlin-app/docs/codex-setup.md) · [社区多媒体记录](kotlin-app/docs/community-media.md) |
+| 从 Flutter 经验进入 Kotlin 工程，第一处断点下在哪 | [生态对照](kotlin-app/docs/ecosystem-for-flutter-devs.md) · [代码阅读与评审](kotlin-app/docs/code-reading-and-review.md) · [依赖注入取舍](kotlin-app/docs/di-and-hilt-guide.md) |
+| 怎样制造弱网、回执丢失和高频推送 | [共享服务](shared/services/README.md) · [接口与故障契约](shared/services/docs/api.md) · [修改与调试手册](kotlin-app/docs/modify-and-debug.md) |
 
-### 第二类：Android 工程内文档（读码、Review、修改与调试）
+海港的复盘可以独立进行。端侧 AI 课程遇到 JNI、协程取消或进程恢复等前置知识时，在文末提供具体回查位置。iOS 的 [Swift 工程资料](swift-app/README.md)和[知识正文](docs/ios/README.md)保留归档。
 
-| 入口 | 定位与职责 |
-| --- | --- |
-| [Android 工程入口](kotlin-app/README.md) | 一键构建运行、调试命令、当前实现进度与真机验证记录 |
-| [Flutter 视角读 Android 生态](kotlin-app/docs/ecosystem-for-flutter-devs.md) | 本工程核心库与 Android 机制的白话翻译地图（含与 Dart/Flutter 的真实差异） |
-| [代码阅读与 Review 指南](kotlin-app/docs/code-reading-and-review.md) | 模块地图、核心链路入口、PR Review 红线清单 |
-| [功能修改与调试排障手册](kotlin-app/docs/modify-and-debug.md) | 改字段/改规则/加页面/改渲染的落点，以及断点、Logcat、Profiler 与故障复现方法 |
-| [DI 选型与 Hilt 对照](kotlin-app/docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的设计与 Hilt 的机制对照 |
-| [Android 环境配置](kotlin-app/docs/codex-setup.md) | Android Studio、SDK、JDK 与工具准备 |
+## 仓库怎样协作
 
-### 参照与暂停目录
+学习者负责提出问题、评审设计、阅读关键实现和尝试独立排障。AI 协作者负责查证、提出方案、实现与测试、制作教学材料，并把验证方法留在工程中。一个功能完成后，学习者应当知道怎样改变它、怎样看见变化、出了问题从哪里查起。
 
-- [HTML 交互原型](prototype/README.md)：产品与视觉参照实现，静态可打开，不约束原生架构。
-- [共享 Mock 服务](shared/services/README.md)：本地单进程 Node 业务服务与测试入口。
-- [Swift App 文档](swift-app/README.md) 与 [iOS 知识正文](docs/ios/README.md)：**当前暂停归档**，待 Android 阶段完成后重启。
-
-## 当前真实状态
-
-- **上游规范与目标架构**：已按 Android 高级客户端架构师目标完成定版（支持游客态、10 核心模块拓扑、显式作用域容器、社区多媒体一等模块、首期随行开发者面板、14 项高阶工程场景与两层文档体系）。
-- **共享 Mock 服务**：已实现首版港股业务接口、社区多媒体与本地 JPEG/MP4 托管（支持 HTTP Range 与限速，15 项服务端测试通过）及默认关闭的 `/api/v1/dev/faults` 可控故障/压测开关。
-- **Android 工程（`kotlin-app/`）**：**Phase 1–6（11 个一等模块 · S1–S14 全部场景）已全部落地并通过离线构建、49 项 JVM 单测、真机验证与 Release 零残留审计**——已完成显式 `AppContainer` + `SessionContainer` / `SessionManager` 切号硬隔离与 401 单飞刷新（**S2**）、Room `2.8.0`（`1.json → 2.json` 无损 `MIGRATION_1_2`，**S12**）+ DataStore `1.1.7` + Android Keystore AES-GCM 加密凭据、Wi-Fi ↔ 蜂窝网络句柄切换与 WS 私有认证恢复（**S5**）、冷启动自选首屏隔离（**S1**）、Jetpack Compose 与 View/Fragment 混合架构（**S8**）、纯整数分 `MoneyMath` 与完整交易台/`SavedStateHandle` 进程重建恢复（**S3**）、`TradeManager` 提交前 `pending_orders` 落盘与 `504` 丢回执查单恢复（**S4**）、`MarketFrameCoalescer` 160ms 高频背压合批 + 位掩码 Payload + 零分配 Sparkline + `FrameMetrics` 观测（**S6**）、纯 Kotlin `ChartIndicators` + `ChartViewport` 历史视口锁定 + 无冲突手势与零分配 `CandleChartView.onDraw`（**S7**）、社区图文多图与 Media3 短视频预取池（**S13–S14**）、`StrictMode` + 150ms 心跳看门狗（**S9**）、`:core:chart-native` C++17 JNI 基准模块（**S10**）、R8 全模式瘦身与 `Retrace` 还原（`12.02 MB → 2.82 MB`，**S11**），以及 `debugImplementation` 物理隔离的 `:feature:devtools`。
-- **知识体系（`docs/android/`）**：已完成 **3 篇基础底座 + 7 篇高级客户端架构专题**全部正文重构定稿，并完成全套 **29 张矢量 SVG 配图**（2 张全局全景图 + 27 张单篇配图）制作与 `xmllint` / 高清 PNG 视觉验收。
-
-## 仓库目录
-
-```text
-native-clients/
-├── README.md                  # 总入口与现状
-├── AGENTS.md                  # 长期协作规范
-├── SPEC.md                    # 交付标准与四项硬底线
-├── WORKFLOW.md                # 执行闭环
-├── docs/
-│   ├── product.md             # 产品范围、游客态/登录态与恢复规则
-│   ├── design.md              # 视觉交互原则与 Token
-│   ├── architecture.md        # 核心架构方案、ADR 与 12 项高阶场景
-│   ├── README.md              # 九个能力域知识总索引
-│   ├── android/               # Android 底层原理正文（当前活跃）
-│   └── ios/                   # iOS 原理正文（当前暂停归档）
-├── kotlin-app/                # Android 主工程与工程内阅读/Review/调试手册
-├── shared/
-│   ├── docs/                  # 共用工具配置
-│   └── services/              # 共享 Node mock 与可控故障/压测测试床
-├── prototype/                 # HTML 视觉交互参照原型
-└── swift-app/                 # iOS 工程准备文档（当前暂停归档）
-```
+- [知识索引](docs/README.md)按问题查找原理、源码和实验。[端侧 AI 工程规划](docs/edge-ai/architecture.md)说明将研究哪些工程、为何按这个顺序推进。
+- [协作规范](AGENTS.md)说明学习背景、职责和边界。[工作流](WORKFLOW.md)说明怎样推进一次任务。[成果标准](SPEC.md)说明怎样判断交付质量。
