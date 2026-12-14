@@ -3,317 +3,630 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>课程地图 · 端侧 AI</title>
+<title>20 篇课程地图 · Android 端侧 AI</title>
 <style>
+:root{
+  --bg:#f1f3f5;--paper:#ffffff;--muted:#f6f8fa;--ink:#16242f;--body:#2c3b47;--soft:#576775;--quiet:#6b7b89;--line:#dfe5ea;
+  --accent:#006d64;--tint:#ddf3ed;--read:#2c5aa0;--read-bg:#eaf1fc;
+  --shadow:0 1px 4px rgba(20,38,52,.07),0 0 0 1px rgba(24,48,64,.05);
+  --fast:150ms;--mid:230ms;--ease:cubic-bezier(.22,.72,.25,1);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0e1419;--paper:#151d24;--muted:#1b252e;--ink:#e7eff5;--body:#c8d5df;--soft:#95a7b6;--quiet:#7f93a3;--line:#273440;
+  --accent:#2ec4b6;--tint:rgba(46,196,182,.16);--read:#6ea8fe;--read-bg:rgba(110,168,254,.14);
+  --shadow:0 1px 6px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.05);
+}
 *{box-sizing:border-box}
-:root{--ink:#192832;--muted:#526473;--bg:#f1f3f4;--paper:#fff;--line:#dfe5e8;--green:#006d64;--soft:#ddf3ed}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-a{text-decoration:none;color:var(--green)}a:focus-visible{outline:3px solid #325ea4;outline-offset:2px}
-header,nav a,.between,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{position:sticky;top:0;background:var(--bg);height:64px;z-index:1;padding:0 28px}
-.brand{font-weight:650;font-size:16px;gap:8px}.brand svg{width:24px;color:var(--green)}
-main{max-width:1220px;margin:0 auto;display:grid;grid-template-columns:234px minmax(0,1fr);gap:24px;padding:0 28px 54px}
-nav{position:sticky;top:84px;align-self:start;font-size:14px}nav a{padding:10px 14px;border-radius:9px;justify-content:start;margin:5px 0;color:var(--muted)}
-nav a:hover{background:#e6eaed}nav a[aria-current]{color:var(--green);background:var(--soft);font-weight:600}
-article{background:var(--paper);border-radius:17px;padding:clamp(20px,4vw,60px);box-shadow:0 1px 4px #1c324310,0 0 0 1px #213e4c08}
-h1,h2,h3,h4,p{margin:0}h1{font-size:34px;letter-spacing:-1px}h2{font-size:22px;letter-spacing:-.3px}
-h3{margin:26px 0 0;color:var(--green);font-size:17px}h4{font-weight:600;font-size:16px}.intro{margin:8px 0 28px;color:var(--muted)}
-code,small{font:13px ui-monospace,monospace;color:var(--muted)}code{color:var(--green)}
-section{margin-top:40px}section:first-of-type{margin-top:26px}
-section, .unit{scroll-margin-top:88px}
-.between{padding:0 0 12px;border-bottom:1px solid var(--line)}
-.between small{white-space:nowrap}
-.unit{padding:17px 12px;border-bottom:1px solid var(--line)}
-.unit:target{background:var(--soft);border-radius:9px}.unit p{color:var(--muted);margin-top:4px}
-.unit a{display:inline-block;font-weight:600;margin-top:7px}.unit a:hover{text-decoration:underline}
-.goal{margin-top:14px;color:var(--muted);font-size:14px;line-height:1.8}.goal b{color:var(--ink);margin-right:10px}
-.cta{border-radius:9px;background:var(--green);color:white;font-weight:550;font-size:14px;padding:8px 14px}
-@media(max-width:860px){main{display:block;padding:0 10px 30px}header{padding:0 16px}nav{top:64px;display:flex;background:var(--bg);padding:0 0 6px;justify-content:space-between;gap:4px}nav a{padding:6px;justify-content:center;flex:1;font-size:13px;white-space:nowrap}nav code{display:none}section,.unit{scroll-margin-top:132px}.unit{padding-inline:2px;}h1{font-size:29px}h2{font-size:19px}}
-details{margin-top:6px;font-size:14px;color:var(--muted)}summary{cursor:pointer}.unit details a{margin:0;font-weight:400}nav a{padding-inline:4px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--read);outline-offset:2px}
+svg.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+
+header{position:sticky;top:0;z-index:15;background:var(--bg);height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15.5px;color:var(--ink)}
+.brand svg{width:22px;height:22px;color:var(--accent)}
+.head-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--soft);background:var(--paper);border:1px solid var(--line);transition:background var(--fast),color var(--fast),border-color var(--fast)}
+.icon-btn:hover{color:var(--ink);border-color:var(--accent)}
+.btn-cta{padding:8px 15px;border-radius:9px;background:var(--accent);color:#fff;font-weight:600;font-size:13.5px;transition:opacity var(--fast)}
+.btn-cta:hover{text-decoration:none;opacity:.92}
+
+main{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:278px minmax(0,1fr);gap:24px;padding:22px 24px 64px}
+
+/* Left expandable two-tier sidebar */
+aside.map-nav{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+.cat-group{margin-bottom:8px;background:var(--paper);border-radius:13px;border:1px solid var(--line);overflow:hidden}
+.cat-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;font-size:14px;font-weight:650;color:var(--ink);text-align:left;transition:background var(--fast)}
+.cat-trigger:hover{background:var(--muted)}
+.cat-meta{display:flex;align-items:center;gap:6px;color:var(--quiet);font:600 12px var(--mono)}
+.cat-chev{display:inline-flex;color:var(--quiet);transition:transform var(--mid) var(--ease)}
+.cat-chev .ico{width:14px;height:14px}
+[data-acc].open > .cat-trigger .cat-chev{transform:rotate(90deg);color:var(--accent)}
+.acc-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--mid) var(--ease),opacity var(--fast) var(--ease)}
+[data-acc].open > .acc-panel{grid-template-rows:1fr;opacity:1}
+.acc-inner{overflow:hidden;min-height:0}
+.cat-list{padding:4px 8px 10px;border-top:1px solid var(--line)}
+.cat-sub{padding:8px 8px 3px;font-size:11px;font-weight:650;color:var(--quiet);letter-spacing:.03em}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:8px;color:var(--soft);font-size:12.5px;line-height:1.45;transition:background var(--fast),color var(--fast)}
+.nav-item:hover{background:var(--muted);color:var(--ink);text-decoration:none}
+.nav-item[aria-current]{background:var(--tint);color:var(--accent);font-weight:650}
+.nav-item .cid{font:600 11.5px/1.5 var(--mono);color:var(--quiet);min-width:20px;flex:none}
+.nav-item[aria-current] .cid{color:inherit}
+.nav-item.live::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto;margin-top:6px;flex:none}
+
+/* Main content */
+article{background:var(--paper);border-radius:18px;padding:clamp(24px,3.6vw,50px);box-shadow:var(--shadow)}
+h1{margin:0;font-size:clamp(26px,3vw,34px);letter-spacing:-.03em}
+.summary{margin:12px 0 28px;color:var(--soft);font-size:15.5px;line-height:1.82}
+section.cat-sec{margin-top:42px;scroll-margin-top:82px}
+section.cat-sec:first-of-type{margin-top:16px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1.5px solid var(--line)}
+.sec-head h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.sec-head span{font-size:13px;color:var(--soft)}
+.sub-divider{margin:24px 0 6px;padding:6px 12px;border-radius:8px;background:var(--muted);color:var(--soft);font-size:12.5px;font-weight:650;letter-spacing:.02em;display:flex;align-items:center;justify-content:space-between}
+
+.unit{padding:18px 14px;border-bottom:1px solid var(--line);scroll-margin-top:84px;border-radius:12px;transition:background var(--mid)}
+.unit:target{background:var(--tint)}
+.unit-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.unit-title{display:flex;align-items:center;gap:10px}
+.cid-badge{font:700 12px var(--mono);padding:2px 8px;border-radius:6px;background:var(--muted);color:var(--soft);border:1px solid var(--line)}
+.unit.is-live .cid-badge{background:var(--tint);color:var(--accent);border-color:transparent}
+h3{margin:0;font-size:16.5px;font-weight:650;color:var(--ink)}
+.open-link{font-weight:650;font-size:13.5px;padding:5px 12px;border-radius:8px;background:var(--tint);color:var(--accent);transition:filter var(--fast)}
+.open-link:hover{text-decoration:none;filter:brightness(.95)}
+.planned-tag{font-size:12px;color:var(--soft);padding:3px 9px;border-radius:7px;background:var(--muted);border:1px solid var(--line)}
+.q{margin:9px 0 8px;color:var(--body);font-size:14.5px;line-height:1.75}
+article strong{color:var(--ink);font-weight:650}
+article code{font:0.86em/1.4 var(--mono);background:var(--muted);color:var(--ink);padding:1.5px 6px;border-radius:5px;border:1px solid var(--line)}
+
+/* Smooth unit detail expander (custom SVG chevron, no ugly native triangle) */
+.detail-box{margin-top:8px}
+.detail-trigger{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--read);background:var(--read-bg);transition:background var(--fast),color var(--fast)}
+.detail-trigger:hover{filter:brightness(.97)}
+.detail-chev{display:inline-flex;transition:transform var(--mid) var(--ease)}
+.detail-chev .ico{width:14px;height:14px}
+.detail-box.open > .detail-trigger .detail-chev{transform:rotate(90deg)}
+.detail-card{margin-top:10px;padding:15px 18px;background:var(--muted);border-radius:12px;border:1px solid var(--line);display:grid;gap:12px}
+.detail-block h4{margin:0 0 6px;font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.detail-block h4::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.detail-block.obs h4::before{background:var(--read)}
+.detail-block.chk h4::before{background:#d97706}
+.detail-block p{margin:0;font-size:13.5px;line-height:1.75;color:var(--body)}
+.detail-block ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.detail-block li{font-size:13.5px;line-height:1.7;color:var(--body)}
+
+@media(max-width:940px){
+  main{display:block;padding:14px 12px 48px}
+  header{padding:0 14px}
+  aside.map-nav{position:static;max-height:none;margin-bottom:16px;padding-right:0}
+  article{padding:20px 16px}
+  .unit{padding:14px 6px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>端侧 AI</div><a class="cta" href="lessons/a10.html">体验样章　→</a></header>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+    Android 端侧 AI · 交互式教材
+  </div>
+  <div class="head-actions">
+    <button type="button" class="icon-btn" id="themeBtn" aria-label="切换深浅色主题"></button>
+    <a class="btn-cta" href="lessons/f05.html">体验示例篇 →</a>
+  </div>
+</header>
 <main>
-<nav aria-label="课程阶段"><a href="#A">推理基础</a>
-<a href="#B">引擎执行</a>
-<a href="#C">语音知识</a>
-<a href="#D">性能治理</a></nav>
-<article>
-<h1>课程地图</h1>
-<p class="intro">先弄懂手机怎样生成一句话，再读推理引擎，最后做出能从录音中找到依据的离线助手。当前可读一篇样章，其余专题可展开查看练习。</p>
-<section id="A"><div class="between"><h2>模型怎样逐步生成回答</h2></div>
-<h3>同一个模型，为什么可以开启许多次对话？</h3><div class="unit" id="A01">
-<h4>模型与一次生成</h4><p>训练如何留下权重、推理输入、模型文件与运行时、请求状态、输出循环</p>
-<details><summary>如何练习</summary>
-
-<p>动手观察　对照成熟示例两次提问，标出常驻文件和会话数据</p><p>独立判断　判断清空会话后什么留下，不推导反向传播</p></details></div>
-<div class="unit" id="A02">
-<h4>数字如何组成张量</h4><p>标量与轴、Shape、索引、向量点积、矩阵内维、广播</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A01">模型与一次生成</a></p>
-<p>动手观察　将两行三列乘三行两列，逐项累加右上角</p><p>独立判断　换尺寸预测合法性与输出元素数，暂不讲物理布局</p></details></div>
-<div class="unit" id="A03">
-<h4>神经网络的前向计算</h4><p>输入特征、权重投影、偏置、激活、层间组合、参数与中间值</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
-<p>动手观察　给两层小网络切换激活，追踪负值分支</p><p>独立判断　修改一个权重重算输出，说明无激活时的合并条件</p></details></div>
-<h3>每个词在哪里获得上下文？</h3><div class="unit" id="A04">
-<h4>文本变成向量</h4><p>文本规范化、子词与词表、特殊标记、ID、查表、序列形状</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
-<p>动手观察　对比带空格的短句和聊天模板前后 ID，按行取向量</p><p>独立判断　解释为何字符数不能直接用作上下文预算，不训练词表</p></details></div>
-<div class="unit" id="A05">
-<h4>Decoder 一层如何工作</h4><p>输入残差流、归一化、注意力接口、逐位置前馈、残差相加、层堆叠与输出投影</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A03">神经网络的前向计算</a>、<a href="#A04">文本变成向量</a></p>
-<p>动手观察　用三个位置逐层标出形状和跨位置交流处</p><p>独立判断　找出不能残差相加的两个张量，注意力内部留给 A06</p></details></div>
-<div class="unit" id="A06">
-<h4>注意力如何选择信息</h4><p>Q/K/V 投影、点积缩放、因果遮罩、逐行 Softmax、V 加权求和</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A05">Decoder 一层如何工作</a></p>
-<p>动手观察　逐格算三位置的第二行，遮住未来列再归一化</p><p>独立判断　只改一个 V，预测注意力权重和输出各自怎样变，只算单头</p></details></div>
-<div class="unit" id="A07">
-<h4>位置与多头</h4><p>顺序信息、RoPE 二维旋转、相对位移、分头拼接、MHA/MQA/GQA 分组</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
-<p>动手观察　固定八个查询头，切换共享组并旋转一对坐标</p><p>独立判断　画出四个 KV 头的对应关系，区分头共享与位置复用，暂不研究长上下文外推</p></details></div>
-<h3>第一个输出和后面的输出有什么不同？</h3><div class="unit" id="A08">
-<h4>从分数到文字</h4><p>Logits、温度、归一化、贪心、Top-K 与 Top-P、随机数、终止标记</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
-<p>动手观察　在固定分数上移动截断线，用同一随机数取样</p><p>独立判断　换分布说明候选集合为何变化，区分采样和模型权重</p></details></div>
-<div class="unit" id="A09">
-<h4>自回归生成</h4><p>Prompt 组装、Prefill、首个采样、回填、Decode 循环、停止与文本显示</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A08">从分数到文字</a></p>
-<p>动手观察　三个输入生成两个输出，逐帧标记已计算与刚采样的位置</p><p>独立判断　解释首个可见字与首个 Token 的差别，暂不推断设备速度</p></details></div>
-<div class="unit" id="A10">
-<h4>KV Cache 到底省了什么？</h4><p>因果遮罩与前缀、逐层 K/V 读写、复用条件、头数与字节、有效长度和预留容量</p><a href="lessons/a10.html">打开样章　→</a>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A07">位置与多头</a>、<a href="#A09">自回归生成</a></p>
-<p>动手观察　对照同一序列缓存开关，修改前缀，计算新增一个位置的字节数</p><p>独立判断　换头数和长度重算，指出仍需读取的历史，限定普通全注意力</p></details></div>
-<div class="unit" id="A11">
-<h4>精度与容量</h4><p>位与字节、浮点指数和尾数、FP32/FP16/BF16、INT8/INT4、权重和缓存分别估算</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a>、<a href="#A10">KV Cache 到底省了什么？</a></p>
-<p>动手观察　同一组数比较舍入与范围，分别改权重和缓存精度</p><p>独立判断　估算给定参数量的裸权重，列出未包含的开销，量化细节留到权重量化</p></details></div>
-<div class="unit" id="A12">
-<h4>Android 首次推理</h4><p>模型与设备条件、初始化、会话、输入与流式回调、结束与释放</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A11">精度与容量</a></p>
-<p>动手观察　用成熟工程离线运行长短两条输入，标记加载、首回调和完成</p><p>独立判断　复述一次调用并指出缺失测点，不把单次记录当性能结论</p></details></div>
-<p class="goal"><b>阶段实践</b>换一组没见过的模型参数，先估算权重和缓存，再观察同一模型处理长短两条输入的过程。留下手算过程、手机上的时间线和一个尚未解释的差异。能说出哪些量可以算，哪些需要查运行时实现或在真机上测量，就有了进入下一部分的问题。</p></section>
-<section id="B"><div class="between"><h2>沿着推理引擎找到真正执行计算的地方</h2></div>
-<h3>下载到的模型文件，离手机上可运行的模型还差什么？</h3><div class="unit" id="B01">
-<h4>从训练产物到设备</h4><p>检查点、配置与分词器、导出、格式转换、目标运行时和版本兼容</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A12">Android 首次推理</a></p>
-<p>动手观察　追踪一个权重从来源到目标文件，核对固定输入的 ID</p><p>独立判断　列出迁移模型的最小资产集合，排除训练流程</p></details></div>
-<div class="unit" id="B02">
-<h4>模型文件内部</h4><p>文件头、架构元数据、张量名与形状、类型、偏移、分片与对齐</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B01">从训练产物到设备</a></p>
-<p>动手观察　读固定文件的元数据，定位一块权重起止位置</p><p>独立判断　识别截断与架构不支持的不同证据，仅深读一种格式</p></details></div>
-<div class="unit" id="B03">
-<h4>权重量化</h4><p>Scale、零点、舍入与截断、对称与非对称、分块、反量化与附加成本</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B02">模型文件内部</a>、<a href="#A11">精度与容量</a></p>
-<p>动手观察　手算一组含离群值的数据，实际转换一种受支持格式对照体积和输出</p><p>独立判断　换组大小预测误差来源，不由位宽直接判断速度</p></details></div>
-<h3>文件加载完成后，哪些内存真正属于这次请求？</h3><div class="unit" id="B04">
-<h4>读引擎所需的 C++</h4><p>值与引用、指针和边界、连续缓冲、栈与堆、构造析构、RAII 与智能指针</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
-<p>动手观察　用简短的 C++ 代码跟踪借用、移动和提前返回的析构次序</p><p>独立判断　标出悬空引用及最终释放者，跳过模板元编程</p></details></div>
-<div class="unit" id="B05">
-<h4>运行时对象关系</h4><p>模型、会话、上下文、批次、采样器、执行器与后端</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B01">从训练产物到设备</a>、<a href="#B04">读引擎所需的 C++</a></p>
-<p>动手观察　按真实符号画两个会话共享模型时的所有权图</p><p>独立判断　预测关闭单个会话可释放什么，不假定各引擎命名一致</p></details></div>
-<div class="unit" id="B06">
-<h4>权重如何驻留</h4><p>文件读取与映射、页表与缺页、文件页和匿名页、工作区、解除映射</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B02">模型文件内部</a>、<a href="#B05">运行时对象关系</a></p>
-<p>动手观察　对照加载前、加载后、首轮与稳定运行的映射和驻留</p><p>独立判断　解释虚拟地址增长与 RSS 分离，缺少映射证据时不归因</p></details></div>
-<div class="unit" id="B07">
-<h4>Tensor 在内存中怎样排列</h4><p>逻辑轴、字节与元素、Stride 和偏移、行列连续性、Slice、View、Reshape、转置、算子要求与源码字段</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a>、<a href="#B04">读引擎所需的 C++</a></p>
-<p>动手观察　用三行四列矩阵联动线性地址，切换类型、转置和复制，标出访问顺序</p><p>独立判断　换一组步长计算地址并判断能否共享存储，区分字节与元素步长，不展开专用 GPU 布局</p></details></div>
-<h3>一个矩阵乘法最终由谁执行？</h3><div class="unit" id="B08">
-<h4>图和算子调度</h4><p>构图、节点依赖、拓扑次序、算子选择、活跃区间、工作缓冲复用</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B05">运行时对象关系</a>、<a href="#B07">Tensor 在内存中怎样排列</a></p>
-<p>动手观察　追一个带残差分支的矩阵乘，逐步释放临时值</p><p>独立判断　解释提前复用导致哪条支路读错，不开发编译器</p></details></div>
-<div class="unit" id="B09">
-<h4>CPU 执行</h4><p>缓存行、数据局部性、SIMD 与 NEON、线程池、分块、带宽与计算上限</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B08">图和算子调度</a></p>
-<p>动手观察　固定输入改变线程数，结合访问布局与热点采样</p><p>独立判断　为增线程无收益提出两个可证伪解释，不写汇编</p></details></div>
-<div class="unit" id="B10">
-<h4>GPU 执行</h4><p>并行工作组、着色器、缓冲共享或复制、命令提交、同步与读回</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B08">图和算子调度</a></p>
-<p>动手观察　在同一张图标注 CPU 与 GPU 边界，支持时对照提交和完成时间</p><p>独立判断　解释小任务可能被同步抵消，实测选做</p></details></div>
-<div class="unit" id="B11">
-<h4>NPU 与异构执行</h4><p>设备能力、格式约束、图编译、分区、不支持算子、回退与跨区成本</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B08">图和算子调度</a></p>
-<p>动手观察　给中间节点移除支持，重画分区并核对后端日志</p><p>独立判断　区分请求加速和实际执行，设备不支持时只判读案例</p></details></div>
-<h3>用户点了停止，计算何时结束？</h3><div class="unit" id="B12">
-<h4>生成调用链</h4><p>分词入口、提交批次、图执行、Logits 读取、采样与回调</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B09">CPU 执行</a>、<a href="#A09">自回归生成</a></p>
-<p>动手观察　固定提交和短提示，在首轮和后续轮记录函数、线程与位置</p><p>独立判断　独立找出一个新 Token 进入下一轮的入口，先追 CPU</p></details></div>
-<div class="unit" id="B13">
-<h4>缓存实现</h4><p>槽位、层布局、容量分配、位置更新、前缀匹配与清理</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B12">生成调用链</a>、<a href="#B06">权重如何驻留</a>、<a href="#A10">KV Cache 到底省了什么？</a></p>
-<p>动手观察　追踪两条共享开头的请求，比较逻辑长度和分配容量</p><p>独立判断　改中间词定位不能沿用的槽位，按选定引擎验证</p></details></div>
-<div class="unit" id="B14">
-<h4>Android 与 Native 边界</h4><p>ABI 与库加载、JNI 句柄、数组复制、引用寿命、线程附着与回调</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B05">运行时对象关系</a>、<a href="#B12">生成调用链</a></p>
-<p>动手观察　跟踪一次字符串输入和输出跨界，标出所有权转交点</p><p>独立判断　判断回调跨线程后哪些对象仍有效，Android 复习放文末</p></details></div>
-<div class="unit" id="B15">
-<h4>停止与资源回收</h4><p>取消信号、轮询点、在途计算、输出代次、等待返回、复用和卸载</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B13">缓存实现</a>、<a href="#B14">Android 与 Native 边界</a></p>
-<p>动手观察　分别在 Prefill 和 Decode 停止后立即发新请求</p><p>独立判断　证明旧结果不会覆盖新请求，区分停止展示与底层返回</p></details></div>
-<div class="unit" id="B16">
-<h4>部署失败排查</h4><p>文件损坏、架构和 ABI、内存压力、Native 栈、后端回退</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B03">权重量化</a>、<a href="#B15">停止与资源回收</a>、<a href="#B10">GPU 执行</a>、<a href="#B11">NPU 与异构执行</a></p>
-<p>动手观察　使用损坏副本与不兼容配置，逐层检查日志和符号</p><p>独立判断　给陌生失败找最早异常，不能重现时列证据缺口</p></details></div>
-<p class="goal"><b>阶段实践</b>让一个请求停止后立即发送下一条，追查旧输出是否仍可能出现。给出两种解释，标出足以区分它们的断点或事件，实际改变一个条件再验证。保留固定版本的源码导读和失败复现步骤。换一个请求后，能独立找到下一次写入和最终释放的位置。</p></section>
-<section id="C"><div class="between"><h2>把录音变成可以查证的个人知识</h2></div>
-<h3>一句改口是在哪里丢失的？</h3><div class="unit" id="C01">
-<h4>声音怎样存成数字</h4><p>波形、采样率、位深、声道交错、PCM 帧与字节序</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A02">数字如何组成张量</a></p>
-<p>动手观察　截取一段波形联动样本编号、时间与缓冲长度</p><p>独立判断　改声道数计算每块时长，区分容器和原始数据</p></details></div>
-<div class="unit" id="C02">
-<h4>从波形到频谱</h4><p>分帧、窗长与步长、时频变换、功率谱、梅尔滤组与对数特征</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C01">声音怎样存成数字</a></p>
-<p>动手观察　用两种频率的合成音改变窗长，观察谱峰和时间分辨率</p><p>独立判断　读出特征矩阵两轴，不推导傅里叶证明</p></details></div>
-<div class="unit" id="C03">
-<h4>语音起止点</h4><p>音频队列、VAD 分数、阈值、前滚缓冲、尾部静音与断句</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C01">声音怎样存成数字</a></p>
-<p>动手观察　在带停顿的录音上拖动阈值，标出首尾丢失</p><p>独立判断　区分漏字和端点等待，暂不训练检测器</p></details></div>
-<div class="unit" id="C04">
-<h4>ASR 如何转写</h4><p>特征输入、编码、解码、流式状态、临时结果、最终结果与时间戳</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C02">从波形到频谱</a>、<a href="#C03">语音起止点</a></p>
-<p>动手观察　回放一句改口，逐块对照临时文本与最终区间</p><p>独立判断　判断哪些文本能落库，只追一个识别模型</p></details></div>
-<div class="unit" id="C05">
-<h4>长音频流水线</h4><p>采集与消费、分块重叠、边界去重、队列压力、取消与断点</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C04">ASR 如何转写</a>、<a href="#B15">停止与资源回收</a></p>
-<p>动手观察　延迟识别消费，检查跨块词和重复段</p><p>独立判断　用固定片段区分采集缺口、切分和识别错误</p></details></div>
-<h3>原文里写着周五，为什么回答仍然可能是周三？</h3><div class="unit" id="C06">
-<h4>句子如何比较</h4><p>Token 表示、池化、句向量、归一化、点积、余弦与距离</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#A06">注意力如何选择信息</a></p>
-<p>动手观察　用三个二维向量改变长度和方向，对照真实同义句</p><p>独立判断　换一组向量重排名，区分生成词嵌入与检索向量</p></details></div>
-<div class="unit" id="C07">
-<h4>材料与索引</h4><p>原始材料、文段边界、重叠、来源 ID、时间戳、版本与增量更新</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C06">句子如何比较</a></p>
-<p>动手观察　修改一段跨块日期，追踪哪些块及派生向量失效</p><p>独立判断　从命中块找回原句，排除旧版本证据</p></details></div>
-<div class="unit" id="C08">
-<h4>本地召回</h4><p>倒排与全文检索、精确向量扫描、近似索引、混合候选、去重与排序</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C07">材料与索引</a></p>
-<p>动手观察　对同一语料分别提人名、同义问和无答案问题</p><p>独立判断　找出相关片段在哪一步被遗漏，小语料先用精确扫描对照</p></details></div>
-<div class="unit" id="C09">
-<h4>有证据的生成</h4><p>查询、上下文预算、拼接、提取与摘要、引用校验、拒答</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C08">本地召回</a>、<a href="#A09">自回归生成</a></p>
-<p>动手观察　删除关键证据再提问，对照模型输入、回答与引用</p><p>独立判断　区分没检到、被截断和生成失真，不能以存在引用判正确</p></details></div>
-<h3>怎样把三个能独立工作的模型装进一个应用？</h3><div class="unit" id="C10">
-<h4>多模型协作</h4><p>ASR、Embedding 与生成模型的驻留、串并行、背压、优先级和释放</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C05">长音频流水线</a>、<a href="#C09">有证据的生成</a>、<a href="#B15">停止与资源回收</a></p>
-<p>动手观察　叠放三条资源时间线，对比串行与并行峰值</p><p>独立判断　预算缩小时安排卸载顺序并说明等待代价</p></details></div>
-<div class="unit" id="C11">
-<h4>助手架构决策</h4><p>用户任务、离线数据流、能力接口、任务所有权、存储与调试隔离</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C10">多模型协作</a></p>
-<p>动手观察　绘制从录音到引用的序列，比较同进程与隔离执行代价</p><p>独立判断　写出产品、原型与 ADR，明确失败恢复和替换点再启动工程</p></details></div>
-<div class="unit" id="C12">
-<h4>录音到有出处的回答</h4><p>录音、转写确认、持久化、索引、查询、摘要、回放</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C11">助手架构决策</a></p>
-<p>动手观察　断网运行一次全流程，点击回答回到录音区间</p><p>独立判断　独立定位一条错误待办，语音输出和视觉均选修</p></details></div>
-<p class="goal"><b>阶段实践</b>断网录入一段含改口的语音，换一种说法提问，从回答点回原声。若答错，依次替换转写稿、检索候选和最终送入模型的材料，找出第一处信息丢失。再换一条原文没有答案的问题，检查助手怎样处理证据不足。</p></section>
-<section id="D"><div class="between"><h2>让助手在手机上长期可靠地工作</h2></div>
-<h3>首次运行慢，连续运行更慢，应该先查什么？</h3><div class="unit" id="D01">
-<h4>时间花在哪里</h4><p>排队、加载、Prefill、TTFT、逐 Token 间隔、吞吐量与界面展示</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C12">录音到有出处的回答</a></p>
-<p>动手观察　给同一请求标出提交、首 Token、首个可见字和完成</p><p>独立判断　重算不同计时口径，解释不能互相替代的指标</p></details></div>
-<div class="unit" id="D02">
-<h4>内存账本</h4><p>权重映射、工作区、KV、托管堆、Native、峰值与常驻</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C10">多模型协作</a>、<a href="#B06">权重如何驻留</a>、<a href="#B13">缓存实现</a></p>
-<p>动手观察　对齐装载、生成、卸载三个快照，标出共享页和预留</p><p>独立判断　解释估算与观测差额，不重复累加重叠口径</p></details></div>
-<div class="unit" id="D03">
-<h4>可复现基准</h4><p>基线、冷热定义、预热、重复采样、分位数、Trace 与干扰</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D01">时间花在哪里</a>、<a href="#D02">内存账本</a></p>
-<p>动手观察　固定版本和输入，改变提示长度并保存逐次数据</p><p>独立判断　找出一组不公平比较，重设对照，样本不足不推总体</p></details></div>
-<div class="unit" id="D04">
-<h4>热与能耗</h4><p>负载、频率、热状态、降频、持续吞吐和能量单位</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D03">可复现基准</a></p>
-<p>动手观察　同设备持续回放与冷却后重测，对齐时间曲线</p><p>独立判断　区分相关和原因，没有功耗证据不声称省电</p></details></div>
-<div class="unit" id="D05">
-<h4>推理优化取舍</h4><p>线程、精度、上下文、批次、前缀复用、后端切换</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D04">热与能耗</a>、<a href="#B03">权重量化</a></p>
-<p>动手观察　从瓶颈假设选择一个参数，同时复测速度与质量</p><p>独立判断　在变慢或质量下降时决定回退，不追求单一跑分</p></details></div>
-<h3>模型切换、进程中断或删除材料后，怎样恢复？</h3><div class="unit" id="D06">
-<h4>多模型资源治理</h4><p>驻留策略、准入预算、互斥、优先级、内存告警与降级</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D02">内存账本</a>、<a href="#C10">多模型协作</a></p>
-<p>动手观察　录音中触发查询并收紧预算，记录排队与淘汰</p><p>独立判断　证明关键任务有可用退出路径，区分模拟和系统压力</p></details></div>
-<div class="unit" id="D07">
-<h4>本地模型资产</h4><p>导入、来源和校验、空间检查、兼容探测、原子切换、回退</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#B16">部署失败排查</a>、<a href="#C11">助手架构决策</a></p>
-<p>动手观察　注入截断文件与中断导入，验证旧模型可用</p><p>独立判断　判断哪些模型和索引可配对，暂不做在线分发</p></details></div>
-<div class="unit" id="D08">
-<h4>中断与一致性</h4><p>任务代次、进程重建、幂等写入、派生重建、删除传播</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D06">多模型资源治理</a>、<a href="#D07">本地模型资产</a>、<a href="#C07">材料与索引</a></p>
-<p>动手观察　转写中断、删材料后重启，尝试回放迟到结果</p><p>独立判断　证明旧索引不会复活，区分主动取消与进程死亡</p></details></div>
-<h3>一次“优化”究竟改善了什么？</h3><div class="unit" id="D09">
-<h4>模型效果评估</h4><p>标注与切分、识别字错率、召回命中、引用支持、拒答与漏答</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#C12">录音到有出处的回答</a></p>
-<p>动手观察　为同一组样本保留正确、错误、无答案三类，逐层评分</p><p>独立判断　说明分母和失败样本，避免单一综合分掩盖倒退</p></details></div>
-<div class="unit" id="D10">
-<h4>Debug 观察入口</h4><p>关联 ID、分段事件、中间快照、故障注入、对照回放与脱敏</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D03">可复现基准</a>、<a href="#D08">中断与一致性</a>、<a href="#D09">模型效果评估</a></p>
-<p>动手观察　复现错误日期，从结果反查来源和各模型版本</p><p>独立判断　独立定位首个偏差，确认调试入口不进入正式产物</p></details></div>
-<div class="unit" id="D11">
-<h4>离线验收与选型</h4><p>离线链路、数据生命周期、产物检查、设备矩阵、质量与资源取舍</p>
-<details><summary>如何练习</summary>
-<p>建议先读　<a href="#D05">推理优化取舍</a>、<a href="#D10">Debug 观察入口</a></p>
-<p>动手观察　断网冷启动并完成录音问答、故障恢复、删除与重开</p><p>独立判断　凭同条件记录选方案并写回退条件，单机结论限于该机</p></details></div>
-<p class="goal"><b>阶段实践</b>用同一批样本比较两种可运行的配置，展示一次异常恢复，再用一条陌生录音验证结论。留下可运行的离线助手、可隔离的调试入口、可重放的失败样本和一份说明选择理由的实测记录。若改善不稳定，能解释为什么继续使用原配置，同样完成了这次判断。</p></section>
-</article>
+  <aside class="map-nav" aria-label="两级课程目录">
+    <div class="cat-group open" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="true">
+    <span>基础底座</span>
+    <span class="cat-meta">8<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+    <a class="nav-item" href="#F01"><span class="cid">01</span><span>手机上到底能跑什么 AI？</span></a>
+    <a class="nav-item" href="#F02"><span class="cid">02</span><span>一段文字怎么变成能算的数字？</span></a>
+    <a class="nav-item" href="#F03"><span class="cid">03</span><span>模型为什么能“读懂上下文”？</span></a>
+    <a class="nav-item" href="#F04"><span class="cid">04</span><span>回答为什么是一个字一个字蹦出来的？</span></a>
+    <a class="nav-item live" href="#F05"><span class="cid">05</span><span>对话越长越吃内存：KV-Cache 账本</span></a>
+    <a class="nav-item" href="#F06"><span class="cid">06</span><span>6GB 的模型是怎么塞进手机的？</span></a>
+    <a class="nav-item" href="#F07"><span class="cid">07</span><span>模型文件怎么变成手机里的运行进程？</span></a>
+    <a class="nav-item" href="#F08"><span class="cid">08</span><span>手机里的 CPU、GPU、NPU 谁在干活？</span></a>
+  </div></div></div>
+</div>
+<div class="cat-group" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="false">
+    <span>核心场景方法论</span>
+    <span class="cat-meta">12<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+    <div class="cat-sub">开源拆解</div>
+    <a class="nav-item" href="#S01"><span class="cid">01</span><span>`llama.cpp` 核心源码拆解</span></a>
+    <a class="nav-item" href="#S02"><span class="cid">02</span><span>主流端侧引擎选型与标杆产品架构拆解</span></a>
+    <div class="cat-sub">多模态与核心能力</div>
+    <a class="nav-item" href="#S03"><span class="cid">03</span><span>Android Native/JNI 推理桥接工程</span></a>
+    <a class="nav-item" href="#S04"><span class="cid">04</span><span>端侧语音多模态管线方法论</span></a>
+    <a class="nav-item" href="#S05"><span class="cid">05</span><span>端侧视觉多模态方法论</span></a>
+    <a class="nav-item" href="#S06"><span class="cid">06</span><span>RAG 与本地检索通用方法论</span></a>
+    <a class="nav-item" href="#S07"><span class="cid">07</span><span>端侧小模型可控推理与有据问答</span></a>
+    <div class="cat-sub">移动端治理与自研落地</div>
+    <a class="nav-item" href="#S08"><span class="cid">08</span><span>多模型协同与移动端内存防线</span></a>
+    <a class="nav-item" href="#S09"><span class="cid">09</span><span>GB 级模型资产分发与设备分级治理</span></a>
+    <a class="nav-item" href="#S10"><span class="cid">10</span><span>性能调优、热节流与真机量化评测体系</span></a>
+    <a class="nav-item" href="#S11"><span class="cid">11</span><span>自研个人多模态知识助手架构与一致性</span></a>
+    <a class="nav-item" href="#S12"><span class="cid">12</span><span>端云协同方法论与跨端桌面 Agent 协作留口</span></a>
+  </div></div></div>
+</div>
+  </aside>
+  <article>
+    <h1>20 篇体系课程地图</h1>
+    <p class="summary">全套体系共 20 篇（8 篇基础底座 + 12 篇核心场景方法论），当前已发布 1 篇满配示例篇，采用离线单文件 HTML“MD 加强器”承载（两级目录 + 右侧联动大纲 + 直出矢量大图灯箱与交互动画）。</p>
+    <section class="cat-sec" id="foundations">
+  <div class="sec-head"><h2>基础底座</h2><span>8 篇 · 去术语墙，小数字与动画打穿推理黑盒</span></div>
+<div class="unit" id="F01">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">01</span><h3>手机上到底能跑什么 AI？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">除了聊天，手机端侧还有哪些更成熟的能力？为什么不能把云端或桌面 Agent 架构直接搬上手机？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>端侧能力完整光谱（VAD/ASR/OCR/Embedding/VLM/SLM）</li><li>模型文件、运行时与请求状态的边界</li><li>从训练产物到端侧可运行文件（<code>GGUF</code>/<code>ONNX</code>/<code>LiteRT</code>/<code>ExecuTorch</code>）的资产链</li><li>手机端三大物理硬边界（RAM/LMK、带宽墙、发热降频）与端云四大范式反转</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>真机体验 <code>PocketPal</code> / <code>Gallery</code> 跑 1B/3B 模型，对照“清空会话”与“杀进程重开”的状态差异</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>拿到需求能初步判断该用专用小模型、端侧 SLM 还是留给云端</li><li>能列出迁移模型的最小资产清单</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F02">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">02</span><h3>一段文字怎么变成能算的数字？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">电脑不认识汉字，文字怎样变成可计算的矩阵？为什么字符数不能直接当上下文预算？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>文本规范化、子词分词（BPE/SentencePiece 直觉）、词表、特殊标记与 Chat Template 隐形开销</li><li>ID 查表（Embedding）</li><li>标量/向量/张量 Shape 与索引</li><li>向量点积与矩阵乘法内维约束</li><li>静态参数（权重）vs 动态中间值（激活）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>对比普通短句与套完 Chat Template 后的 Token ID 序列</li><li>手算 <code>2×3</code> 乘 <code>3×2</code> 矩阵的单个输出格</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>换矩阵维度能判断合法性与输出元素数</li><li>解释中英文、代码与模板 Token 开销差异，暂不讲物理内存布局</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F03">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">03</span><h3>模型为什么能“读懂上下文”？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">一句话里前后词怎么互相影响？神经网络和 Transformer 一层到底在算什么？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>线性投影、偏置、非线性激活函数与层堆叠</li><li>Decoder 单层数据流（残差流、归一化、注意力接口、逐位置 FFN、残差相加、输出投影）</li><li>Q/K/V 投影与缩放点积注意力</li><li>因果遮罩（为何看不到未来）</li><li>位置编码直觉（RoPE 旋转与相对位移）</li><li>多头与 <strong>MHA / MQA / GQA</strong> 分组共享</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>用 3 个位置、1 个头手算第二行注意力并验证因果遮罩</li><li>固定 8 个 Q 头切换 KV 分组数观察对应关系</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>只改一个 V 能预测注意力权重与输出如何变化</li><li>画出 GQA 中查询头与 KV 头的映射关系，暂不研究超长外推</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F04">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">04</span><h3>回答为什么是一个字一个字蹦出来的？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">同样的问题为何每次答法不同？为什么“等第一个字慢”和“后面吐字慢”是两码事？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>Logits 到概率分布、温度（Temperature）、贪心、Top-K / Top-P / Min-P、随机数种子与终止标记</li><li>自回归生成循环（Prompt 组装 → Prefill → 采样回填 → Decode 循环 → 流式显示）</li><li><strong>核心物理瓶颈：Prefill 计算密集（决定 TTFT）vs Decode 内存带宽密集（决定 tok/s）</strong></li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>在固定分数分布上移动温度与截断线观察候选集变化</li><li>用长短两条提示词在真机对照 TTFT 与吐字速度</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>区分“首 Token”与“首个可见字符”差别</li><li>看到“长输入首字慢”或“吐字卡在固定速率”能立刻归因到算力或带宽</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit is-live" id="F05">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">05</span><h3>对话越长越吃内存：KV-Cache 账本</h3></div>
+    <a class="open-link" href="lessons/f05.html">打开满配示例篇 →</a>
+  </div>
+  <p class="q">已经算过的前文哪些能复用、改了哪一个字就会全部重算？怎么算清缓存吃掉多少 MB？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>因果遮罩决定的前缀可复用条件</li><li>逐层 K/V 读写与为何不存旧 Q</li><li>前缀修改与模板变动如何击穿缓存（对照服务端前缀锁死原理）</li><li>有效内存公式（<code>2 × 层数 × KV头数 × 头维 × 字节 × 长度</code>）</li><li><strong>有效占用 vs 静态预留容量</strong>及与权重/工作区/进程 PSS 的区分</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>切换有/无缓存逐步对比新建 KV 对数与仍需读取的历史位置</li><li>把 KV 头数减半同时长度翻倍先猜后验</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>给定任意开源模型配置与上下文长度，独立手算裸权重 + KV-Cache 占用，并列出公式未包含的系统开销</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F06">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">06</span><h3>6GB 的模型是怎么塞进手机的？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">量化压缩到底丢掉了什么？为什么有的压缩档位体积减半几乎不掉智商，有的却突然变笨？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>浮点（FP32/FP16/BF16）与整数（INT8/INT4）表示与范围</li><li>对称与非对称量化（Scale 与 Zero-point）、舍入与截断误差</li><li><strong>离群值（Outliers）</strong>破坏全局量化的机理与分组量化（Group-wise）解法</li><li>读懂 <code>llama.cpp</code> <code>Q4_0</code> / <code>Q4_K_M</code> / <code>Q8_0</code> 块结构与反量化附加计算成本</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>对含单个离群值的小数组手算量化还原误差</li><li>实测同一模型不同量化档位的体积、速度与同一题输出差异</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>换组大小预测误差来源</li><li>理解“位宽更低不能直接等价于更快”，能为手机选出合理的量化起点</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F07">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">07</span><h3>模型文件怎么变成手机里的运行进程？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">磁盘上的 <code>.gguf</code> 里装了什么？为什么几 GB 模型能秒开，读源码要补哪些 C++ 常识？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li><code>GGUF</code> 文件头、元数据、张量索引、对齐与校验</li><li>读引擎所需的最小 C++ 心智（值/引用/指针边界、栈与堆、RAII 与智能指针所有权）</li><li>运行时核心对象关系（Model / Context / Session / Batch / Sampler）</li><li><code>mmap</code> 零拷贝映射、虚拟地址 vs 物理页（RSS/PSS）与缺页</li><li>Tensor 内存排布（元素/字节 Stride、View、Slice、转置连续性与复制代价）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>解析真实 <code>.gguf</code> 元数据定位一块权重偏移</li><li>用 <code>3×4</code> 矩阵联动线性地址观察转置前后步长与连续性变化</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>区分文件截断与架构不支持报错</li><li>解释虚拟内存增长与 RSS 分离及转置零拷贝与算子连续性要求</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="F08">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">08</span><h3>手机里的 CPU、GPU、NPU 谁在干活？</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">为什么线程开满反而变慢？为什么“开了 GPU/NPU 加速”实际可能悄悄退回 CPU？</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>计算图构图、拓扑依赖、活跃区间与工作缓冲复用</li><li><strong>CPU 执行</strong>：缓存行、局部性、ARM NEON/i8mm、线程池与<strong>大小核绑核陷阱</strong></li><li><strong>GPU 执行</strong>：OpenCL/Vulkan 工作组、命令提交、缓冲复制与同步读回成本</li><li><strong>NPU 与异构执行</strong>：QNN/Neuron 图编译分区、不支持算子回退 CPU 与跨区拷贝代价</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>在真机固定输入分别设置 2/4/6/8 线程观察吞吐拐点</li><li>在计算图中间移除某节点支持，重画分区与数据搬运边界</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><ul><li>为“加线程无收益甚至变慢”提出可证伪解释</li><li>用日志/热点区分“请求了加速后端”与“实际在加速后端执行”</li></ul></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</section>
+<section class="cat-sec" id="scenarios">
+  <div class="sec-head"><h2>核心场景方法论</h2><span>12 篇 · 开源拆解、多模态与核心能力、移动端治理与落地</span></div>
+<div class="sub-divider"><span>开源拆解</span></div>
+<div class="unit" id="S01">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">01</span><h3>`llama.cpp` 核心源码拆解</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">从 <code>gguf</code> 加载到一次完整生成的主调用链：<code>llama_model</code> 与 <code>llama_context</code> 对象所有权、<code>llama_batch</code> 组装、计算图构图与调度、<code>llama_decode</code> Prefill/Decode 路径、KV-Cache 槽位管理与前缀匹配/清理、采样器链与内存释放点</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><p>从 <code>gguf</code> 加载到一次完整生成的主调用链：<code>llama_model</code> 与 <code>llama_context</code> 对象所有权、<code>llama_batch</code> 组装、计算图构图与调度、<code>llama_decode</code> Prefill/Decode 路径、KV-Cache 槽位管理与前缀匹配/清理、采样器链与内存释放点</p></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>锁定 <code>edge-ai/upstream/llama.cpp</code> 固定 Commit，沿短提示词追通首轮与后续轮调用栈并记录真实符号锚点</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>独立指出：新 Token 如何喂入下一轮、改了中间哪个词导致 KV 哪段槽位失效、释放会话时哪些内存真正归还</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S02">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">02</span><h3>主流端侧引擎选型与标杆产品架构拆解</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">横向对比 <strong><code>llama.cpp</code> / <code>LiteRT-LM</code> / <code>MNN</code> / <code>ONNX Runtime</code> / <code>ExecuTorch</code> / Android AICore</strong> 的生态、包体、NPU/GPU 支持与迁移成本……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>横向对比 <strong><code>llama.cpp</code> / <code>LiteRT-LM</code> / <code>MNN</code> / <code>ONNX Runtime</code> / <code>ExecuTorch</code> / Android AICore</strong> 的生态、包体、NPU/GPU 支持与迁移成本</li><li>深度拆解 <strong><code>google-ai-edge/gallery</code></strong>（双运行时抽象、WorkManager 模型热分发、设备白名单、Skill/MCP 端侧化）与 <strong><code>pocketpal-ai</code></strong>（<code>deviceRules</code> 碎片化防 OOM、<code>generationLease</code> 并发互斥租约）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>精读 <code>gallery</code> 与 <code>pocketpal-ai</code> 核心模块，产出一份面向个人多模态助手的工程架构对照笔记</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>面对新业务场景能拿出有理有据的引擎选型矩阵，并能直接吸取成熟 C 端产品在碎片化安卓机型上的防坑经验</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="sub-divider"><span>多模态与核心能力</span></div>
+<div class="unit" id="S03">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">03</span><h3>Android Native/JNI 推理桥接工程</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q"><code>CMake</code> 交叉编译 Android <code>.so</code> 与 ABI（<code>arm64-v8a</code>）策略……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li><code>CMake</code> 交叉编译 Android <code>.so</code> 与 ABI（<code>arm64-v8a</code>）策略</li><li>JNI 句柄托管、跨界复制与引用寿命</li><li>C++ 逐 Token 回调安全桥接至 Kotlin <code>Flow</code></li><li><strong>取消与资源回收状态机</strong>（在 Prefill 与 Decode 阶段停止后立刻发起新请求，严格区分“界面停显”“底层退出”“缓存清理”“安全复用”）与 Native 崩溃排查（<code>ndk-stack</code>）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>二开 <code>llama.cpp/examples/llama.android</code>，植入请求代次标记与取消耗时探针，导出补丁入 <code>edge-ai/labs/llama-android-lab/</code></p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>独立定位“点停止后仍蹦旧字”究竟卡在底层计算、回调排队还是 UI 状态，并安全释放 C++ 句柄零泄漏</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S04">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">04</span><h3>端侧语音多模态管线方法论</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">声音数字化基础（PCM、采样率、位深、缓冲时长）与梅尔频谱直觉（不陷傅里叶证明）……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>声音数字化基础（PCM、采样率、位深、缓冲时长）与梅尔频谱直觉（不陷傅里叶证明）</li><li>VAD 端点检测（Silero VAD 阈值、前滚缓冲、尾部静音与改口停顿断句）</li><li>离线 ASR 选型方法论（<code>whisper.cpp</code> vs <strong><code>sherpa-onnx</code></strong> 的 SenseVoice/Zipformer 在中文、流式实时率 RTF 与内存上的本质差异）</li><li>长音频采集-消费解耦、分块重叠去重、队列背压与时间戳溯源</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>在 <code>multimodal-lab</code> 用同一段含“改口日期”的合成录音对照 <code>whisper.cpp</code> 与 <code>sherpa-onnx</code> 的延迟、漏字与时间区间精度</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>出现“改口那句没录进或没转出来”时，能用固定片段准确区分采集缺口、VAD 切早还是 ASR 识别错误</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S05">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">05</span><h3>端侧视觉多模态方法论</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q"><strong>纯 OCR（RapidOCR / PP-OCRv5）vs 手机端 VLM（2B–4B 视觉语言模型）</strong>的能力与成本边界……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li><strong>纯 OCR（RapidOCR / PP-OCRv5）vs 手机端 VLM（2B–4B 视觉语言模型）</strong>的能力与成本边界</li><li>VLM 识图机理直觉（图像切块 → 视觉编码器 ViT → Projector 投影为 Visual Tokens 与文本拼接）</li><li><strong>单张高分辨率图的 Visual Token 膨胀与 Prefill 爆炸</strong></li><li>手机拍白板/票据/文档的分辨率缩放、ROI 裁剪、内存峰值与「OCR 优先 + VLM 按需理解版面/图表」混合管线</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>用同一张含表格/手写标注的合成测试图，对照纯 OCR 与端侧 VLM 的输出结构、Token 消耗、首字耗时与峰值内存</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>拿到任意图像理解需求，能判断该用轻量 OCR 还是端侧 VLM，并能把单图推理耗时和内存压在手机可控范围内</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S06">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">06</span><h3>RAG 与本地检索通用方法论</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">把 RAG 作为独立通用架构方法论讲透：句向量 Embedding 表示与余弦/点积检索（区分生成词向量与检索向量）、切块策略（固定/结构/语义与重叠边界）、全文倒排（BM25/FTS5）vs 精确向量扫描 vs 近似索引（HNSW/IVF）vs RRF 混合排序与重排……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>把 RAG 作为独立通用架构方法论讲透：句向量 Embedding 表示与余弦/点积检索（区分生成词向量与检索向量）、切块策略（固定/结构/语义与重叠边界）、全文倒排（BM25/FTS5）vs 精确向量扫描 vs 近似索引（HNSW/IVF）vs RRF 混合排序与重排</li><li><strong>核心横向对比：云端企业 RAG vs 桌面端本地 RAG（大内存嵌入向量库 + 渐进 OCR + 大上下文）vs 移动端 RAG（低 RAM 下精确扫描/<code>sqlite-vec</code>/<code>AppSearch</code> 的数据量拐点、低功耗增量索引、版本水位线与删除防幻读）</strong></li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>在 <code>rag-mobile-lab</code> 构造小/中规模语料（含同义问法、人名专词、改口跨块与无答案题），实测 FTS5 与精确向量扫描的内存和耗时拐点</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>不再局限于单一框架写法，能根据业务语料规模和设备硬件决定检索架构，并一眼找出漏召回发生在哪一步</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S07">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">07</span><h3>端侧小模型可控推理与有据问答</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">为什么云端 30 轮强 Agent 搬到手机 1B–4B 小模型会格式崩坏和死循环……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>为什么云端 30 轮强 Agent 搬到手机 1B–4B 小模型会格式崩坏和死循环</li><li><strong>破局核心：GBNF / JSON Schema 约束解码（在采样前直接对非法 Token 做 Logit Masking）</strong></li><li>极窄上下文窗口的精确 Token 预算裁剪（防止把“更正/否定句”裁掉）</li><li>有据问答闭环（固定证据版本、内联引用复核、冲突并列与无依据拒答）</li><li>端侧短链路编排与 Android 工具桥（<code>Intent</code> / <code>AppFunctions</code>）及 LoRA 微调适用边界</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><ul><li>在 <code>llama.cpp</code> 开启与关闭 GBNF Grammar 对照同一批结构化摘要/待办提取任务</li><li>缩短输入预算制造“关键证据丢失”反例</li></ul></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>能让 1B–4B 小模型稳定输出 100% 合法的结构化数据，并能准确区分“没检到”“被截断”和“生成失真”</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="sub-divider"><span>移动端治理与自研落地</span></div>
+<div class="unit" id="S08">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">08</span><h3>多模型协同与移动端内存防线</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">录音（ASR）+ 识图（OCR/VLM）+ 检索（Embedding）+ 生成（SLM）多模型共存的物理内存账本（对齐权重映射、KV、工作区、托管堆与 Native）……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>录音（ASR）+ 识图（OCR/VLM）+ 检索（Embedding）+ 生成（SLM）多模型共存的物理内存账本（对齐权重映射、KV、工作区、托管堆与 Native）</li><li>驻留与调度策略对比（全常驻 vs 单重模型互斥租约 + 轻量模型按需保留）</li><li>Android LMK 机制与 <code>ComponentCallbacks2.onTrimMemory()</code> 主动降级卸载</li><li><strong>单进程线程隔离 vs 独立推理服务进程</strong>（崩溃隔离、IPC 复制与重连代价）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>在录音/识图与问答并发场景收紧内存预算，叠放多模型时间线实测峰值 PSS 与淘汰恢复代价</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>能为多模型手机 App 画出清晰的内存预算与优先级淘汰表，并能有依据地拍板是否拆分独立推理进程</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S09">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">09</span><h3>GB 级模型资产分发与设备分级治理</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">GB 级模型绝不打进 APK 的工程规范……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>GB 级模型绝不打进 APK 的工程规范</li><li>设备 RAM/SoC/ABI 自动画像与分层模型白名单（借鉴 <code>gallery</code> 与 <code>pocketpal</code>）</li><li><code>WorkManager</code> 后台断点续传、弱网/慢速检测与空间预检查</li><li>暂存写入 → SHA-256 完整性校验 → 最小输入兼容探测 → 原子切换默认版本与损坏回滚</li><li>清晰区分用户原声/原图与可清理的模型/索引缓存</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>注入截断模型文件与下载中途断网，验证旧模型与个人资料浏览/全文检索持续可用且不污染正式配置</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>独立设计可靠的大模型资产全生命周期管理，保证任何下载失败或坏包都不会让用户丢数据或卡死</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S10">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">10</span><h3>性能调优、热节流与真机量化评测体系</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">升级为<strong>端侧五维硬指标体系</strong>：① TTFT 分段拆解（排队/加载/检索/Prefill/首可见字）、② Decode 吞吐分位数、③ 峰值与驻留 PSS、④ <strong>5 分钟持续推理热节流曲线</strong>（对齐 <code>PowerManager.ThermalStatusListener</code>）、⑤ 识别/召回/引用/JSON 合法率质量分……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>升级为<strong>端侧五维硬指标体系</strong>：① TTFT 分段拆解（排队/加载/检索/Prefill/首可见字）、② Decode 吞吐分位数、③ 峰值与驻留 PSS、④ <strong>5 分钟持续推理热节流曲线</strong>（对齐 <code>PowerManager.ThermalStatusListener</code>）、⑤ 识别/召回/引用/JSON 合法率质量分</li><li>冷热口径控制与单变量对照（<code>Q4_0</code>/<code>Q4_K_M</code>/<code>Q8_0</code>、线程数、CPU/GPU/NPU）</li><li>分层归因与 Debug 压测面板物理隔离（Release 零残留）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>在 <code>edge-ai/benchmarks/</code> 跑通同一批合成样本的跨量化档位与跨线程数五维对照，沉淀脱敏真机报告</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>识别不公平的跑分对照，能用同条件真机数据决定某项“优化”究竟保留还是回退</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S11">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">11</span><h3>自研个人多模态知识助手架构与一致性</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q">综合 <code>S01–S10</code> 实测约束定型自研 Android 助手（Kotlin + Compose）：单向模块拓扑与显式资源所有权……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li>综合 <code>S01–S10</code> 实测约束定型自研 Android 助手（Kotlin + Compose）：单向模块拓扑与显式资源所有权</li><li>多模态数据一致性与权威版本水位线（原声/原图不可重建，机器转写/OCR/文本块/向量索引按版本可重做，人工校订防覆盖）</li><li>删除传播与进程中断幂等恢复</li><li>端侧全链路故障排查手册（文件坏、ABI 错、LMK 杀进程、Native 崩、回答幻觉）</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>依据 <a href="../../prototype/edge-ai/README.md">prototype/edge-ai/</a> 落地 <code>edge-ai/assistant-app/</code>，在飞行模式下验证录音+拍图→问答回溯原声/原图→删除重放迟到回调→重启恢复</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>独立交付并维护一款断网可用、结果可回溯原声/原图、异常可恢复、全程可观测的端侧多模态知识助手</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="unit" id="S12">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">12</span><h3>端云协同方法论与跨端桌面 Agent 协作留口</h3></div>
+    <span class="planned-tag">规划中</span>
+  </div>
+  <p class="q"><strong>端云分工四象限</strong>（隐私、延迟、离线刚需、算力与 Token 成本）：小需求、语音/识图预处理与本地轻问答走端侧，复杂长链路规划与重文档交付走云端旗舰模型……</p>
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4><ul><li><strong>端云分工四象限</strong>（隐私、延迟、离线刚需、算力与 Token 成本）：小需求、语音/识图预处理与本地轻问答走端侧，复杂长链路规划与重文档交付走云端旗舰模型</li><li>Hybrid Router 路由策略与离线降级</li><li>独立助手与外部桌面 Agent 的协作边界——保留标准结构化导出包与可选 HTTP/OpenAPI 接力契约，不提前耦合内部实现</li></ul></div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4><p>设计并验证“端侧意图路由与离线降级”契约测试，梳理未来“手机离线采集初筛 → 接力桌面 Agent 长任务”的最小协议清单</p></div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4><p>完整打通“纯端侧 → 端云协同 → 跨端 Agent 协作”的系统架构视野，并清楚何时该扩、何时该克制</p></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</section>
+  </article>
 </main>
 <script>
-const nav=[...document.querySelectorAll('nav a')];
-function active(){
- const cur=innerHeight+scrollY>=document.documentElement.scrollHeight-1 ? nav.at(-1) : nav.findLast(a=>document.querySelector(a.hash).getBoundingClientRect().top<155)||nav[0];
- nav.forEach(a=>{if(a===cur)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
+'use strict';
+const icons={
+  moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  sun:'M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  chev:'M9 6l6 6-6 6'
+};
+function ico(name){return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',ico(el.dataset.icon)));
+
+// Theme icon toggle
+const themeBtn=document.getElementById('themeBtn');
+function applyTheme(dark){
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  themeBtn.innerHTML=ico(dark?'sun':'moon');
+  themeBtn.setAttribute('aria-label',dark?'切换为浅色主题':'切换为深色主题');
 }
-addEventListener('scroll',active,{passive:true});active();
+const stored=(()=>{try{return localStorage.getItem('edge-ai-theme')}catch{return null}})();
+applyTheme(stored==='dark');
+themeBtn.onclick=()=>{
+  const next=document.documentElement.getAttribute('data-theme')!=='dark';
+  applyTheme(next);
+  try{localStorage.setItem('edge-ai-theme',next?'dark':'light')}catch{}
+};
+
+// Smooth accordions (both left sidebar categories & unit details)
+document.querySelectorAll('[data-acc]').forEach(acc=>{
+  const btn=acc.querySelector(':scope > button');
+  if(!btn)return;
+  btn.onclick=()=>{
+    const open=acc.classList.toggle('open');
+    btn.setAttribute('aria-expanded',String(open));
+  };
+});
+
+// Active sidebar link tracking on scroll
+const navLinks=[...document.querySelectorAll('.nav-item')];
+function syncActive(){
+  const bottom=innerHeight+scrollY>=document.documentElement.scrollHeight-6;
+  const cur=bottom
+    ? navLinks.at(-1)
+    : navLinks.findLast(a=>{
+        const el=document.querySelector(a.getAttribute('href'));
+        return el&&el.getBoundingClientRect().top<=130;
+      })||navLinks[0];
+  navLinks.forEach(a=>{
+    if(a===cur)a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll',syncActive,{passive:true});
+syncActive();
 </script>
 </body>
 </html>

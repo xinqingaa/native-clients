@@ -101,4 +101,4 @@
 
 ## 平台落地边界
 
-本文件规定视觉语义与信息层级，不规定实现 API。Android 阶段以 XML/View 为主体（含自定义 Canvas K 线、RecyclerView 高频局部刷新、多图 Feed 与 `ViewPager2 + Media3` 短视频），交易弹层/订单时间线/设置与 Debug 面板采用 Fragment 承载 `ComposeView`，共用同一套 XML 颜色 Token 与运行时涨跌色偏好，具体边界见[架构方案](architecture.md)。原型（`prototype/index.html`）作为高保真视觉与交互参照，原生端按平台习惯与性能约束落地。
+本文件规定视觉语义与信息层级，不规定实现 API。Android 阶段以 XML/View 为主体（含自定义 Canvas K 线、RecyclerView 高频局部刷新、多图 Feed 与 `ViewPager2 + Media3` 短视频），交易弹层/订单时间线/设置与 Debug 面板采用 Fragment 承载 `ComposeView`，共用同一套 XML 颜色 Token 与运行时涨跌色偏好，具体边界见[架构方案](architecture.md)。原型（`prototype/harbor/index.html`）作为高保真视觉与交互参照，原生端按平台习惯与性能约束落地。

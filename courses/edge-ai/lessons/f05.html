@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>对话越长越吃内存：KV-Cache 账本 · 端侧 AI</title>
+<style>
+:root{
+  --canvas:#f1f3f5;--paper:#ffffff;--muted:#f6f8fa;--code-bg:#f4f6f8;
+  --ink:#16242f;--body:#2c3b47;--soft:#576775;--quiet:#6b7b89;--rule:#dfe5ea;
+  --accent:#006d64;--accent-hover:#005750;--tint:#ddf3ed;
+  --read:#2c5aa0;--read-bg:#eaf1fc;--warm:#9a4e1c;--warm-bg:#fff4df;
+  --danger:#c23342;--danger-bg:#fdecef;
+  --shadow:0 1px 4px rgba(20,38,52,.07),0 0 0 1px rgba(24,48,64,.05);
+  --lift:0 10px 30px rgba(15,35,50,.16),0 0 0 1px rgba(24,48,64,.08);
+  --fast:150ms;--mid:230ms;--slow:280ms;--ease:cubic-bezier(.22,.72,.25,1);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --size:17px;--l:clamp(244px,19.5vw,300px);--r:clamp(224px,18vw,280px);--top:58px;
+}
+html[data-theme="dark"]{
+  --canvas:#0e1419;--paper:#151d24;--muted:#1b252e;--code-bg:#11181f;
+  --ink:#e7eff5;--body:#c8d5df;--soft:#95a7b6;--quiet:#7f93a3;--rule:#273440;
+  --accent:#2ec4b6;--accent-hover:#45d6c8;--tint:rgba(46,196,182,.16);
+  --read:#6ea8fe;--read-bg:rgba(110,168,254,.14);--warm:#f2b068;--warm-bg:rgba(242,176,104,.13);
+  --danger:#f47b87;--danger-bg:rgba(244,123,135,.14);
+  --shadow:0 1px 6px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.05);
+  --lift:0 12px 36px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--ink);background:var(--canvas);font:14px/1.55 var(--sans);font-variant-numeric:tabular-nums;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit;accent-color:var(--accent)}
+button,a,select{touch-action:manipulation;cursor:pointer}
+button{padding:0;background:none;border:0}
+a{color:var(--accent);text-underline-offset:4px}
+:focus-visible{outline:2.5px solid var(--read);outline-offset:2px}
+button:disabled{opacity:.36;cursor:default}
+svg.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.flex,.tool,.navlink,.cat-trigger,.jump{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+
+/* Top bar & reading progress */
+#progress{position:fixed;top:0;left:0;height:2.5px;width:0;background:var(--accent);z-index:30;transition:width 90ms linear}
+#top{height:var(--top);padding:0 16px;position:relative;user-select:none}
+.brand{font-size:15px;letter-spacing:-.2px;color:var(--ink);font-weight:700;text-decoration:none;gap:8px}
+.brand .ico{color:var(--accent);width:22px;height:22px}
+.crumb{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.crumb b{color:var(--accent);font-weight:650;margin-right:6px}
+.line{width:1px;height:16px;background:var(--rule);margin:0 4px}
+.tool{justify-content:center;width:34px;height:34px;border-radius:9px;color:var(--soft);flex:none;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.tool:hover:not(:disabled),.tool[aria-expanded=true],.navlink:hover,.cat-trigger:hover,.jump:hover{background:rgba(100,126,145,.12);color:var(--ink)}
+.tools{gap:4px}
+#tip{position:fixed;z-index:60;background:var(--paper);color:var(--ink);padding:5px 10px;border:1px solid var(--rule);font-size:12px;box-shadow:var(--lift);border-radius:7px;pointer-events:none}
+#type{position:absolute;right:58px;top:52px;z-index:25;background:var(--paper);padding:8px 10px;box-shadow:var(--lift);border-radius:12px;border:1px solid var(--rule)}
+#type output{width:54px;text-align:center;font:13px var(--mono)}
+
+/* Three-pane workspace with smooth drawer transitions */
+main{position:fixed;inset:var(--top) var(--r) 12px var(--l);border-radius:16px;background:var(--paper);box-shadow:var(--shadow);overflow:hidden;transition:left var(--mid) var(--ease),right var(--mid) var(--ease),inset var(--mid) var(--ease),border-radius var(--mid) var(--ease)}
+.panel{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;scrollbar-width:thin}
+article{max-width:880px;padding:clamp(28px,3.2vw,52px) clamp(22px,3.2vw,48px) 22vh;margin:auto}
+
+#library,#outline{position:fixed;top:var(--top);bottom:12px;overflow:auto;padding:12px 12px 24px;scrollbar-width:thin;transition:transform var(--mid) var(--ease),opacity var(--mid) var(--ease),visibility var(--mid) var(--ease)}
+#library{left:0;width:var(--l)}
+#outline{right:0;width:var(--r);padding-inline:14px}
+body:not(.left) #library{transform:translateX(-18px);opacity:0;pointer-events:none;visibility:hidden}
+body:not(.right) #outline{transform:translateX(18px);opacity:0;pointer-events:none;visibility:hidden}
+body:not(.left) main{left:12px}
+body:not(.right) main{right:12px}
+
+.asidehead{padding:2px 10px 12px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--quiet)}
+.asidehead .tool{display:none}
+.navlink,.cat-trigger,.jump{border-radius:9px;color:var(--body);text-decoration:none;min-height:35px;padding:7px 10px;line-height:1.42;font-size:13.5px;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.navlink.map{font-weight:600;margin-bottom:10px;background:var(--paper);box-shadow:var(--shadow)}
+
+/* Smooth Accordion (used in Left Categories & QA Cards) */
+.cat-group{margin:6px 0}
+.cat-trigger{width:100%;font-weight:650;font-size:13.5px;color:var(--ink);padding:8px 9px;justify-content:space-between;text-align:left}
+.cat-meta{display:flex;align-items:center;gap:6px;color:var(--quiet);font-size:12px;font-family:var(--mono);font-weight:600}
+.cat-chev{display:inline-flex;color:var(--quiet);transition:transform var(--mid) var(--ease)}
+.cat-chev .ico{width:14px;height:14px}
+[data-acc].open > .cat-trigger .cat-chev,[data-acc].open > .qa-trigger .qa-chev{transform:rotate(90deg);color:var(--accent)}
+.acc-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--mid) var(--ease),opacity var(--fast) var(--ease)}
+[data-acc].open > .acc-panel{grid-template-rows:1fr;opacity:1}
+.acc-inner{overflow:hidden;min-height:0}
+.cat-list{padding:2px 0 4px}
+.cat-sub{padding:10px 10px 4px;font-size:11.5px;font-weight:650;color:var(--quiet);letter-spacing:.03em}
+
+#library .navlink{padding:6px 9px 6px 10px;color:var(--soft);font-size:13px;gap:8px;align-items:flex-start}
+#library .navlink .cid{font:600 11.5px/1.6 var(--mono);color:var(--quiet);min-width:20px;flex:none}
+#library .navlink.planned{opacity:.76}
+#library .navlink.planned::after{content:"大纲";margin-left:auto;font-size:11px;color:var(--quiet);border:1px solid var(--rule);border-radius:5px;padding:0 5px;flex:none}
+#library .navlink.live::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto;margin-top:6px;flex:none}
+#library .navlink[aria-current]{background:var(--tint);color:var(--accent);font-weight:650}
+#library .navlink[aria-current] .cid{color:inherit}
+
+/* Right Outline with smooth gliding highlight pill */
+#toc{position:relative}
+#tocPill{position:absolute;left:0;right:0;top:0;height:32px;border-radius:9px;background:var(--tint);z-index:0;opacity:0;pointer-events:none;transition:transform var(--mid) var(--ease),height var(--mid) var(--ease),opacity var(--fast) var(--ease)}
+.jump{position:relative;z-index:1;min-height:32px;padding:6px 9px;color:var(--soft);font-size:13px;align-items:flex-start;gap:7px}
+.jump:hover{background:rgba(100,126,145,.09)}
+.jump[aria-current]{color:var(--accent);font-weight:650;background:transparent!important}
+.jump[aria-current] small{color:inherit}
+.jump small{font:600 11px/1.65 var(--mono);color:var(--quiet);min-width:18px;flex:none}
+.jump.h3{padding-left:26px;font-size:12.5px}
+.jump.diagram,.jump.widget{padding-left:22px;font-size:12.5px;color:var(--read)}
+.jump.widget{color:var(--accent)}
+.jump .ico{width:14px;height:14px;margin-top:2px;flex:none}
+
+/* Immersive focus & modal shade */
+#shade{position:fixed;inset:0;z-index:20;background:rgba(12,24,34,.42);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity var(--mid) var(--ease)}
+#exit{position:fixed;top:14px;right:16px;background:var(--paper);box-shadow:var(--lift);z-index:20;display:none;border:1px solid var(--rule)}
+body.focus #top{display:none}
+body.focus #library,body.focus #outline{transform:translateX(0);opacity:0;pointer-events:none;visibility:hidden}
+body.focus main{inset:0;border-radius:0;box-shadow:none}
+body.focus #exit{display:flex}
+
+/* Article Header & Typography */
+.art-head{padding-bottom:24px;border-bottom:1px solid var(--rule);margin-bottom:28px}
+.art-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.badge{font:600 12px var(--sans);padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--accent)}
+.badge-soft{font:500 12px var(--sans);padding:3px 10px;border-radius:999px;background:var(--muted);color:var(--soft);border:1px solid var(--rule)}
+h1{margin:0;font-size:clamp(27px,3.1vw,36px);letter-spacing:-.03em;line-height:1.3;color:var(--ink)}
+.art-lead{margin:14px 0 0;font-size:calc(var(--size) + .5px);line-height:1.85;color:var(--soft)}
+h2{font-size:22px;letter-spacing:-.02em;line-height:1.4;margin:44px 0 14px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink)}
+h3{font-size:18px;line-height:1.45;margin:28px 0 10px;color:var(--ink)}
+h4{font-size:16px;margin:20px 0 8px;color:var(--ink)}
+p,article li{font-size:var(--size);line-height:1.92;color:var(--body);margin:13px 0;overflow-wrap:anywhere}
+article ul,article ol{padding-left:24px;margin:12px 0}
+article li{margin:6px 0}
+strong{color:var(--ink);font-weight:650}
+article code{font:0.87em/1.4 var(--mono);background:var(--muted);color:var(--ink);padding:2px 6px;border-radius:5px;border:1px solid var(--rule)}
+article [id]{scroll-margin-top:24px}
+hr.section-rule{border:0;border-top:1px solid var(--rule);margin:34px 0}
+
+/* Callouts & Blockquotes */
+blockquote{margin:18px 0;padding:12px 18px;border-left:3.5px solid var(--accent);background:var(--muted);border-radius:0 10px 10px 0}
+blockquote p:first-child{margin-top:0}blockquote p:last-child{margin-bottom:0}
+.callout{margin:20px 0;padding:14px 18px;border-radius:12px;border:1px solid var(--rule);border-left-width:4px;background:var(--muted)}
+.callout-title{font-weight:700;font-size:14px;margin-bottom:6px;letter-spacing:.01em}
+.callout-body p{font-size:calc(var(--size) - 1px);line-height:1.8;margin:6px 0}
+.callout-body p:first-child{margin-top:0}.callout-body p:last-child{margin-bottom:0}
+.callout-note{border-left-color:var(--read);background:var(--read-bg)}.callout-note .callout-title{color:var(--read)}
+.callout-tip{border-left-color:var(--accent);background:var(--tint)}.callout-tip .callout-title{color:var(--accent)}
+.callout-important{border-left-color:var(--accent)}.callout-important .callout-title{color:var(--ink)}
+.callout-warning{border-left-color:var(--warm);background:var(--warm-bg)}.callout-warning .callout-title{color:var(--warm)}
+
+/* Tables */
+.tablewrap{overflow:auto;margin:20px 0;border:1px solid var(--rule);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.65}
+th,td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{background:var(--muted);font-weight:650;color:var(--ink);white-space:nowrap}
+td{color:var(--body)}
+
+/* Code Blocks & Math Blocks */
+.code-block{margin:20px 0;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--code-bg)}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--muted);border-bottom:1px solid var(--rule);font-size:12px;color:var(--soft)}
+.code-lang{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.copy-btn{font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--rule);background:var(--paper);color:var(--body)}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.code-block pre{margin:0;padding:15px 16px;overflow:auto;font:13.5px/1.68 var(--mono);color:var(--ink)}
+.code-block pre code{background:none;border:0;padding:0;font:inherit;color:inherit}
+.tok-kw{color:#0b5cad;font-weight:600}.tok-str{color:#0c7c59}.tok-com{color:#738494;font-style:italic}.tok-num{color:#b45309}
+html[data-theme="dark"] .tok-kw{color:#79c0ff}html[data-theme="dark"] .tok-str{color:#56d364}html[data-theme="dark"] .tok-com{color:#8b949e}html[data-theme="dark"] .tok-num{color:#f2cc60}
+.math-block{margin:20px 0;padding:16px 20px;border-radius:12px;background:var(--muted);border:1px solid var(--rule);border-left:3.5px solid var(--read)}
+.math-title{font-size:13px;font-weight:650;color:var(--read);margin-bottom:8px}
+.math-body{font:500 14.5px/1.9 var(--mono);color:var(--ink);overflow-x:auto}
+
+/* Direct Full-Width Static Diagrams + Click-to-Zoom + Gallery Lightbox */
+.diagram-fig{margin:26px 0}
+.diagram-stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--rule);background:#f8fafc;cursor:zoom-in;transition:box-shadow var(--mid) var(--ease),border-color var(--mid) var(--ease)}
+.diagram-stage:hover{border-color:var(--accent);box-shadow:var(--lift)}
+.diagram-stage > img{display:block;width:100%;height:auto}
+.zoom-fab{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.92);color:#576775;border:1px solid #d5dfe7;box-shadow:0 2px 8px rgba(15,35,50,.1);display:flex;align-items:center;justify-content:center;opacity:.75;transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease),background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.zoom-fab svg.ico{width:14px;height:14px;stroke-width:1.9}
+.diagram-stage:hover .zoom-fab,.zoom-fab:focus-visible{opacity:1;transform:scale(1.04);background:#ffffff;color:#006d64}
+.diagram-fig figcaption{margin:10px 4px 0;font-size:13.5px;line-height:1.75;color:var(--soft);text-align:center}
+
+#lightbox{position:fixed;inset:0;z-index:55;background:rgba(10,18,26,.82);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity var(--mid) var(--ease)}
+#lightbox.open{opacity:1;pointer-events:auto}
+.lb-card{background:#fff;border-radius:16px;max-width:min(1480px,96vw);max-height:92vh;width:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.45);transform:scale(.96);transition:transform var(--mid) var(--ease)}
+#lightbox.open .lb-card{transform:scale(1)}
+.lb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px 10px 18px;border-bottom:1px solid #e2e8f0;color:#16242f;font-size:14px}
+.lb-title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-ctrls{display:flex;align-items:center;gap:6px;flex:none}
+.lb-count{font:600 12.5px var(--mono);color:#576775;padding:0 6px}
+.lb-btn{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#2c3b47;background:#f3f6f8;border:1px solid #dfe5ea;transition:background var(--fast),color var(--fast)}
+.lb-btn:hover:not(:disabled){background:#ddf3ed;color:#006d64;border-color:#9dd6cc}
+.lb-body{position:relative;padding:14px 18px 18px;overflow:auto;background:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lb-body img{width:100%;max-width:1400px;height:auto;display:block}
+.lb-cap{font-size:13.5px;color:#576775;text-align:center;max-width:960px;line-height:1.6}
+
+/* Interactive Widgets */
+.widget-stage{margin:26px 0;border:1px solid var(--rule);border-radius:15px;padding:20px;background:var(--paper);box-shadow:var(--shadow)}
+.widget-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.widget-badge{font:600 11.5px var(--mono);color:var(--accent);background:var(--tint);padding:2px 8px;border-radius:6px}
+.widget-title{font-weight:700;font-size:15.5px;color:var(--ink)}
+.segment{display:inline-flex;gap:2px;padding:3px;background:var(--muted);border:1px solid var(--rule);border-radius:9px}
+.segment button{padding:5px 12px;border-radius:7px;font-size:12.5px;color:var(--soft);font-weight:500;transition:background var(--fast),color var(--fast)}
+.segment button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow);font-weight:650}
+.readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--muted);border:1px solid var(--rule);padding:12px 0;border-radius:10px;margin-top:14px}
+.readouts div{text-align:center;color:var(--soft);font-size:12.5px;padding:0 8px}
+.readouts div+div{border-left:1px solid var(--rule)}
+.readouts b{display:block;color:var(--ink);font:700 20px/1.45 var(--mono)}
+.readouts div:first-child b{color:var(--accent)}
+.playbar{margin-top:12px;gap:8px;display:flex;align-items:center}
+.playbar input[type=range]{flex:1;min-width:60px}
+.playbar output{font:600 13px var(--mono);min-width:44px;text-align:right;color:var(--soft)}
+.play-primary{background:var(--accent)!important;color:#fff!important;border-radius:50%!important}
+.widget-cap{margin:12px 0 0;font-size:13.5px;line-height:1.75;color:var(--soft)}
+
+/* Collapsible QA Cards (smooth accordion) */
+.qa-card{margin:14px 0;border:1px solid var(--rule);border-radius:12px;background:var(--muted);overflow:hidden;transition:border-color var(--fast)}
+.qa-card.open{border-color:var(--accent)}
+.qa-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;font-weight:650;font-size:15px;color:var(--ink);text-align:left;line-height:1.6;transition:background var(--fast)}
+.qa-trigger:hover{background:rgba(100,126,145,.07)}
+.qa-card.open > .qa-trigger{background:var(--paper);border-bottom:1px solid var(--rule)}
+.qa-q{flex:1;min-width:0}
+.qa-chev{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:var(--paper);border:1px solid var(--rule);color:var(--soft);flex:none;transition:transform var(--mid) var(--ease),color var(--fast),border-color var(--fast)}
+.qa-card.open > .qa-trigger .qa-chev{border-color:var(--accent);background:var(--tint)}
+.qa-chev .ico{width:14px;height:14px}
+.qa-body{padding:14px 18px;background:var(--paper)}
+.qa-body p,.qa-body li{font-size:calc(var(--size) - 1px);line-height:1.85;margin:8px 0}
+.qa-body p:first-child{margin-top:0}.qa-body p:last-child{margin-bottom:0}
+
+/* Footer navigation */
+.art-foot{margin-top:44px;padding-top:22px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.foot-card{flex:1;min-width:210px;padding:14px 16px;border-radius:12px;border:1px solid var(--rule);background:var(--muted);text-decoration:none;color:var(--ink);display:block;transition:border-color var(--fast)}
+.foot-card:hover{border-color:var(--accent)}
+.foot-card small{display:block;font-size:12px;color:var(--soft);margin-bottom:4px}
+.foot-card strong{font-size:14.5px}
+
+/* Widget 1: KV-Trace 7-step grid */
+.kv-grid{margin:12px 0 0;display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));grid-template-rows:38px 18px 42px 42px 22px 48px;gap:5px;text-align:center}
+.kv-grid>*{display:grid;align-content:center;justify-items:center;min-width:0}
+.kv-axis{font:600 12.5px var(--mono);color:var(--soft)}
+.kv-tok{font-size:16.5px;font-weight:700;background:var(--muted);border-radius:8px;color:var(--ink)}
+.kv-tok.here{background:var(--ink);color:var(--paper)}
+.kv-tok.gone{opacity:.38}
+.kv-vec{border-radius:7px;font:600 13.5px var(--mono)}
+.kv-vec.saved{background:var(--read-bg);color:var(--read)}
+.kv-vec.fresh{background:var(--tint);color:var(--accent)}
+.kv-vec.blank{background:var(--muted);color:var(--quiet);opacity:.6}
+.kv-arrow{color:var(--accent)}
+.kv-arrow svg.ico{width:15px;height:17px}
+.kv-enter{animation:kvDrop var(--slow) var(--ease)}
+@keyframes kvDrop{from{opacity:.15;transform:translateY(-7px)}}
+.kv-weight{font:600 12px var(--mono);color:var(--body);gap:3px;align-content:end}
+.kv-stem{width:54%;height:26px;display:flex;align-items:end}
+.kv-stem i{display:block;width:100%;height:var(--bar,0%);background:var(--read);border-radius:3px 3px 1px 1px;transition:height var(--mid) var(--ease)}
+.kv-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 10px;font-size:12.5px;color:var(--soft)}
+.kv-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.swatch-saved{background:var(--read)}.swatch-fresh{background:var(--accent)}
+.kv-qvec{margin-left:auto;font:600 13px var(--mono);color:var(--ink);background:var(--muted);padding:2px 9px;border-radius:6px;border:1px solid var(--rule)}
+.kv-narration{min-height:46px;padding:10px 14px;border-radius:9px;background:var(--muted);border:1px solid var(--rule);font-size:13.5px;line-height:1.65;color:var(--body)}
+
+/* Widget 2: Mobile Memory Budget Sandbox */
+.preset-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.preset-btn{padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:500;border:1px solid var(--rule);background:var(--muted);color:var(--body)}
+.preset-btn:hover{border-color:var(--accent);color:var(--ink)}
+.preset-btn[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:650}
+.budget-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.budget-grid label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--soft);font-weight:500}
+.budget-grid select{padding:7px 9px;border-radius:8px;border:1px solid var(--rule);background:var(--muted);color:var(--ink);font-size:13px}
+.slider-row{margin:16px 0 12px}
+.slider-row label{font-size:13px;color:var(--soft);font-weight:500}
+.slider-row output{font:600 13.5px var(--mono);color:var(--ink)}
+.slider-row input[type=range]{display:block;width:100%;margin-top:8px}
+.formula-out{padding:13px 16px;border-radius:10px;background:var(--muted);border:1px solid var(--rule);font:13.5px/1.85 var(--mono);color:var(--body);min-height:84px;overflow-wrap:anywhere}
+.formula-out b{color:var(--accent);font-size:15px}
+.stack-box{margin-top:14px;padding:15px 16px;border-radius:12px;border:1px solid var(--rule);background:var(--muted)}
+.stack-head{gap:10px;flex-wrap:wrap;font-size:13.5px;margin-bottom:10px}
+.stack-total{font:700 16px var(--mono);color:var(--ink)}
+.stack-bar{height:26px;border-radius:7px;overflow:hidden;display:flex;background:var(--paper);border:1px solid var(--rule)}
+.stack-bar>div{height:100%;transition:width var(--fast) var(--ease)}
+.sb-w{background:#2c5aa0}
+.sb-u{background:#006d64}
+.sb-r{background:repeating-linear-gradient(125deg,#cfe0f7,#cfe0f7 5px,#eef4fc 5px,#eef4fc 9px)}
+html[data-theme="dark"] .sb-r{background:repeating-linear-gradient(125deg,#2a4365,#2a4365 5px,#1e2f46 5px,#1e2f46 9px)}
+.sb-o{background:#64748b}
+.stack-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:var(--soft)}
+.stack-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.sw-w{background:#2c5aa0}.sw-u{background:#006d64}.sw-r{background:#8fb5e8}.sw-o{background:#64748b}
+.stack-legend b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.phone-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.tier-card{padding:9px 11px;border-radius:9px;border:1px solid var(--rule);background:var(--paper);font-size:12.5px;line-height:1.5}
+.tier-card b{display:block;font-size:13px;margin-bottom:2px}
+.tier-ok{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+.tier-warn{border-color:var(--warm);background:var(--warm-bg);color:var(--warm)}
+.tier-bad{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+
+@media(max-width:740px){
+  .budget-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .phone-tiers{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .kv-grid{grid-template-columns:32px repeat(7,minmax(0,1fr));gap:3px;grid-template-rows:33px 16px 42px 42px 20px 44px}
+  .kv-axis,.kv-weight{font-size:11px}
+  .kv-vec{font-size:11.5px;white-space:pre-line}
+  .kv-qvec{margin-left:0}
+}
+
+/* Responsive breakpoints */
+@media(max-width:1159px){
+ main,body:not(.left) main,body:not(.right) main{left:10px;right:10px}
+ #library,#outline{top:0;bottom:0;background:var(--paper);z-index:25;box-shadow:var(--lift)}
+ #library,#outline{width:min(320px,88vw)}
+ #library{border-radius:0 16px 16px 0}
+ #outline{border-radius:16px 0 0 16px}
+ body:not(.left) #library{transform:translateX(-100%);opacity:1}
+ body:not(.right) #outline{transform:translateX(100%);opacity:1}
+ .asidehead .tool{display:flex}
+ body:is(.left,.right) #shade{opacity:1;pointer-events:auto}
+ body.focus main{inset:0}
+}
+@media(max-width:650px){
+ :root{--top:54px;--size:16px}
+ #top{padding:0 10px}.crumb{display:none}
+ main,body:not(.left) main,body:not(.right) main{left:6px;right:6px;bottom:6px;border-radius:12px}
+ .panel{scrollbar-gutter:auto}
+ article{padding:24px 16px 18vh}
+ h1{font-size:25px}h2{font-size:20px}h3{font-size:17px}
+ .widget-stage{padding:14px 12px}
+ .readouts div{font-size:11.5px}.readouts b{font-size:17px}
+ body.focus main{inset:0;border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header id="top" class="flex between">
+  <div class="flex" style="min-width:0">
+    <button class="tool" data-icon="left" aria-label="课程目录" aria-controls="library" id="leftBtn"></button>
+    <span class="line"></span>
+    <a href="../index.html" class="flex brand" data-icon="logo">端侧 AI</a>
+    <span class="line"></span>
+    <div class="crumb"><b>基础底座</b>对话越长越吃内存：KV-Cache 账本</div>
+  </div>
+  <div class="flex tools">
+    <button class="tool" aria-label="切换深浅色主题" id="themeBtn"></button>
+    <button class="tool" aria-label="调整阅读字号" id="typeBtn" aria-expanded="false" aria-controls="type">Aa</button>
+    <button class="tool" data-icon="expand" aria-label="沉浸阅读" id="focus"></button>
+    <span class="line"></span>
+    <button class="tool" data-icon="right" aria-label="本篇大纲" aria-controls="outline" id="rightBtn"></button>
+  </div>
+  <div id="type" class="flex" hidden>
+    <button class="tool" id="minus" aria-label="缩小字号">A−</button>
+    <output id="font"></output>
+    <button class="tool" id="plus" aria-label="放大字号">A+</button>
+  </div>
+</header>
+<div id="shade" aria-hidden="true"></div>
+
+<aside id="library" aria-label="课程目录" tabindex="-1">
+  <div class="flex between asidehead">课程目录<button class="tool" data-icon="close" aria-label="关闭目录" data-close></button></div>
+  <a href="../index.html" class="navlink map" data-icon="map">20 篇课程地图</a>
+  <nav aria-label="阶段与专题">
+<div class="cat-group open" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="true">
+    <span>基础底座</span>
+    <span class="cat-meta">8<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+      <a class="navlink planned" href="../index.html#F01"><span class="cid">01</span><span>手机上到底能跑什么 AI？</span></a>
+      <a class="navlink planned" href="../index.html#F02"><span class="cid">02</span><span>一段文字怎么变成能算的数字？</span></a>
+      <a class="navlink planned" href="../index.html#F03"><span class="cid">03</span><span>模型为什么能“读懂上下文”？</span></a>
+      <a class="navlink planned" href="../index.html#F04"><span class="cid">04</span><span>回答为什么是一个字一个字蹦出来的？</span></a>
+      <a class="navlink live" href="#intro" aria-current="page"><span class="cid">05</span><span>对话越长越吃内存：KV-Cache 账本</span></a>
+      <a class="navlink planned" href="../index.html#F06"><span class="cid">06</span><span>6GB 的模型是怎么塞进手机的？</span></a>
+      <a class="navlink planned" href="../index.html#F07"><span class="cid">07</span><span>模型文件怎么变成手机里的运行进程？</span></a>
+      <a class="navlink planned" href="../index.html#F08"><span class="cid">08</span><span>手机里的 CPU、GPU、NPU 谁在干活？</span></a>
+  </div></div></div>
+</div>
+<div class="cat-group" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="false">
+    <span>核心场景方法论</span>
+    <span class="cat-meta">12<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+      <div class="cat-sub">开源拆解</div>
+      <a class="navlink planned" href="../index.html#S01"><span class="cid">01</span><span>`llama.cpp` 核心源码拆解</span></a>
+      <a class="navlink planned" href="../index.html#S02"><span class="cid">02</span><span>主流端侧引擎选型与标杆产品架构拆解</span></a>
+      <div class="cat-sub">多模态与核心能力</div>
+      <a class="navlink planned" href="../index.html#S03"><span class="cid">03</span><span>Android Native/JNI 推理桥接工程</span></a>
+      <a class="navlink planned" href="../index.html#S04"><span class="cid">04</span><span>端侧语音多模态管线方法论</span></a>
+      <a class="navlink planned" href="../index.html#S05"><span class="cid">05</span><span>端侧视觉多模态方法论</span></a>
+      <a class="navlink planned" href="../index.html#S06"><span class="cid">06</span><span>RAG 与本地检索通用方法论</span></a>
+      <a class="navlink planned" href="../index.html#S07"><span class="cid">07</span><span>端侧小模型可控推理与有据问答</span></a>
+      <div class="cat-sub">移动端治理与自研落地</div>
+      <a class="navlink planned" href="../index.html#S08"><span class="cid">08</span><span>多模型协同与移动端内存防线</span></a>
+      <a class="navlink planned" href="../index.html#S09"><span class="cid">09</span><span>GB 级模型资产分发与设备分级治理</span></a>
+      <a class="navlink planned" href="../index.html#S10"><span class="cid">10</span><span>性能调优、热节流与真机量化评测体系</span></a>
+      <a class="navlink planned" href="../index.html#S11"><span class="cid">11</span><span>自研个人多模态知识助手架构与一致性</span></a>
+      <a class="navlink planned" href="../index.html#S12"><span class="cid">12</span><span>端云协同方法论与跨端桌面 Agent 协作留口</span></a>
+  </div></div></div>
+</div>
+  </nav>
+</aside>
+
+<aside id="outline" aria-label="本篇大纲" tabindex="-1">
+  <div class="flex between asidehead">本篇大纲<button class="tool" data-icon="close" aria-label="关闭大纲" data-close></button></div>
+  <nav id="toc" aria-label="文内章节与互动定位"><div id="tocPill" aria-hidden="true"></div></nav>
+</aside>
+
+<button class="tool" data-icon="collapse" aria-label="退出沉浸阅读" id="exit"></button>
+
+<main>
+  <div class="panel" id="scroller" tabindex="0">
+    <article>
+      <header class="art-head" id="intro">
+        <div class="art-meta">
+          <span class="badge">基础底座 · 05</span>
+          <span class="badge-soft">满配示例篇</span>
+        </div>
+        <h1>对话越长越吃内存：KV-Cache 账本</h1>
+        <p class="art-lead">同一个 1.8 GB 的 3B 量化模型，在手机上短对话秒回且稳稳占 2.2 GB；一旦多聊十几轮或贴进一份长资料，不仅吐字越来越慢，切一下后台回来 App 甚至直接被 Android LMK 杀掉。这多出来的内存究竟是谁吃掉的？缓存命中后，历史真的就“不用再算”了吗？</p>
+      </header>
+<div class="callout callout-important" role="note"><div class="callout-title">本篇核心判断</div><div class="callout-body"><p>熟悉客户端或服务端缓存的工程师，很容易把 <strong>KV-Cache 命中</strong> 误解成“拿旧结果直接返回、不用再碰历史”。在自回归大模型里恰恰相反：<strong>KV-Cache 省掉的是重新制作历史 K/V 向量的计算，但每生成一个新的 Token，新位置的查询向量依然必须把整段历史 K/V 从手机内存完整读出来算一遍注意力</strong>。缓存把“重复算力灾难”换成了“随对话长度线性膨胀的物理内存与带宽账单”。</p></div></div>
+<h2 id="sec-1" data-outline="h2" data-name="一、从一个 4 字小例子看清：每一步到底在重复算什么？">一、从一个 4 字小例子看清：每一步到底在重复算什么？</h2>
+<p>先把复杂参数全部拿掉——只看模型里的<strong>一层、一个注意力头</strong>，并且为了方便手算，假定每个字就是一个 Token，每个位置的向量只有 <strong>2 个数</strong>。</p>
+<p>假设模型已经读过“我爱北”，现在追加第 4 个字“京”。在注意力层里，每一个位置都会经由三组权重矩阵投影出三份向量：</p>
+<ul><li><strong>Q（Query，查询）</strong>：代表“当前这个位置正在找什么信息”；</li><li><strong>K（Key，键）</strong>：代表“我这个位置能提供哪类线索，供别人打分匹配”；</li><li><strong>V（Value，值）</strong>：代表“如果别人觉得我相关，我实际交出去的内容载荷”。</li></ul>
+<p>当处理到第 4 个字“京”时，模型要用“京”的查询向量 <code>q</code> 去和前 4 个位置（我、爱、北、京）各自的 <code>K</code> 逐一做点积打分，经过 Softmax 归一化变成百分比权重，再按这组权重把 4 个 <code>V</code> 加权混合成“京”在这一层的输出。</p>
+<p>为了让你能用笔直接验算，我们取缩放后的查询向量 <code>q = [1, 0]</code>（标准缩放点积注意力会除以每头维度的平方根，这里提前并进 <code>q</code> 里）。于是 <code>q</code> 与任意 <code>K = [k1, k2]</code> 的点积恰好等于 <code>k1</code>：</p>
+<div class="tablewrap"><table><thead><tr><th style="text-align:center">位置</th><th style="text-align:center">Token</th><th style="text-align:center">Key 向量 <code>K</code></th><th style="text-align:center">Value 向量 <code>V</code></th><th style="text-align:center">点积得分 <code>q · K</code></th><th style="text-align:center"><code>exp(得分)</code></th><th style="text-align:center">注意力权重（Softmax）</th></tr></thead><tbody><tr><td style="text-align:center">1</td><td style="text-align:center">我</td><td style="text-align:center"><code>[0, 1]</code></td><td style="text-align:center"><code>[1, 0]</code></td><td style="text-align:center"><code>0</code></td><td style="text-align:center"><code>1.00</code></td><td style="text-align:center"><code>8.3%</code></td></tr><tr><td style="text-align:center">2</td><td style="text-align:center">爱</td><td style="text-align:center"><code>[1, 1]</code></td><td style="text-align:center"><code>[0, 1]</code></td><td style="text-align:center"><code>1</code></td><td style="text-align:center"><code>2.72</code></td><td style="text-align:center"><code>22.5%</code></td></tr><tr><td style="text-align:center">3</td><td style="text-align:center">北</td><td style="text-align:center"><code>[2, 0]</code></td><td style="text-align:center"><code>[2, 1]</code></td><td style="text-align:center"><code>2</code></td><td style="text-align:center"><code>7.39</code></td><td style="text-align:center"><code>61.0%</code></td></tr><tr><td style="text-align:center">4</td><td style="text-align:center">京</td><td style="text-align:center"><code>[0, 2]</code></td><td style="text-align:center"><code>[1, 2]</code></td><td style="text-align:center"><code>0</code></td><td style="text-align:center"><code>1.00</code></td><td style="text-align:center"><code>8.3%</code></td></tr></tbody></table></div>
+<p>顺着最后一列把 4 个 <code>V</code> 按权重加起来，就得到“京”这一步的注意力输出向量：</p>
+<div class="math-block" role="note"><div class="math-title">第 4 步“京”的注意力输出手算验算</div><div class="math-body">输出第 1 维 = 0.083 × 1 + 0.225 × 0 + 0.610 × 2 + 0.083 × 1 ≈ 1.39<br>输出第 2 维 = 0.083 × 0 + 0.225 × 1 + 0.610 × 1 + 0.083 × 2 ≈ 1.00</div></div>
+<p>现在问题来了：如果<strong>没有缓存</strong>，当“京”到来时，朴素程序只能把整句“我爱北京”重新送进模型，把前三个字已经算过的 3 对 <code>K、V</code> 原样再投影一遍，再加上“京”自己的 1 对，总共算 <strong>4 对</strong>；等到第 7 个字“天”到来时，整句 7 个字又要全算一遍。</p>
+<p>下面你可以直接在动画里暂停在第 4 步，反复切换<strong>有缓存</strong>和<strong>无缓存</strong>两种模式——注意同时盯住三块数字：<strong>本步新算的 KV 对数</strong>、<strong>参与注意力的历史位置数</strong>、以及底部每个字的<strong>最终权重</strong>。</p>
+<section class="widget-stage" id="widget-kv-trace" data-outline="widget" data-name="动画：有缓存与无缓存逐步对照" aria-label="动画：有缓存与无缓存逐步对照">
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">交互动画</span>
+    <span class="widget-title">本步处理「<span id="kvWord">京</span>」</span>
+  </div>
+  <div class="segment" role="group" aria-label="缓存模式切换">
+    <button type="button" id="kvCached" aria-pressed="true">有缓存</button>
+    <button type="button" id="kvPlain" aria-pressed="false">无缓存</button>
+  </div>
+</div>
+
+<div class="kv-grid" id="kvGrid" role="img" aria-label="有缓存与无缓存逐步对照网格"></div>
+
+<div class="kv-legend">
+  <span><i class="swatch-saved"></i>沿用旧 KV</span>
+  <span><i class="swatch-fresh"></i>本步新算 KV</span>
+  <output id="kvQvec" class="kv-qvec"></output>
+</div>
+
+<div class="kv-narration" id="kvNote" aria-live="polite"></div>
+
+<div class="readouts" aria-live="polite">
+  <div><b id="kvWrites">1</b>本步新算的 KV 对</div>
+  <div><b id="kvReads">4</b>参与注意力的位置</div>
+  <div><b id="kvTotal">4</b>累计计算的 KV 对</div>
+</div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="7" value="4" data-step-range aria-label="处理到第几个位置">
+  <output data-step-no>4 / 7</output>
+</div>
+
+<p class="widget-cap">每列代表一个位置，每格为构造的 2 维向量（单层单头教学示例，真实分词可能合并多字）。切换有/无缓存时，请对比上方箭头数量、累计计算数以及底部始终完全一致的注意力权重。</p>
+</section>
+<p>停在第 4 步切完模式后，把刚才看到的两个反直觉事实钉死在脑海里：</p>
+<ol><li><strong>底部权重完全一模一样</strong>：开启 KV-Cache 是<strong>数学等价的精确复用</strong>，不是近似压缩，它不会改变单步生成的任何精度。</li><li><strong>本步计算从 4 降到 1，但读取位置依然是 4</strong>：前三个字的 <code>K、V</code> 并没有躺着睡大觉，它们只是免去了“重新乘权重矩阵算出来”的工序，依然要被完整读出参与当前查询的点积与加权求和。</li></ol>
+<hr class="section-rule">
+<h2 id="sec-2" data-outline="h2" data-name="二、旧位置的 K、V 为什么不会过期？什么时候又会瞬间作废？">二、旧位置的 K、V 为什么不会过期？什么时候又会瞬间作废？</h2>
+<p>你可能马上会追问：如果前 3 个字的 <code>K、V</code> 能直接复用，凭什么保证加上第 4 个字“京”之后，前 3 个字在每一层的隐藏状态都不会因为新字的到来而发生改变？</p>
+<p>答案藏在自回归 Decoder 的一条硬约束里：<strong>因果遮罩（Causal Mask）</strong>。逐字生成时，每个位置只允许看见<strong>自己和左侧的历史</strong>，严格屏蔽右侧尚未出现的未来位置。</p>
+<ul><li>当模型在第 3 步读到“北”时，“我”只看见“我”，“爱”只看见“我、爱”，“北”只看见“我、爱、北”。三者在第一层的输入、可见范围和权重都已尘埃落定。</li><li>当第 4 步在右侧追加“京”时，“京”落在前三行的遮罩盲区里，对前三个位置完全不可见。既然第一层前三个位置的输出纹丝不动，第二层接收的输入也纹丝不动——这条不变性<strong>逐层向下传递直到最后一层</strong>，因此每一层旧位置的 <code>K、V</code> 都可以原封不动留下来。</li><li><strong>为什么标准 KV-Cache 不存旧 <code>Q</code>？</strong> 因为旧位置的 <code>Q</code> 在生成那个位置当时就已经用完了；新来的“京”只需要用<strong>自己的新 <code>Q</code></strong> 去向整段历史的 <code>K</code> 发问，再混合历史的 <code>V</code>，历史 <code>Q</code> 永远不会再次出场。</li></ul>
+<p>但是，只要把<strong>前缀中间的任意一个位置</strong>改掉——比如把“我爱北京”改成“我去北京”——整个局面就会瞬间反转。</p>
+<figure class="diagram-fig" id="fig-1" data-outline="diagram" data-name="因果遮罩与前缀复用边界" data-diagram-idx="0"><div class="diagram-stage" data-zoom role="button" tabindex="0" aria-label="点击放大查看图解：因果遮罩与前缀复用边界"><button type="button" class="zoom-fab" data-zoom-btn data-icon="expand" aria-label="放大查看图解"></button><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzYwIDYxMCIgd2lkdGg9IjEzNjAiIGhlaWdodD0iNjEwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idDEgZDEiPgogIDx0aXRsZSBpZD0idDEiPuWboOaenOmBrue9qeS4juWJjee8gOWkjeeUqOi+ueeVjOWvueavlDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQxIj7lt6bkvqflsZXnpLrov73liqDmlrDlrZfml7bliY3kuInooYzlj6/op4HojIPlm7TkuI3lj5jjgIHml6cgSy9WIOmAkOWxguWPr+WkjeeUqO+8m+WPs+S+p+WxleekuuaUueaOieesrOS6jOS4quWtl+WQjuesrCAyIOWIsOesrCA0IOS4quS9jee9rui/numUgeWkseaViOmHjeeul++8jOS7peWPiuW3peeoi+S4reW4uOingeeahOWKqOaAgeWJjee8gOWHu+epv+mZt+mYseOAgjwvZGVzYz4KICA8ZGVmcz4KICAgIDxtYXJrZXIgaWQ9ImFyci10ZWFsIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjgiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI2LjUiIG1hcmtlckhlaWdodD0iNi41IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0xIDEuNUw5IDVMMSA4LjV6IiBmaWxsPSIjMDA2ZDY0Ii8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgaWQ9ImFyci1yZWQiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOCIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjYuNSIgbWFya2VySGVpZ2h0PSI2LjUiIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj4KICAgICAgPHBhdGggZD0iTTEgMS41TDkgNUwxIDguNXoiIGZpbGw9IiNjMjMzNDIiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0iYXJyLXNsYXRlIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjgiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI2LjUiIG1hcmtlckhlaWdodD0iNi41IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0xIDEuNUw5IDVMMSA4LjV6IiBmaWxsPSIjNjQ3NDhiIi8+CiAgICA8L21hcmtlcj4KICA8L2RlZnM+CgogIDxzdHlsZT4KICAgIC5iZ3tmaWxsOiNmOGZhZmM7c3Ryb2tlOiNkZmU1ZWE7c3Ryb2tlLXdpZHRoOjEuNX0KICAgIC5wYW5lbHtmaWxsOiNmZmZmZmY7c3Ryb2tlOiNkZmU1ZWE7c3Ryb2tlLXdpZHRoOjEuNH0KICAgIC50aXRsZXtmb250OjcwMCAyMHB4IC1hcHBsZS1zeXN0ZW0sQmxpbmtNYWNTeXN0ZW1Gb250LCJQaW5nRmFuZyBTQyIsIk1pY3Jvc29mdCBZYUhlaSIsc2Fucy1zZXJpZjtmaWxsOiMxNjI0MmZ9CiAgICAuc3Vie2ZvbnQ6NDAwIDEzLjVweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojNTc2Nzc1fQogICAgLnNlY3tmb250OjcwMCAxNS41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmfQogICAgLmxibHtmb250OjYwMCAxMy41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzE2MjQyZn0KICAgIC5sYmwtdGVhbHtmb250OjcwMCAxMy41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzAwNmQ2NH0KICAgIC5sYmwtd2Fybntmb250OjcwMCAxMy41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzlhNGUxY30KICAgIC5sYmwtbGlnaHR7Zm9udDo3MDAgMTRweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojZmZmZmZmfQogICAgLmJvZHl7Zm9udDo0MDAgMTIuNXB4IC1hcHBsZS1zeXN0ZW0sQmxpbmtNYWNTeXN0ZW1Gb250LCJQaW5nRmFuZyBTQyIsIk1pY3Jvc29mdCBZYUhlaSIsc2Fucy1zZXJpZjtmaWxsOiMyYzNiNDd9CiAgICAuYm9keS1ibHVle2ZvbnQ6NTAwIDEyLjVweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojMmM1YWEwfQogICAgLmJvZHktcmVke2ZvbnQ6NjAwIDEyLjVweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojYzIzMzQyfQogICAgLmJvZHktbGlnaHR7Zm9udDo0MDAgMTNweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojZTJlY2Y0fQogICAgLm1vbm97Zm9udDo2MDAgMTIuNXB4IHVpLW1vbm9zcGFjZSxTRk1vbm8tUmVndWxhcixNZW5sbyxDb25zb2xhcyxtb25vc3BhY2V9CiAgICAudG9re2ZvbnQ6NzAwIDE0cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO3RleHQtYW5jaG9yOm1pZGRsZX0KICAgIC5jZWxsLW9re2ZpbGw6I2VhZjFmYztzdHJva2U6IzdhYTdlODtzdHJva2Utd2lkdGg6MS4yfQogICAgLmNlbGwtbmV3e2ZpbGw6I2RkZjNlZDtzdHJva2U6IzAwNmQ2NDtzdHJva2Utd2lkdGg6MS41fQogICAgLmNlbGwtYmFke2ZpbGw6I2ZkZWNlZjtzdHJva2U6I2Q2NDU1NTtzdHJva2Utd2lkdGg6MS41fQogICAgLmNlbGwtbWFza3tmaWxsOiNmMWY1Zjk7c3Ryb2tlOiNkYmUzZWE7c3Ryb2tlLXdpZHRoOjF9CiAgICAucGlsbC1va3tmaWxsOiNkZGYzZWQ7c3Ryb2tlOiMwMDZkNjQ7c3Ryb2tlLXdpZHRoOjEuMn0KICAgIC5waWxsLWJhZHtmaWxsOiNmZGVjZWY7c3Ryb2tlOiNjMjMzNDI7c3Ryb2tlLXdpZHRoOjEuMn0KICAgIC5waWxsLXdhcm57ZmlsbDojZmZmNGRmO3N0cm9rZTojZDk3NzA2O3N0cm9rZS13aWR0aDoxLjJ9CiAgPC9zdHlsZT4KCiAgPCEtLSBDYW52YXMgLS0+CiAgPHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjEzNTgiIGhlaWdodD0iNjA4IiByeD0iMTgiIGNsYXNzPSJiZyIvPgoKICA8IS0tIEhlYWRlciAtLT4KICA8dGV4dCB4PSIzNCIgeT0iNDIiIGNsYXNzPSJ0aXRsZSI+5Zug5p6c6YGu572p5aaC5L2V5Yaz5a6aIEtWLUNhY2hlIOWkjeeUqOi+ueeVjO+8mui/veWKoOWRveS4rSB2cyDliY3nvIDmlLnliqjlh7vnqb88L3RleHQ+CiAgPHRleHQgeD0iMzQiIHk9IjY2IiBjbGFzcz0ic3ViIj7pgJDlrZfnlJ/miJDml7bmr4/kuKrkvY3nva7lj6rog73nnIvoh6rlt7Hlkozlt6bkvqfvvJvlj6ropoHmn5DkvY3nva7lt6bkvqfliY3mlofpm7blj5jljJbvvIzlroPlnKjmiYDmnInlsYLnmoQgSy9WIOaVsOWtpuS4iuWujOWFqOS4jeWPmDwvdGV4dD4KCiAgPCEtLSBMRUZUIFBBTkVMOiBBcHBlbmQgSGl0IC0tPgogIDxyZWN0IHg9IjMyIiB5PSI4OCIgd2lkdGg9IjYzMiIgaGVpZ2h0PSI0MjIiIHJ4PSIxNCIgY2xhc3M9InBhbmVsIi8+CiAgPHJlY3QgeD0iNDgiIHk9IjEwNCIgd2lkdGg9IjEwOCIgaGVpZ2h0PSIyNiIgcng9IjEzIiBjbGFzcz0icGlsbC1vayIvPgogIDx0ZXh0IHg9IjEwMiIgeT0iMTIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzAwNmQ2NCI+5YmN57yA5a6M5YWo5LiA6Ie0PC90ZXh0PgogIDx0ZXh0IHg9IjE2OCIgeT0iMTIyIiBjbGFzcz0ic2VjIiBmaWxsPSIjMDA2ZDY0Ij7lj7Pkvqfov73liqDjgIzkuqzjgI3vvJrliY0gMyDmp70gMTAwJSDlpI3nlKjvvIzlj6rmlrDnrpcgMSDmp708L3RleHQ+CgogIDwhLS0gTWF0cml4IEE6IEJlZm9yZSAo5oiR54ix5YyXKSAtLT4KICA8dGV4dCB4PSIxNDgiIHk9IjE2MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImxibCI+56ysIDMg5q2l77ya5bey6K+744CM5oiR54ix5YyX44CNPC90ZXh0PgogIDwhLS0gQ29sIGhlYWRlcnMgLS0+CiAgPHRleHQgeD0iMTA2IiB5PSIxODgiIGNsYXNzPSJ0b2siIGZpbGw9IiMyYzNiNDciPuaIkTwvdGV4dD4KICA8dGV4dCB4PSIxNTAiIHk9IjE4OCIgY2xhc3M9InRvayIgZmlsbD0iIzJjM2I0NyI+54ixPC90ZXh0PgogIDx0ZXh0IHg9IjE5NCIgeT0iMTg4IiBjbGFzcz0idG9rIiBmaWxsPSIjMmMzYjQ3Ij7ljJc8L3RleHQ+CiAgPCEtLSBSb3cgaGVhZGVycyAtLT4KICA8dGV4dCB4PSI2OCIgeT0iMjIwIiBjbGFzcz0idG9rIiBmaWxsPSIjMmMzYjQ3Ij7miJE8L3RleHQ+CiAgPHRleHQgeD0iNjgiIHk9IjI2NCIgY2xhc3M9InRvayIgZmlsbD0iIzJjM2I0NyI+54ixPC90ZXh0PgogIDx0ZXh0IHg9IjY4IiB5PSIzMDgiIGNsYXNzPSJ0b2siIGZpbGw9IiMyYzNiNDciPuWMlzwvdGV4dD4KICA8IS0tIENlbGxzIDN4MyAtLT4KICA8cmVjdCB4PSI4OCIgeT0iMTk4IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjEzMiIgeT0iMTk4IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1tYXNrIi8+PHRleHQgeD0iMTUwIiB5PSIyMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjOTRhM2I4Ij7DlzwvdGV4dD4KICA8cmVjdCB4PSIxNzYiIHk9IjE5OCIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM0IiByeD0iNiIgY2xhc3M9ImNlbGwtbWFzayIvPjx0ZXh0IHg9IjE5NCIgeT0iMjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzk0YTNiOCI+w5c8L3RleHQ+CgogIDxyZWN0IHg9Ijg4IiB5PSIyNDIiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW9rIi8+CiAgPHJlY3QgeD0iMTMyIiB5PSIyNDIiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW9rIi8+CiAgPHJlY3QgeD0iMTc2IiB5PSIyNDIiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW1hc2siLz48dGV4dCB4PSIxOTQiIHk9IjI2NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9Im1vbm8iIGZpbGw9IiM5NGEzYjgiPsOXPC90ZXh0PgoKICA8cmVjdCB4PSI4OCIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjEzMiIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjE3NiIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgoKICA8IS0tIEFycm93IGJldHdlZW4gTWF0cml4IEEgYW5kIEIgLS0+CiAgPGxpbmUgeDE9IjIzNCIgeTE9IjI2NCIgeDI9IjMxNiIgeTI9IjI2NCIgc3Ryb2tlPSIjMDA2ZDY0IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyLXRlYWwpIi8+CiAgPHRleHQgeD0iMjc1IiB5PSIyNTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjMDA2ZDY0Ij7ov73liqDjgIzkuqzjgI08L3RleHQ+CgogIDwhLS0gTWF0cml4IEI6IEFmdGVyICjmiJHniLHljJfkuqwpIC0tPgogIDx0ZXh0IHg9IjQ4OCIgeT0iMTYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibGJsIj7nrKwgNCDmraXvvJrlj7Pkvqfov73liqDjgIzkuqzjgI08L3RleHQ+CiAgPCEtLSBDb2wgaGVhZGVycyAtLT4KICA8dGV4dCB4PSI0MTIiIHk9IjE4OCIgY2xhc3M9InRvayIgZmlsbD0iIzJjM2I0NyI+5oiRPC90ZXh0PgogIDx0ZXh0IHg9IjQ1NiIgeT0iMTg4IiBjbGFzcz0idG9rIiBmaWxsPSIjMmMzYjQ3Ij7niLE8L3RleHQ+CiAgPHRleHQgeD0iNTAwIiB5PSIxODgiIGNsYXNzPSJ0b2siIGZpbGw9IiMyYzNiNDciPuWMlzwvdGV4dD4KICA8dGV4dCB4PSI1NDQiIHk9IjE4OCIgY2xhc3M9InRvayIgZmlsbD0iIzAwNmQ2NCI+5LqsPC90ZXh0PgogIDwhLS0gUm93IGhlYWRlcnMgLS0+CiAgPHRleHQgeD0iMzcyIiB5PSIyMjAiIGNsYXNzPSJ0b2siIGZpbGw9IiMyYzNiNDciPuaIkTwvdGV4dD4KICA8dGV4dCB4PSIzNzIiIHk9IjI2NCIgY2xhc3M9InRvayIgZmlsbD0iIzJjM2I0NyI+54ixPC90ZXh0PgogIDx0ZXh0IHg9IjM3MiIgeT0iMzA4IiBjbGFzcz0idG9rIiBmaWxsPSIjMmMzYjQ3Ij7ljJc8L3RleHQ+CiAgPHRleHQgeD0iMzcyIiB5PSIzNTIiIGNsYXNzPSJ0b2siIGZpbGw9IiMwMDZkNjQiPuS6rDwvdGV4dD4KICA8IS0tIFByaW9yIDN4MyB1bmNoYW5nZWQgLS0+CiAgPHJlY3QgeD0iMzk0IiB5PSIxOTgiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW9rIi8+CiAgPHJlY3QgeD0iNDM4IiB5PSIxOTgiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW1hc2siLz48dGV4dCB4PSI0NTYiIHk9IjIyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9Im1vbm8iIGZpbGw9IiM5NGEzYjgiPsOXPC90ZXh0PgogIDxyZWN0IHg9IjQ4MiIgeT0iMTk4IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1tYXNrIi8+PHRleHQgeD0iNTAwIiB5PSIyMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjOTRhM2I4Ij7DlzwvdGV4dD4KICA8cmVjdCB4PSI1MjYiIHk9IjE5OCIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM0IiByeD0iNiIgY2xhc3M9ImNlbGwtbWFzayIvPjx0ZXh0IHg9IjU0NCIgeT0iMjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzk0YTNiOCI+w5c8L3RleHQ+CgogIDxyZWN0IHg9IjM5NCIgeT0iMjQyIiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjQzOCIgeT0iMjQyIiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjQ4MiIgeT0iMjQyIiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1tYXNrIi8+PHRleHQgeD0iNTAwIiB5PSIyNjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjOTRhM2I4Ij7DlzwvdGV4dD4KICA8cmVjdCB4PSI1MjYiIHk9IjI0MiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM0IiByeD0iNiIgY2xhc3M9ImNlbGwtbWFzayIvPjx0ZXh0IHg9IjU0NCIgeT0iMjY0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzk0YTNiOCI+w5c8L3RleHQ+CgogIDxyZWN0IHg9IjM5NCIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjQzOCIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjQ4MiIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1vayIvPgogIDxyZWN0IHg9IjUyNiIgeT0iMjg2IiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1tYXNrIi8+PHRleHQgeD0iNTQ0IiB5PSIzMDgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjOTRhM2I4Ij7DlzwvdGV4dD4KCiAgPCEtLSBSb3cgNDog5LqsIC0tPgogIDxyZWN0IHg9IjM5NCIgeT0iMzMwIiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1uZXciLz4KICA8cmVjdCB4PSI0MzgiIHk9IjMzMCIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM0IiByeD0iNiIgY2xhc3M9ImNlbGwtbmV3Ii8+CiAgPHJlY3QgeD0iNDgyIiB5PSIzMzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNCIgcng9IjYiIGNsYXNzPSJjZWxsLW5ldyIvPgogIDxyZWN0IHg9IjUyNiIgeT0iMzMwIiB3aWR0aD0iMzYiIGhlaWdodD0iMzQiIHJ4PSI2IiBjbGFzcz0iY2VsbC1uZXciLz4KICA8dGV4dCB4PSI1ODAiIHk9IjM1MiIgY2xhc3M9Im1vbm8iIGZpbGw9IiMwMDZkNjQiPuaWsCBRPC90ZXh0PgoKICA8IS0tIERhc2hlZCBoaWdobGlnaHQgYXJvdW5kIHVuY2hhbmdlZCAzeDMgLS0+CiAgPHJlY3QgeD0iMzg4IiB5PSIxOTIiIHdpZHRoPSIxMzYiIGhlaWdodD0iMTM0IiByeD0iOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmM1YWEwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+CgogIDwhLS0gTGVmdCBTdW1tYXJ5IEJveCAtLT4KICA8cmVjdCB4PSI1MiIgeT0iMzk0IiB3aWR0aD0iNTkyIiBoZWlnaHQ9Ijk2IiByeD0iMTAiIGZpbGw9IiNmNmY4ZmEiIHN0cm9rZT0iI2RmZTVlYSIvPgogIDx0ZXh0IHg9IjcwIiB5PSI0MjAiIGNsYXNzPSJsYmwtdGVhbCI+5aSN55So5oiQ56uL55qE5pWw5a2m5Zug5p6c6ZO+77yaPC90ZXh0PgogIDx0ZXh0IHg9IjcwIiB5PSI0NDQiIGNsYXNzPSJib2R5Ij4xLiDmlrDlop7nrKwgNCDliJflnKjliY3kuInooYzlhajooqvpga7nvanvvIjDl++8ie+8jOWJjeS4ieWtl+avj+WxgueahOi+k+WFpeS4jui+k+WHuiAxMDAlIOS4jeWPmDwvdGV4dD4KICA8dGV4dCB4PSI3MCIgeT0iNDY2IiBjbGFzcz0iYm9keSI+Mi4g6YCQ5bGC5Lyg6YCS55u06Iez6aG25bGCIOKGkiDml6cgSy9WIOWOn+agt+WkjeeUqO+8m+aXpyBRIOW3sueUqOWujO+8jOaXoOmcgOWtmOWFpee8k+WtmDwvdGV4dD4KICA8dGV4dCB4PSI3MCIgeT0iNDg0IiBjbGFzcz0iYm9keS1ibHVlIj7ms6jvvJrnrKwgNCDooYznu7/oibLmoLzooajnpLrjgIzkuqzjgI3nmoTmlrAgUSDku43pobvor7vlj5blhajpg6ggNCDliJfml6cv5pawIEvjgIFWIOWPguS4juazqOaEj+WKmzwvdGV4dD4KCiAgPCEtLSBSSUdIVCBQQU5FTDogUHJlZml4IEJyb2tlbiAtLT4KICA8cmVjdCB4PSI2OTYiIHk9Ijg4IiB3aWR0aD0iNjMyIiBoZWlnaHQ9IjQyMiIgcng9IjE0IiBjbGFzcz0icGFuZWwiLz4KICA8cmVjdCB4PSI3MTIiIHk9IjEwNCIgd2lkdGg9IjExNCIgaGVpZ2h0PSIyNiIgcng9IjEzIiBjbGFzcz0icGlsbC1iYWQiLz4KICA8dGV4dCB4PSI3NjkiIHk9IjEyMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9Im1vbm8iIGZpbGw9IiNjMjMzNDIiPuS4remXtOaUueWKqCAxIOWtlzwvdGV4dD4KICA8dGV4dCB4PSI4MzgiIHk9IjEyMiIgY2xhc3M9InNlYyIgZmlsbD0iI2MyMzM0MiI+44CM5oiR54ix5YyX5Lqs44CN4oaS44CM5oiR5Y675YyX5Lqs44CN77ya5ZCOIDMg5qe96L+e6ZSB5L2c5bqfPC90ZXh0PgoKICA8IS0tIE9yaWdpbmFsIFRva2VuIEJhciAtLT4KICA8dGV4dCB4PSI3MjAiIHk9IjE2MiIgY2xhc3M9ImxibCI+5Y6f57yT5a2Y5YmN57yAPC90ZXh0PgogIDxyZWN0IHg9IjgxNCIgeT0iMTQyIiB3aWR0aD0iOTYiIGhlaWdodD0iMzQiIHJ4PSI4IiBjbGFzcz0iY2VsbC1vayIvPjx0ZXh0IHg9Ijg2MiIgeT0iMTY0IiBjbGFzcz0idG9rIiBmaWxsPSIjMmM1YWEwIj4xIMK3IOaIkTwvdGV4dD4KICA8cmVjdCB4PSI5MjQiIHk9IjE0MiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjM0IiByeD0iOCIgY2xhc3M9ImNlbGwtb2siLz48dGV4dCB4PSI5NzIiIHk9IjE2NCIgY2xhc3M9InRvayIgZmlsbD0iIzJjNWFhMCI+MiDCtyDniLE8L3RleHQ+CiAgPHJlY3QgeD0iMTAzNCIgeT0iMTQyIiB3aWR0aD0iOTYiIGhlaWdodD0iMzQiIHJ4PSI4IiBjbGFzcz0iY2VsbC1vayIvPjx0ZXh0IHg9IjEwODIiIHk9IjE2NCIgY2xhc3M9InRvayIgZmlsbD0iIzJjNWFhMCI+MyDCtyDljJc8L3RleHQ+CiAgPHJlY3QgeD0iMTE0NCIgeT0iMTQyIiB3aWR0aD0iOTYiIGhlaWdodD0iMzQiIHJ4PSI4IiBjbGFzcz0iY2VsbC1vayIvPjx0ZXh0IHg9IjExOTIiIHk9IjE2NCIgY2xhc3M9InRvayIgZmlsbD0iIzJjNWFhMCI+NCDCtyDkuqw8L3RleHQ+CgogIDwhLS0gRG93biBhcnJvd3Mgc2hvd2luZyBtdXRhdGlvbiBwcm9wYWdhdGlvbiAtLT4KICA8bGluZSB4MT0iODYyIiB5MT0iMTgwIiB4Mj0iODYyIiB5Mj0iMjE0IiBzdHJva2U9IiMwMDZkNjQiIHN0cm9rZS13aWR0aD0iMS44IiBtYXJrZXItZW5kPSJ1cmwoI2Fyci10ZWFsKSIvPgogIDxsaW5lIHgxPSI5NzIiIHkxPSIxODAiIHgyPSI5NzIiIHkyPSIyMTQiIHN0cm9rZT0iI2MyMzM0MiIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fyci1yZWQpIi8+CiAgPGxpbmUgeDE9IjEwODIiIHkxPSIxODAiIHgyPSIxMDgyIiB5Mj0iMjE0IiBzdHJva2U9IiNjMjMzNDIiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtZGFzaGFycmF5PSI0IDMiIG1hcmtlci1lbmQ9InVybCgjYXJyLXJlZCkiLz4KICA8bGluZSB4MT0iMTE5MiIgeTE9IjE4MCIgeDI9IjExOTIiIHkyPSIyMTQiIHN0cm9rZT0iI2MyMzM0MiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1kYXNoYXJyYXk9IjQgMyIgbWFya2VyLWVuZD0idXJsKCNhcnItcmVkKSIvPgoKICA8IS0tIE11dGF0ZWQgVG9rZW4gQmFyIC0tPgogIDx0ZXh0IHg9IjcyMCIgeT0iMjQyIiBjbGFzcz0ibGJsIj7mlLnliqjlkI7ovpPlhaU8L3RleHQ+CiAgPHJlY3QgeD0iODE0IiB5PSIyMjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI0NCIgcng9IjgiIGNsYXNzPSJwaWxsLW9rIi8+CiAgPHRleHQgeD0iODYyIiB5PSIyNDAiIGNsYXNzPSJ0b2siIGZpbGw9IiMwMDZkNjQiPjEgwrcg5oiRPC90ZXh0PgogIDx0ZXh0IHg9Ijg2MiIgeT0iMjU3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzAwNmQ2NCI+5Y+v5rK/55SoPC90ZXh0PgoKICA8cmVjdCB4PSI5MjQiIHk9IjIyMCIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjQ0IiByeD0iOCIgY2xhc3M9ImNlbGwtYmFkIi8+CiAgPHRleHQgeD0iOTcyIiB5PSIyNDAiIGNsYXNzPSJ0b2siIGZpbGw9IiNjMjMzNDIiPjIgwrcg5Y67PC90ZXh0PgogIDx0ZXh0IHg9Ijk3MiIgeT0iMjU3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iI2MyMzM0MiI+5Y+Y5pu06LW354K5PC90ZXh0PgoKICA8cmVjdCB4PSIxMDM0IiB5PSIyMjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI0NCIgcng9IjgiIGNsYXNzPSJjZWxsLWJhZCIvPgogIDx0ZXh0IHg9IjEwODIiIHk9IjI0MCIgY2xhc3M9InRvayIgZmlsbD0iI2MyMzM0MiI+MyDCtyDljJc8L3RleHQ+CiAgPHRleHQgeD0iMTA4MiIgeT0iMjU3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iI2MyMzM0MiI+5YmN5paH5bey5Y+YPC90ZXh0PgoKICA8cmVjdCB4PSIxMTQ0IiB5PSIyMjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI0NCIgcng9IjgiIGNsYXNzPSJjZWxsLWJhZCIvPgogIDx0ZXh0IHg9IjExOTIiIHk9IjI0MCIgY2xhc3M9InRvayIgZmlsbD0iI2MyMzM0MiI+NCDCtyDkuqw8L3RleHQ+CiAgPHRleHQgeD0iMTE5MiIgeT0iMjU3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iI2MyMzM0MiI+6L+e6ZSB6YeN566XPC90ZXh0PgoKICA8IS0tIFByb3BhZ2F0aW9uIGJyYWNrZXQgLS0+CiAgPHJlY3QgeD0iOTE2IiB5PSIyMTIiIHdpZHRoPSIzMzIiIGhlaWdodD0iNjAiIHJ4PSIxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYzIzMzQyIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+CiAgPHRleHQgeD0iMTA4MiIgeT0iMjk0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iI2MyMzM0MiI+5LuO5pS55Yqo54K56LW35b6A5ZCO5pW05q61IEtWIOW/hemhu+a4heanvemHjeeulyBQcmVmaWxsPC90ZXh0PgoKICA8IS0tIFRocmVlIHJlYWwgZW5naW5lZXJpbmcgdHJhcHMgLS0+CiAgPHJlY3QgeD0iNzE2IiB5PSIzMTgiIHdpZHRoPSI1OTIiIGhlaWdodD0iMTcyIiByeD0iMTAiIGZpbGw9IiNmZmZhZjAiIHN0cm9rZT0iI2YwZDU5YyIvPgogIDx0ZXh0IHg9IjczNCIgeT0iMzQ0IiBjbGFzcz0ibGJsLXdhcm4iPuW3peeoi+mHjOacgOWuueaYk+KAnOmakOW9ouWHu+epv+KAneaVtOauteWJjee8gOe8k+WtmOeahOS4ieexu+aUueWKqO+8mjwvdGV4dD4KCiAgPHJlY3QgeD0iNzM0IiB5PSIzNTgiIHdpZHRoPSIxNzQiIGhlaWdodD0iMTE0IiByeD0iOCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjZTljZmEwIi8+CiAgPHRleHQgeD0iNzQ2IiB5PSIzODAiIGNsYXNzPSJsYmwtd2FybiI+MS4g5aS06YOo5o+S5Yqo5oCB5a2X5q61PC90ZXh0PgogIDx0ZXh0IHg9Ijc0NiIgeT0iNDAyIiBjbGFzcz0iYm9keSI+57O757uf5o+Q56S65byA5aS05YaZ5YWlPC90ZXh0PgogIDx0ZXh0IHg9Ijc0NiIgeT0iNDIyIiBjbGFzcz0iYm9keSI+57K+56Gu5Yiw56eS55qE5pe26Ze05oiz77yMPC90ZXh0PgogIDx0ZXh0IHg9Ijc0NiIgeT0iNDQyIiBjbGFzcz0iYm9keSI+5q+P6L2u5YmNIDEwIOWtl+mDveWcqOWPmO+8jDwvdGV4dD4KICA8dGV4dCB4PSI3NDYiIHk9IjQ2MiIgY2xhc3M9ImJvZHktcmVkIj7lkI7nu63lh6DljYPlrZflhajlpLHmlYg8L3RleHQ+CgogIDxyZWN0IHg9IjkyNCIgeT0iMzU4IiB3aWR0aD0iMTc0IiBoZWlnaHQ9IjExNCIgcng9IjgiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2U5Y2ZhMCIvPgogIDx0ZXh0IHg9IjkzNiIgeT0iMzgwIiBjbGFzcz0ibGJsLXdhcm4iPjIuIOavj+i9rumHjeaOkuadkOaWmemhuuW6jzwvdGV4dD4KICA8dGV4dCB4PSI5MzYiIHk9IjQwMiIgY2xhc3M9ImJvZHkiPuaKgOiDveivtOaYjuaIluWPrOWbnueJh+autTwvdGV4dD4KICA8dGV4dCB4PSI5MzYiIHk9IjQyMiIgY2xhc3M9ImJvZHkiPuaMieavj+i9ruebuOWFs+aAp+mHjeaOku+8jDwvdGV4dD4KICA8dGV4dCB4PSI5MzYiIHk9IjQ0MiIgY2xhc3M9ImJvZHkiPuiZveeEtuaAu+aWh+Wtl+ayoeWPmO+8jDwvdGV4dD4KICA8dGV4dCB4PSI5MzYiIHk9IjQ2MiIgY2xhc3M9ImJvZHktcmVkIj7lhbHlkIzliY3nvIDnnqzpl7TlvZLpm7Y8L3RleHQ+CgogIDxyZWN0IHg9IjExMTQiIHk9IjM1OCIgd2lkdGg9IjE3OCIgaGVpZ2h0PSIxMTQiIHJ4PSI4IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNlOWNmYTAiLz4KICA8dGV4dCB4PSIxMTI2IiB5PSIzODAiIGNsYXNzPSJsYmwtd2FybiI+My4g5qih5p2/IC8g5aS06YOo6KOB5YmqPC90ZXh0PgogIDx0ZXh0IHg9IjExMjYiIHk9IjQwMiIgY2xhc3M9ImJvZHkiPuaUueWKqCBDaGF0IFRlbXBsYXRlPC90ZXh0PgogIDx0ZXh0IHg9IjExMjYiIHk9IjQyMiIgY2xhc3M9ImJvZHkiPuWIhumalOespu+8jOaIluS7juWktOmDqDwvdGV4dD4KICA8dGV4dCB4PSIxMTI2IiB5PSI0NDIiIGNsYXNzPSJib2R5Ij7oo4Hmjonpppbova7ml6flr7nor53vvIw8L3RleHQ+CiAgPHRleHQgeD0iMTEyNiIgeT0iNDYyIiBjbGFzcz0iYm9keS1yZWQiPlRva2VuIOW6j+WIl+aVtOS9k+mUmeS9jTwvdGV4dD4KCiAgPCEtLSBCb3R0b20gdGFrZWF3YXkgYmFyIC0tPgogIDxyZWN0IHg9IjMyIiB5PSI1MzAiIHdpZHRoPSIxMjk2IiBoZWlnaHQ9IjU0IiByeD0iMTEiIGZpbGw9IiMxNjI0MmYiLz4KICA8dGV4dCB4PSI1NCIgeT0iNTYyIiBjbGFzcz0ibGJsLWxpZ2h0Ij7lt6XnqIvpk4HlvovvvJo8L3RleHQ+CiAgPHRleHQgeD0iMTM2IiB5PSI1NjIiIGNsYXNzPSJib2R5LWxpZ2h0Ij7miornqLPlrprkuI3lj5jnmoQgU3lzdGVtIFByb21wdOOAgeWbuuWumumhuuW6j+ebruW9leS4juWGu+e7k+iDjOaZr+mUgeatu+WcqOW3puS+p++8jOWwhuWKqOaAgeaXtumXtOOAgeacgOaWsOajgOe0oueJh+auteS4juW9k+i9rui/vemXruWFqOmDqOi/veWKoOWcqOWPs+S+p+OAgjwvdGV4dD4KPC9zdmc+Cg==" alt="因果遮罩与前缀复用边界：追加不破前缀 vs 改 1 个字击穿整段后缀" decoding="async"></div><figcaption>因果遮罩与前缀复用边界：追加不破前缀 vs 改 1 个字击穿整段后缀</figcaption></figure>
+<p>看右半张图：虽然“北”和“京”字面没变，但从第 2 个位置“爱 → 去”发生变化那一刻起，第 3 个位置“北”能看见的前文变成了“我、去、北”，它的隐藏状态和 <code>K、V</code> 在第一层就彻底不同，第 4 个位置“京”随之连锁失效。<strong>按连续前缀复用时，只有改动点左侧（本例仅第 1 个字“我”）的缓存还能沿用，从改动点起往后必须整段重算。</strong></p>
+<div class="callout callout-warning" role="note"><div class="callout-title">工程里最隐蔽的“缓存击穿”陷阱</div><div class="callout-body"><p>复用看的是<strong>模型真正收到的最终 Token ID 序列</strong>，而不是界面上看到的聊天文本。以下三类改动都会悄无声息击穿整段前缀缓存，让手机下一轮突然重新经历漫长的 Prefill：</p>
+<ol><li><strong>在 System Prompt 头部塞动态时间戳或当前电量的实时文本</strong>：每轮前缀第 10 个 Token 都在变，后面几千个 Token 的缓存命中率直接归零；</li><li><strong>每轮按当前问题语义动态重排技能说明或参考文档顺序</strong>：哪怕总内容相同，顺序一换共同前缀就断在最前面；</li><li><strong>微调了 Chat Template 的分隔符或历史裁剪掉最早一轮消息</strong>：左侧一旦滑动删掉最早一轮，后面保留的旧消息位置编号与前缀全部错位，除非引擎专门做了位置偏移重排（KV Shift），否则同样无法直接复用。</li></ol></div></div>
+<hr class="section-rule">
+<h2 id="sec-3" data-outline="h2" data-name="三、Prefill 建账与 Decode 读账：省下的是算力，吃掉的是带宽">三、Prefill 建账与 Decode 读账：省下的是算力，吃掉的是带宽</h2>
+<p>回到动画里的 7 个字。若每次只塞进 1 个 Token，无缓存需要计算 <code>1 + 2 + 3 + 4 + 5 + 6 + 7 = 28</code> 对 KV，有缓存只需要 <code>7</code> 对。<strong>但千万别据此推导出“有缓存就能提速 4 倍”</strong>——真实手机推理分两个物理特征截然相反的阶段：</p>
+<ol><li><strong>Prefill（预填充，决定首字延迟 TTFT）</strong>：用户发来一段 1,500 Token 的提示词（系统指令 + 本地检索片段 + 问题），引擎不会一个字一个字慢吞吞喂，而是把这 1,500 个位置拼成一块大矩阵<strong>一次性并行前向计算</strong>，顺手把各层最初 1,500 个位置的 K、V 填进缓存。这个阶段矩阵乘法密度极高，瓶颈在<strong>芯片算力（Compute-Bound）</strong>。</li><li><strong>Decode（逐字解码，决定吐字速度 tok/s）</strong>：每采出一个新 Token，把它单独送进模型做下一次前向计算。此时输入只有 1 行向量，几乎喂不饱算力单元，瓶颈彻底转成<strong>内存带宽（Memory-Bandwidth-Bound）</strong>——每吐 1 个字，芯片不仅要把整份模型权重从手机 LPDDR 内存扫一遍，还得把<strong>迄今已积累的全部 KV-Cache</strong> 从内存里再扫一遍。</li></ol>
+<p>下面这段极简 C++ 骨架代码，把单层单头在 Decode 一步里真正发生的“写入 1 槽 + 扫描 0..pos 全部历史”内存访问暴露得一清二楚：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">Decode 一步中 KV-Cache 的写入与全历史扫描骨架</span><button type="button" class="copy-btn" data-copy>复制代码</button></div><pre><code class="lang-cpp"><span class="tok-com">// 假设当前正在生成第 pos 个位置（0-based），本层某 KV 头维度为 d_head</span>
+<span class="tok-kw">void</span> attention_decode_step(<span class="tok-kw">const</span> <span class="tok-kw">float</span>* q_cur, <span class="tok-kw">const</span> <span class="tok-kw">float</span>* k_cur, <span class="tok-kw">const</span> <span class="tok-kw">float</span>* v_cur,
+                           <span class="tok-kw">float</span>* k_cache, <span class="tok-kw">float</span>* v_cache, <span class="tok-kw">int</span> pos, <span class="tok-kw">int</span> d_head, <span class="tok-kw">float</span>* out) {
+    <span class="tok-com">// 1. 仅写入当前新位置的 1 对 K/V（这就是 KV-Cache 省下的投影算力）</span>
+    <span class="tok-kw">std</span>::memcpy(k_cache + pos * d_head, k_cur, d_head * sizeof(<span class="tok-kw">float</span>));
+    <span class="tok-kw">std</span>::memcpy(v_cache + pos * d_head, v_cur, d_head * sizeof(<span class="tok-kw">float</span>));
+
+    <span class="tok-com">// 2. 但注意力打分仍必须顺序扫过 0..pos 全部历史槽位（带宽随 pos 线性增长）</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> t = <span class="tok-num">0</span>; t &lt;= pos; ++t) {
+        <span class="tok-kw">const</span> <span class="tok-kw">float</span>* k_hist = k_cache + t * d_head;   <span class="tok-com">// 从 LPDDR 读历史 K</span>
+        scores[t] = dot(q_cur, k_hist, d_head) * inv_sqrt_d;
+    }
+    softmax_inplace(scores, pos + <span class="tok-num">1</span>);
+
+    <span class="tok-com">// 3. 再次扫过 0..pos 全部历史 V 做加权求和</span>
+    weighted_sum_v(v_cache, scores, pos + <span class="tok-num">1</span>, d_head, out);
+}</code></pre></div>
+<p>看懂这段循环，你就明白为什么手机上对话拉得很长（例如 8,000+ Token）之后，即便每步只新算 1 对 KV，<strong>吐字速度依然会肉眼可见地越聊越慢</strong>：每吐一个字，不仅要搬运几 GB 权重，还要额外多搬运几百 MB 甚至上 GB 的历史 KV-Cache，手机有限的内存总线带宽被迅速吃满。</p>
+<hr class="section-rule">
+<h2 id="sec-4" data-outline="h2" data-name="四、从一格数到整机：GQA 与 KV-Cache 内存精确账本">四、从一格数到整机：GQA 与 KV-Cache 内存精确账本</h2>
+<p>现在我们把“1 格 2 个数”放大到真实的开源端侧模型，手算整台手机上的 KV-Cache 账单。<strong>不要死背公式，一层一层从最小格子乘上去</strong>：</p>
+<ol><li><strong>1 个向量格</strong>：每个 KV 头维度是 <code>d_head</code>（主流小模型通常是 <code>64</code> 或 <code>128</code>），用 <code>FP16</code> 存储时每个数占 <code>2</code> 字节，所以一份 <code>K</code> 向量占 <code>d_head × 2</code> 字节。</li><li><strong>1 个位置、1 层、1 个 KV 头</strong>：同时存 <code>K</code> 和 <code>V</code> 两份，乘以 <strong><code>2</code></strong>。</li><li><strong>整层所有 KV 头</strong>：乘以每层实际保存的 KV 头数 <strong><code>n_kv_head</code></strong>。</li><li><strong>整座模型所有层</strong>：乘以总层数 <strong><code>L</code></strong>，这就得到了<strong>每新增 1 个 Token 消耗的字节数</strong>。</li><li><strong>整段对话</strong>：最后乘以已存位置数 <strong><code>seq_len</code></strong>，除以 <code>1,048,576</code>（即 <code>1024 × 1024</code>）换算成 <code>MiB</code>。</li></ol>
+<div class="math-block" role="note"><div class="math-title">单序列 · 全注意力 · K 与 V 同形同精度下的有效 KV-Cache 公式</div><div class="math-body">单 Token 字节数 = 2 (K和V) × L (层数) × n_kv_head (KV头数) × d_head (每头维度) × bytes (单元素字节)<br>有效总占用 (MiB) = 单 Token 字节数 × seq_len ÷ 1,048,576<br><br>以典型 3B 级别 GQA 模型为例（L=28, n_kv_head=8, d_head=128, FP16=2 字节）：<br>单 Token 占用 = 2 × 28 × 8 × 128 × 2 = 114,688 B (≈ 112 KiB / Token)<br>对话 4,096 Token 时：114,688 × 4,096 ÷ 1,048,576 = 448 MiB</div></div>
+<h3 id="sec-4-1" data-outline="h3" data-name="为什么 GQA（分组查询注意力）是端侧大模型的救命稻草？">为什么 GQA（分组查询注意力）是端侧大模型的救命稻草？</h3>
+<p>在早期的标准多头注意力（MHA）里，如果有 <code>24</code> 个查询头（Q 头），就要配 <code>24</code> 个独立的 KV 头；而在现代端侧小模型（Qwen2.5 / Llama 3.2 / Gemma）普遍采用的 <strong>GQA（Grouped Query Attention）</strong> 里，多个 Q 头共享同一组 KV 头——例如 <code>24</code> 个 Q 头只配 <code>8</code> 个甚至 <code>2</code> 个 KV 头。</p>
+<p>数 KV-Cache 内存时，<strong>只数实际保存的 <code>n_kv_head</code>，不数查询头数</strong>！下表列出四档常见端侧配置规模在 <code>FP16</code> KV 精度下的横向对比，一眼就能看出 <code>n_kv_head</code> 如何决定手机生死：</p>
+<div class="tablewrap"><table><thead><tr><th style="text-align:left">参考模型档位（典型结构）</th><th style="text-align:center">层数 <code>L</code></th><th style="text-align:center">查询头 / KV 头</th><th style="text-align:center">每头维 <code>d_head</code></th><th style="text-align:center">每 Token 有效字节（FP16）</th><th style="text-align:center">4K 上下文 KV</th><th style="text-align:center">16K 上下文 KV</th></tr></thead><tbody><tr><td style="text-align:left"><strong>1.5B 轻量级</strong>（激进 GQA）</td><td style="text-align:center"><code>28</code></td><td style="text-align:center"><code>12 / 2</code></td><td style="text-align:center"><code>128</code></td><td style="text-align:center"><code>28 KiB</code></td><td style="text-align:center"><code>112 MiB</code></td><td style="text-align:center"><code>448 MiB</code></td></tr><tr><td style="text-align:left"><strong>3B 主力级</strong>（均衡 GQA）</td><td style="text-align:center"><code>28</code></td><td style="text-align:center"><code>24 / 8</code></td><td style="text-align:center"><code>128</code></td><td style="text-align:center"><code>112 KiB</code></td><td style="text-align:center"><code>448 MiB</code></td><td style="text-align:center"><code>1,792 MiB</code></td></tr><tr><td style="text-align:left"><strong>3B 对比组</strong>（若用传统 MHA）</td><td style="text-align:center"><code>28</code></td><td style="text-align:center"><code>24 / 24</code></td><td style="text-align:center"><code>128</code></td><td style="text-align:center"><code>336 KiB</code></td><td style="text-align:center"><code>1,344 MiB</code></td><td style="text-align:center"><code>5,376 MiB</code></td></tr><tr><td style="text-align:left"><strong>7B 旗舰级</strong>（中端 GQA）</td><td style="text-align:center"><code>28</code></td><td style="text-align:center"><code>28 / 4</code></td><td style="text-align:center"><code>128</code></td><td style="text-align:center"><code>56 KiB</code></td><td style="text-align:center"><code>224 MiB</code></td><td style="text-align:center"><code>896 MiB</code></td></tr></tbody></table></div>
+<div class="callout callout-tip" role="note"><div class="callout-title">观察上表最容易踩的反直觉结论</div><div class="callout-body"><p>同样是 28 层，<strong>7B 模型若把 KV 头压到 4 个，它的 KV-Cache 反而比 8 个 KV 头的 3B 模型小一半</strong>！所以判断手机能不能跑长上下文，绝不能只看“几 B 参数”，必须打开模型配置或 <code>.gguf</code> 元数据核对 <code>n_kv_head</code> 与 <code>L</code>。</p></div></div>
+<p>下面用这个互动沙盒亲自调一调：先点不同手机模型预设，再试着把<strong>静态预留上限 <code>n_ctx</code></strong> 从 <code>4,096</code> 拉到 <code>16,384</code>，或者把 KV 精度从 <code>FP16</code> 压到 <code>Q8_0</code> / <code>Q4_0</code>，观察有效写入、静态预留空洞与整机内存水位线如何联动。</p>
+<section class="widget-stage" id="widget-kv-budget" data-outline="widget" data-name="沙盒：手机 KV-Cache 与整机内存预算计算器" aria-label="沙盒：手机 KV-Cache 与整机内存预算计算器">
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">参数沙盒</span>
+    <span class="widget-title">手机 KV-Cache 与整机内存账本</span>
+  </div>
+  <button type="button" class="zoom-btn" id="bReset">恢复默认 (3B 主力)</button>
+</div>
+
+<div class="preset-row" role="group" aria-label="快速切换手机常见模型预设">
+  <button type="button" class="preset-btn" data-preset="1.5b">1.5B 轻量（2 KV 头）</button>
+  <button type="button" class="preset-btn" data-preset="3b" aria-pressed="true">3B 主力（8 KV 头）</button>
+  <button type="button" class="preset-btn" data-preset="7b">7B 旗舰（4 KV 头）</button>
+  <button type="button" class="preset-btn" data-preset="mha">3B 对比：传统 MHA（24 头）</button>
+</div>
+
+<div class="budget-grid">
+  <label>总层数 L
+    <select id="bLayers"><option value="16">16 层</option><option value="24">24 层</option><option value="28" selected>28 层</option><option value="32">32 层</option><option value="40">40 层</option></select>
+  </label>
+  <label>每层 KV 头数 n_kv_head
+    <select id="bHeads"><option value="1">1 头 (MQA)</option><option value="2">2 头 (激进 GQA)</option><option value="4">4 头 (GQA)</option><option value="8" selected>8 头 (GQA)</option><option value="16">16 头</option><option value="24">24 头 (MHA)</option></select>
+  </label>
+  <label>每头维度 d_head
+    <select id="bDim"><option value="64">64</option><option value="128" selected>128</option><option value="256">256</option></select>
+  </label>
+  <label>KV 缓存精度
+    <select id="bPrec"><option value="2" selected>FP16 · 2 字节（默认）</option><option value="1">Q8_0 · 1 字节（近似）</option><option value="0.5">Q4_0 · 0.5 字节（近似）</option></select>
+  </label>
+  <label>静态预留上限 n_ctx
+    <select id="bCtx"><option value="2048">2,048 Tokens</option><option value="4096">4,096 Tokens</option><option value="8192" selected>8,192 Tokens</option><option value="16384">16,384 Tokens</option></select>
+  </label>
+  <label>模型权重估算 (Q4_K_M)
+    <select id="bWeight"><option value="1050">1.5B ≈ 1.05 GiB</option><option value="1900" selected>3B ≈ 1.90 GiB</option><option value="4400">7B ≈ 4.40 GiB</option></select>
+  </label>
+</div>
+
+<div class="slider-row">
+  <div class="flex between">
+    <label for="bLen">当前已写入对话长度 (seq_len)</label>
+    <output id="bLenOut" for="bLen"></output>
+  </div>
+  <input type="range" id="bLen" min="256" max="8192" step="256" value="2048">
+</div>
+
+<div class="formula-out" id="bFormula" aria-live="polite"></div>
+
+<div class="stack-box">
+  <div class="flex between stack-head">
+    <strong>估算整机推理进程物理内存（含约 450 MiB 工作区与宿主开销）</strong>
+    <output id="bTotalOut" class="stack-total"></output>
+  </div>
+  <div class="stack-bar" role="img" aria-label="整机内存构成条">
+    <div class="sb-w" id="sbW" title="模型权重"></div>
+    <div class="sb-u" id="sbU" title="有效 KV 写入"></div>
+    <div class="sb-r" id="sbR" title="静态预留空洞"></div>
+    <div class="sb-o" id="sbO" title="工作区与宿主"></div>
+  </div>
+  <div class="stack-legend">
+    <span><i class="sw-w"></i>权重 <b id="lgW"></b></span>
+    <span><i class="sw-u"></i>有效 KV <b id="lgU"></b></span>
+    <span><i class="sw-r"></i>预留空洞 <b id="lgR"></b></span>
+    <span><i class="sw-o"></i>工作区/宿主 <b>450 MiB</b></span>
+  </div>
+  <div class="phone-tiers" id="bTiers" aria-live="polite"></div>
+</div>
+
+<p class="widget-cap">教学估算（1 MiB = 1,048,576 字节，1 GiB = 1,024 MiB）。Q8_0/Q4_0 按简化等效字节估算，未计入块缩放因子元数据、内存对齐碎片与多模型共存开销；最终以 Android 真机 PSS 实测为准。</p>
+</section>
+<hr class="section-rule">
+<h2 id="sec-5" data-outline="h2" data-name="五、公式之外的现实差距：为什么手机实测 PSS 总是比手算大一截？">五、公式之外的现实差距：为什么手机实测 PSS 总是比手算大一截？</h2>
+<p>很多工程师第一次在 Android 真机打开 Memory Profiler 或 <code>dumpsys meminfo</code> 对账时都会困惑：模型 <code>.gguf</code> 文件明明只有 <code>1.8 GB</code>，当前才聊了 <code>500</code> 个字（按公式有效 KV 才 <code>55 MiB</code>），为什么进程总物理内存（PSS）已经飙到了 <code>2.7 GB</code> 甚至逼近 <code>3.2 GB</code>？</p>
+<p>原因在于：公式算出来的只是<strong>有效 KV 字节数</strong>，而真机进程里同时挂着四本账，彼此叠加才构成了决定 Android LMK 是否杀掉你的真实物理驻留：</p>
+<figure class="diagram-fig" id="fig-2" data-outline="diagram" data-name="手机端侧推理进程物理内存 PSS 四本账" data-diagram-idx="1"><div class="diagram-stage" data-zoom role="button" tabindex="0" aria-label="点击放大查看图解：手机端侧推理进程物理内存 PSS 四本账"><button type="button" class="zoom-fab" data-zoom-btn data-icon="expand" aria-label="放大查看图解"></button><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzYwIDY0MCIgd2lkdGg9IjEzNjAiIGhlaWdodD0iNjQwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idDIgZDIiPgogIDx0aXRsZSBpZD0idDIiPuaJi+acuuerr+S+p+aOqOeQhui/m+eoi+eJqeeQhuWGheWtmCBQU1Mg5Zub5pys6LSmPC90aXRsZT4KICA8ZGVzYyBpZD0iZDIiPuaLhuinoyBBbmRyb2lkIOerr+S+p+aOqOeQhui/m+eoi+eJqeeQhuWGheWtmOeUseaooeWei+adg+mHjSBtbWFwIOmpu+eVmemhteOAgUtWLUNhY2hlIOmdmeaAgemihOeVmeS4juacieaViOWGmeWFpeOAgeiuoeeul+WbvuW3peS9nOWMuuWSjOWuv+S4u+i/kOihjOaXtuW8gOmUgOWbm+mDqOWIhue7hOaIkO+8jOWvueavlCA4R0Ig5omL5py65a6J5YWo6aKE566X5LiOIExNSyDmnYDov5vnqIvnuqLnur/jgII8L2Rlc2M+CiAgPGRlZnM+CiAgICA8cGF0dGVybiBpZD0iZGlhZyIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBwYXR0ZXJuVHJhbnNmb3JtPSJyb3RhdGUoNDUpIj4KICAgICAgPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZWVmNGZiIi8+CiAgICAgIDxsaW5lIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxMCIgc3Ryb2tlPSIjYmZkNGYwIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgPC9wYXR0ZXJuPgogIDwvZGVmcz4KICA8c3R5bGU+CiAgICAuYmd7ZmlsbDojZjhmYWZjO3N0cm9rZTojZGZlNWVhO3N0cm9rZS13aWR0aDoxLjV9CiAgICAuY2FyZHtmaWxsOiNmZmZmZmY7c3Ryb2tlOiNkZmU1ZWE7c3Ryb2tlLXdpZHRoOjEuNH0KICAgIC50aXRsZXtmb250OjcwMCAyMHB4IC1hcHBsZS1zeXN0ZW0sQmxpbmtNYWNTeXN0ZW1Gb250LCJQaW5nRmFuZyBTQyIsIk1pY3Jvc29mdCBZYUhlaSIsc2Fucy1zZXJpZjtmaWxsOiMxNjI0MmZ9CiAgICAuc3Vie2ZvbnQ6NDAwIDEzLjVweCAtYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWY7ZmlsbDojNTc2Nzc1fQogICAgLmgze2ZvbnQ6NzAwIDE1cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzE2MjQyZn0KICAgIC5oMy13aGl0ZXtmb250OjcwMCAxNC41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6I2ZmZmZmZn0KICAgIC5oMy1ibHVle2ZvbnQ6NzAwIDE1cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzFlM2E4YX0KICAgIC5oMy10ZWFse2ZvbnQ6NzAwIDE1cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzAwNmQ2NH0KICAgIC5oMy13YXJue2ZvbnQ6NzAwIDE1cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzlhNGUxY30KICAgIC5oMy1zbGF0ZXtmb250OjcwMCAxNXB4IC1hcHBsZS1zeXN0ZW0sQmxpbmtNYWNTeXN0ZW1Gb250LCJQaW5nRmFuZyBTQyIsIk1pY3Jvc29mdCBZYUhlaSIsc2Fucy1zZXJpZjtmaWxsOiM0NzU1Njl9CiAgICAuYm9keXtmb250OjQwMCAxMi41cHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzJjM2I0N30KICAgIC5ib2R5LWxpZ2h0e2ZvbnQ6NDAwIDEzcHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6I2UyZWNmNH0KICAgIC5zb2Z0e2ZvbnQ6NDAwIDEycHggLWFwcGxlLXN5c3RlbSxCbGlua01hY1N5c3RlbUZvbnQsIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2ZpbGw6IzU3Njc3NX0KICAgIC5tb25ve2ZvbnQ6NzAwIDEyLjVweCB1aS1tb25vc3BhY2UsU0ZNb25vLVJlZ3VsYXIsTWVubG8sQ29uc29sYXMsbW9ub3NwYWNlfQogICAgLm51bXtmb250OjcwMCAxN3B4IHVpLW1vbm9zcGFjZSxTRk1vbm8tUmVndWxhcixNZW5sbyxDb25zb2xhcyxtb25vc3BhY2U7ZmlsbDojMTYyNDJmfQogIDwvc3R5bGU+CgogIDwhLS0gQ2FudmFzIC0tPgogIDxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMzU4IiBoZWlnaHQ9IjYzOCIgcng9IjE4IiBjbGFzcz0iYmciLz4KCiAgPCEtLSBIZWFkZXIgLS0+CiAgPHRleHQgeD0iMzQiIHk9IjQyIiBjbGFzcz0idGl0bGUiPuS4uuS7gOS5iCAxLjggR0Ig5qih5Z6LICsgNTUgTUIg5pyJ5pWIIEtW77yM5Zyo5omL5py65LiK5Y205ZCD5o6JIDMuMiBHQiDniannkIblhoXlrZjvvIhQU1PvvInvvJ88L3RleHQ+CiAgPHRleHQgeD0iMzQiIHk9IjY2IiBjbGFzcz0ic3ViIj7npLrmhI/lm77ku6XlhbjlnosgM0IgUTRfS19NIOaooeWei++8iG5fY3R4IOmdmeaAgemihOeVmSA4LDE5Mu+8jEZQMTYgS1bvvIzlrp7pmYXogYrkuoYgNTAwIOWtl++8ieS4uuS+i++8jOaLhuWIhuaJi+acuuerr+S+p+i/m+eoi+eahOecn+WunuWbm+acrOi0pjwvdGV4dD4KCiAgPCEtLSBUT1AgVklTVUFMOiBTdGFja2VkIE1lbW9yeSBCYXIgd2l0aCBMTUsgdGhyZXNob2xkIC0tPgogIDxyZWN0IHg9IjMyIiB5PSI4OCIgd2lkdGg9IjEyOTYiIGhlaWdodD0iMTc4IiByeD0iMTQiIGNsYXNzPSJjYXJkIi8+CiAgPHRleHQgeD0iNTQiIHk9IjExOCIgY2xhc3M9ImgzIj5BbmRyb2lkIOi/m+eoi+WunumZheeJqeeQhuWGheWtmOi0puWNle+8iOekuuaEj++8jOWNleS9jSBHQu+8iTwvdGV4dD4KICA8dGV4dCB4PSI5ODAiIHk9IjExOCIgY2xhc3M9InNvZnQiPuWvueavlCA4IEdCIOaJi+acuuWNlSBBcHAg5bi46KeB5a6J5YWo57q/IOKJiCAyLjbigJMzLjAgR0I8L3RleHQ+CgogIDwhLS0gU2NhbGUgYmFyIGJhY2tncm91bmQgLS0+CiAgPHJlY3QgeD0iNTQiIHk9IjE0MCIgd2lkdGg9IjEyNTIiIGhlaWdodD0iNTgiIHJ4PSIxMCIgZmlsbD0iI2YxZjVmOSIgc3Ryb2tlPSIjZGZlNWVhIi8+CgogIDwhLS0gU2VnbWVudCAxOiBXZWlnaHRzIDEuODUgR0IgKHdpZHRoID0gNTgwKSAtLT4KICA8cmVjdCB4PSI1NCIgeT0iMTQwIiB3aWR0aD0iNTgwIiBoZWlnaHQ9IjU4IiByeD0iMTAiIGZpbGw9IiMyYzVhYTAiLz4KICA8dGV4dCB4PSIzNDQiIHk9IjE2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImgzLXdoaXRlIj7ikaAg5p2D6YeNIG1tYXAg6am755WZ6aG1PC90ZXh0PgogIDx0ZXh0IHg9IjM0NCIgeT0iMTg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iI2RjZTlmYyI+4omIIDEuODUgR0LvvIhEZWNvZGUg6aaW6L2u5ZCO5Z+65pys5YWo6am755WZ77yJPC90ZXh0PgoKICA8IS0tIFNlZ21lbnQgMmE6IEVmZmVjdGl2ZSBLViAwLjA1NSBHQiAod2lkdGggPSAzNikgLS0+CiAgPHJlY3QgeD0iNjM2IiB5PSIxNDAiIHdpZHRoPSIzOCIgaGVpZ2h0PSI1OCIgZmlsbD0iIzAwNmQ2NCIvPgogIDwhLS0gU2VnbWVudCAyYjogU3RhdGljIFJlc2VydmVkIEtWIGhvbGxvdyAwLjg0IEdCICh3aWR0aCA9IDI0NikgLS0+CiAgPHJlY3QgeD0iNjc0IiB5PSIxNDAiIHdpZHRoPSIyNDYiIGhlaWdodD0iNTgiIGZpbGw9InVybCgjZGlhZykiIHN0cm9rZT0iIzdhYTdlOCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KICA8dGV4dCB4PSI3OTciIHk9IjE2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImgzLWJsdWUiPuKRoSBLViDpnZnmgIHpooTnlZnnqbrmtJ48L3RleHQ+CiAgPHRleHQgeD0iNzk3IiB5PSIxODUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjMmM1YWEwIj7lt7LlhpkgNTUgTUIgKyDnqbrmtJ4gODQxIE1CPC90ZXh0PgoKICA8IS0tIFNlZ21lbnQgMzogQ29tcHV0ZSBTY3JhdGNoIDAuMjUgR0IgKHdpZHRoID0gMTM2KSAtLT4KICA8cmVjdCB4PSI5MjIiIHk9IjE0MCIgd2lkdGg9IjEzNiIgaGVpZ2h0PSI1OCIgZmlsbD0iI2Q5NzcwNiIvPgogIDx0ZXh0IHg9Ijk5MCIgeT0iMTY1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iaDMtd2hpdGUiPuKRoiDlt6XkvZzljLo8L3RleHQ+CiAgPHRleHQgeD0iOTkwIiB5PSIxODUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjZmZmN2U2Ij7iiYggMjUwIE1CPC90ZXh0PgoKICA8IS0tIFNlZ21lbnQgNDogQVJUL05hdGl2ZS9VSSAwLjIyIEdCICh3aWR0aCA9IDExOCkgLS0+CiAgPHJlY3QgeD0iMTA2MCIgeT0iMTQwIiB3aWR0aD0iMTE4IiBoZWlnaHQ9IjU4IiByeD0iOCIgZmlsbD0iIzY0NzQ4YiIvPgogIDx0ZXh0IHg9IjExMTkiIHk9IjE2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImgzLXdoaXRlIj7ikaMg5a6/5Li7PC90ZXh0PgogIDx0ZXh0IHg9IjExMTkiIHk9IjE4NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9Im1vbm8iIGZpbGw9IiNlMmU4ZjAiPuKJiCAyMjAgTUI8L3RleHQ+CgogIDwhLS0gTE1LIERhbmdlciBMaW5lIGNsZWFubHkgYWJvdmUgYW5kIGJlbG93IGJhciAobmV2ZXIgY3Jvc3Npbmcgb3JhbmdlIHRleHQpIC0tPgogIDxsaW5lIHgxPSIxMDU5IiB5MT0iMTI0IiB4Mj0iMTA1OSIgeTI9IjE0MCIgc3Ryb2tlPSIjYzIzMzQyIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogIDxsaW5lIHgxPSIxMDU5IiB5MT0iMTk4IiB4Mj0iMTA1OSIgeTI9IjIxMiIgc3Ryb2tlPSIjYzIzMzQyIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWRhc2hhcnJheT0iNCAzIi8+CiAgPHJlY3QgeD0iODU0IiB5PSIyMTIiIHdpZHRoPSI0NTIiIGhlaWdodD0iMzYiIHJ4PSI4IiBmaWxsPSIjZmRlY2VmIiBzdHJva2U9IiNmMmE2YjAiLz4KICA8dGV4dCB4PSIxMDgwIiB5PSIyMzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjYzIzMzQyIj7ilrIg6LaK6L+H5a6J5YWo5rC05L2N77ya5YiH5ZCO5Y+w5oiW6ZW/IFByZWZpbGwg5p6B5piT6Kem5Y+RIEFuZHJvaWQgTE1LIOW8uuadgDwvdGV4dD4KCiAgPCEtLSBMZWdlbmQgZm9yIHRpbnkgZWZmZWN0aXZlIEtWIHNsaWNlIC0tPgogIDxyZWN0IHg9IjU0IiB5PSIyMTYiIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgcng9IjMiIGZpbGw9IiMwMDZkNjQiLz4KICA8dGV4dCB4PSI3NiIgeT0iMjI4IiBjbGFzcz0iYm9keSI+5a6e6Imy5rex57u/ID0g5YWs5byP566X5Ye655qE5pyJ5pWIIEtW77yINTUgTULvvIzku4XljaDmlbTmnaHmnoHlsI/kuIDmrrXvvIk8L3RleHQ+CiAgPHJlY3QgeD0iNDY4IiB5PSIyMTYiIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgcng9IjMiIGZpbGw9InVybCgjZGlhZykiIHN0cm9rZT0iIzdhYTdlOCIvPgogIDx0ZXh0IHg9IjQ5MCIgeT0iMjI4IiBjbGFzcz0iYm9keSI+5pac57q5ID0g5oyJIG5fY3R4PTgsMTkyIOaPkOWJjeWIhumFjeS9huWwmuacquWGmeWFpeeahOmdmeaAgemihOeVmeWuuemHjzwvdGV4dD4KCiAgPCEtLSBGT1VSIEVRVUFMLVdJRFRIIERFVEFJTCBDQVJEUyAtLT4KICA8IS0tIENhcmQgMSAtLT4KICA8cmVjdCB4PSIzMiIgeT0iMjg4IiB3aWR0aD0iMzA2IiBoZWlnaHQ9IjI2MCIgcng9IjE0IiBjbGFzcz0iY2FyZCIvPgogIDxyZWN0IHg9IjMyIiB5PSIyODgiIHdpZHRoPSIzMDYiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiMyYzVhYTAiLz4KICA8dGV4dCB4PSI1MiIgeT0iMzI0IiBjbGFzcz0iaDMtYmx1ZSI+4pGgIOadg+mHjSBtbWFwIOmpu+eVmemhtTwvdGV4dD4KICA8dGV4dCB4PSI1MiIgeT0iMzQ4IiBjbGFzcz0ibnVtIj7iiYggMS44NSBHQjwvdGV4dD4KICA8dGV4dCB4PSI1MiIgeT0iMzc4IiBjbGFzcz0iYm9keSI+4oCiIOeUseWPguaVsOmHjyDDlyDph4/ljJbkvY3lrr3lhrPlrprvvIw8L3RleHQ+CiAgPHRleHQgeD0iNjQiIHk9IjM5OCIgY2xhc3M9ImJvZHkiPjNCIFE0X0tfTSDnuqYgMS444oCTMi4wIEdCPC90ZXh0PgogIDx0ZXh0IHg9IjUyIiB5PSI0MjQiIGNsYXNzPSJib2R5Ij7igKIg5Yqg6L29556s6Ze055SoIG1tYXAg5Y+q5Y2g6Jma5oufPC90ZXh0PgogIDx0ZXh0IHg9IjY0IiB5PSI0NDQiIGNsYXNzPSJib2R5Ij7lnLDlnYDvvIzpppbmrKHmjqjnkIblkI7nvLrpobXlhajpqbvnlZk8L3RleHQ+CiAgPHRleHQgeD0iNTIiIHk9IjQ3MCIgY2xhc3M9ImJvZHkiPuKAoiDns7vnu5/lkIPntKfml7blj6/mjaLlh7rmlofku7bpobXvvIw8L3RleHQ+CiAgPHRleHQgeD0iNjQiIHk9IjQ5MCIgY2xhc3M9ImJvZHkiPuS9huS8muWvvOiHtOWQkOWtl+mAn+W6puaWreW0luaatOi3jDwvdGV4dD4KICA8cmVjdCB4PSI0OCIgeT0iNTA2IiB3aWR0aD0iMjc0IiBoZWlnaHQ9IjI4IiByeD0iNyIgZmlsbD0iI2VhZjFmYyIvPgogIDx0ZXh0IHg9IjE4NSIgeT0iNTI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzJjNWFhMCI+5LyY5YyW5oqT5omL77ya5qih5Z6L5L2T6YeP5LiO6YeP5YyW5qGj5L2NPC90ZXh0PgoKICA8IS0tIENhcmQgMiAtLT4KICA8cmVjdCB4PSIzNjIiIHk9IjI4OCIgd2lkdGg9IjMwNiIgaGVpZ2h0PSIyNjAiIHJ4PSIxNCIgY2xhc3M9ImNhcmQiLz4KICA8cmVjdCB4PSIzNjIiIHk9IjI4OCIgd2lkdGg9IjMwNiIgaGVpZ2h0PSI4IiByeD0iNCIgZmlsbD0iIzAwNmQ2NCIvPgogIDx0ZXh0IHg9IjM4MiIgeT0iMzI0IiBjbGFzcz0iaDMtdGVhbCI+4pGhIEtWLUNhY2hl77yI5pyJ5pWIICsg6aKE55WZ77yJPC90ZXh0PgogIDx0ZXh0IHg9IjM4MiIgeT0iMzQ4IiBjbGFzcz0ibnVtIj7iiYggODk2IE1pQu+8iDhLIEZQMTbvvIk8L3RleHQ+CiAgPHRleHQgeD0iMzgyIiB5PSIzNzgiIGNsYXNzPSJib2R5Ij7igKIg5pyJ5pWI5YC86ZqP5a+56K+d6ZW/5bqm57q/5oCn5aKe6ZW/77yMPC90ZXh0PgogIDx0ZXh0IHg9IjM5NCIgeT0iMzk4IiBjbGFzcz0iYm9keSI+5Y+q6IGKIDUwMCDlrZflrp7pmYXlj6rlhpnkuoYgNTUgTWlCPC90ZXh0PgogIDx0ZXh0IHg9IjM4MiIgeT0iNDI0IiBjbGFzcz0iYm9keSI+4oCiIOS9humdmeaAgeWIhumFjeaMiSBuX2N0eCDkuIDmiorplIHmrbs8L3RleHQ+CiAgPHRleHQgeD0iMzk0IiB5PSI0NDQiIGNsYXNzPSJib2R5Ij44LDE5MiDmp73vvIznqbrmp73ku43lkIPmjonlpKflnZflhoXlrZg8L3RleHQ+CiAgPHRleHQgeD0iMzgyIiB5PSI0NzAiIGNsYXNzPSJib2R5Ij7igKIg5p2D6YeN6YeP5YyWIFE0IOS4jeiHquWKqOWOi+e8qSBLVu+8jDwvdGV4dD4KICA8dGV4dCB4PSIzOTQiIHk9IjQ5MCIgY2xhc3M9ImJvZHkiPuW8leaTjum7mOiupOS7jeWkmuS4uiBGUDE2IOWtmOWCqDwvdGV4dD4KICA8cmVjdCB4PSIzNzgiIHk9IjUwNiIgd2lkdGg9IjI3NCIgaGVpZ2h0PSIyOCIgcng9IjciIGZpbGw9IiNkZGYzZWQiLz4KICA8dGV4dCB4PSI1MTUiIHk9IjUyNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9Im1vbm8iIGZpbGw9IiMwMDZkNjQiPuS8mOWMluaKk+aJi++8muaOpyBuX2N0eCArIEtWIFE4XzA8L3RleHQ+CgogIDwhLS0gQ2FyZCAzIC0tPgogIDxyZWN0IHg9IjY5MiIgeT0iMjg4IiB3aWR0aD0iMzA2IiBoZWlnaHQ9IjI2MCIgcng9IjE0IiBjbGFzcz0iY2FyZCIvPgogIDxyZWN0IHg9IjY5MiIgeT0iMjg4IiB3aWR0aD0iMzA2IiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjZDk3NzA2Ii8+CiAgPHRleHQgeD0iNzEyIiB5PSIzMjQiIGNsYXNzPSJoMy13YXJuIj7ikaIg6K6h566X5Zu+5Li05pe25bel5L2c5Yy6PC90ZXh0PgogIDx0ZXh0IHg9IjcxMiIgeT0iMzQ4IiBjbGFzcz0ibnVtIj7iiYggMTUw4oCTNDAwIE1C77yI5bOw5YC877yJPC90ZXh0PgogIDx0ZXh0IHg9IjcxMiIgeT0iMzc4IiBjbGFzcz0iYm9keSI+4oCiIOWtmOaUvuiuoeeul+WbvuS4remXtOa/gOa0u+WAvOOAgeS4tOaXtjwvdGV4dD4KICA8dGV4dCB4PSI3MjQiIHk9IjM5OCIgY2xhc3M9ImJvZHkiPuWPjemHj+WMluWdl+S4juazqOaEj+WKm+aJk+WIhuefqemYtTwvdGV4dD4KICA8dGV4dCB4PSI3MTIiIHk9IjQyNCIgY2xhc3M9ImJvZHkiPuKAoiBEZWNvZGUg6Zi25q615b6I5bCP77yM5L2G5Zyo6ZW/5paH5pysPC90ZXh0PgogIDx0ZXh0IHg9IjcyNCIgeT0iNDQ0IiBjbGFzcz0iYm9keSI+UHJlZmlsbCDmibnlpITnkIbml7bnnqzpl7Tmi4npq5jlsJbls7A8L3RleHQ+CiAgPHRleHQgeD0iNzEyIiB5PSI0NzAiIGNsYXNzPSJib2R5Ij7igKIg5bi46KeB4oCc6LS05LiA56+H6ZW/5paH56ug5bCx6Zeq6YCA4oCd77yMPC90ZXh0PgogIDx0ZXh0IHg9IjcyNCIgeT0iNDkwIiBjbGFzcz0iYm9keSI+5qC55Zug5b6A5b6A5piv6L+Z56yU556s5pe25bCW5bOwPC90ZXh0PgogIDxyZWN0IHg9IjcwOCIgeT0iNTA2IiB3aWR0aD0iMjc0IiBoZWlnaHQ9IjI4IiByeD0iNyIgZmlsbD0iI2ZmZjRkZiIvPgogIDx0ZXh0IHg9Ijg0NSIgeT0iNTI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibW9ubyIgZmlsbD0iIzlhNGUxYyI+5LyY5YyW5oqT5omL77ya6ZmQ5Yi2IG5fYmF0Y2gg5YiG5Z2XIFByZWZpbGw8L3RleHQ+CgogIDwhLS0gQ2FyZCA0IC0tPgogIDxyZWN0IHg9IjEwMjIiIHk9IjI4OCIgd2lkdGg9IjMwNiIgaGVpZ2h0PSIyNjAiIHJ4PSIxNCIgY2xhc3M9ImNhcmQiLz4KICA8cmVjdCB4PSIxMDIyIiB5PSIyODgiIHdpZHRoPSIzMDYiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiM2NDc0OGIiLz4KICA8dGV4dCB4PSIxMDQyIiB5PSIzMjQiIGNsYXNzPSJoMy1zbGF0ZSI+4pGjIOWuv+S4u+S4juWkmuaooeWei+WFseWtmOW8gOmUgDwvdGV4dD4KICA8dGV4dCB4PSIxMDQyIiB5PSIzNDgiIGNsYXNzPSJudW0iPuKJiCAyMDDigJM2MDAgTUIrPC90ZXh0PgogIDx0ZXh0IHg9IjEwNDIiIHk9IjM3OCIgY2xhc3M9ImJvZHkiPuKAoiBBbmRyb2lkIEFSVCDmiZjnrqHloIbjgIFDb21wb3NlPC90ZXh0PgogIDx0ZXh0IHg9IjEwNTQiIHk9IjM5OCIgY2xhc3M9ImJvZHkiPua4suafk+e8k+WGsuOAgeWIhuivjeihqOS4juWIhumFjeeijueJhzwvdGV4dD4KICA8dGV4dCB4PSIxMDQyIiB5PSI0MjQiIGNsYXNzPSJib2R5Ij7igKIg6Iul5ZCM5pe25bi46am76K+t6Z+zIEFTUuOAgU9DUiDmiJY8L3RleHQ+CiAgPHRleHQgeD0iMTA1NCIgeT0iNDQ0IiBjbGFzcz0iYm9keSI+RW1iZWRkaW5nIOaooeWei++8jOeJqeeQhumhteebtOaOpeWPoOWKoDwvdGV4dD4KICA8dGV4dCB4PSIxMDQyIiB5PSI0NzAiIGNsYXNzPSJib2R5Ij7igKIg6aG755uR5ZCsIG9uVHJpbU1lbW9yeSDkuLvliqjph4o8L3RleHQ+CiAgPHRleHQgeD0iMTA1NCIgeT0iNDkwIiBjbGFzcz0iYm9keSI+5pS+6Z2e5rS76LeD5qih5Z6L77yM6YG/5YWN5pW06L+b56iL6KKr5p2APC90ZXh0PgogIDxyZWN0IHg9IjEwMzgiIHk9IjUwNiIgd2lkdGg9IjI3NCIgaGVpZ2h0PSIyOCIgcng9IjciIGZpbGw9IiNlZWYyZjYiLz4KICA8dGV4dCB4PSIxMTc1IiB5PSI1MjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJtb25vIiBmaWxsPSIjNDc1NTY5Ij7kvJjljJbmipPmiYvvvJpNb2RlbExlYXNlIOWNlemHjeaooeWei+S6kuaWpTwvdGV4dD4KCiAgPCEtLSBCb3R0b20gdGFrZWF3YXkgLS0+CiAgPHJlY3QgeD0iMzIiIHk9IjU2OCIgd2lkdGg9IjEyOTYiIGhlaWdodD0iNDgiIHJ4PSIxMSIgZmlsbD0iIzE2MjQyZiIvPgogIDx0ZXh0IHg9IjU0IiB5PSI1OTciIGNsYXNzPSJtb25vIiBmaWxsPSIjZmZmZmZmIj7lr7notKbljp/liJnvvJo8L3RleHQ+CiAgPHRleHQgeD0iMTM2IiB5PSI1OTciIGNsYXNzPSJib2R5LWxpZ2h0Ij7miYvnrpflhazlvI/lj6ropobnm5bjgIzmnInmlYggS1bjgI3vvJvkuIrmnLror4TkvLDlv4Xpobvku6XjgIzmnYPph40gKyDpnZnmgIHpooTnlZkgS1YgKyBQcmVmaWxsIOWzsOWAvOW3peS9nOWMuiArIOWuv+S4u+WghuOAjeWbm+acrOi0puaAu+WSjOWvueavlOebruagh+acuuWei+WPr+eUqCBSQU3jgII8L3RleHQ+Cjwvc3ZnPgo=" alt="手机端侧推理进程物理内存 PSS 四本账：权重映射、KV 静态预留、工作区与系统开销" decoding="async"></div><figcaption>手机端侧推理进程物理内存 PSS 四本账：权重映射、KV 静态预留、工作区与系统开销</figcaption></figure>
+<ol><li><strong>第一本账：权重 <code>mmap</code> 驻留页</strong>。量化到 <code>Q4_K_M</code> 的 3B 模型磁盘体积约 <code>1.8–2.0 GB</code>。通过 <code>mmap</code> 映射后，只要跑完一轮 Decode，整份权重页基本全被缺页换入物理内存（除非系统内存极度紧张开始回收文件页，而一旦开始频繁换出又会导致吞吐暴跌）。</li><li><strong>第二本账：KV-Cache 的“静态预留” vs “有效写入”</strong>。许多端侧运行时在创建 <code>llama_context</code> 时，会按你传入的上下文上限 <code>n_ctx</code>（比如 <code>8,192</code> 或 <code>16,384</code>）<strong>一次性分配整块连续 KV 缓冲区</strong>。哪怕你只输入了 100 个字，其余 8,092 个空槽位只要被触碰或提前锁定，就已经占着物理页了。这也是你在沙盒里看到的“斜纹预留空洞”。</li><li><strong>第三本账：计算图临时工作区（Scratch / Activations）</strong>。Prefill 阶段一次性处理上千 Token 时，中间层矩阵乘、注意力分数矩阵和临时反量化缓冲需要额外开辟数十至数百 MB 工作区。长输入时这个瞬时峰值最容易把原本勉强稳住的进程一把推过 LMK 红线。</li><li><strong>第四本账：宿主运行时与系统开销</strong>。Android ART 托管堆、Compose 界面纹理、Native 内存分配器碎片、分词器词表与多模态模型（如果此时语音 ASR 或 Embedding 模型还没卸载）全部算在同一进程的 PSS 头上。</li></ol>
+<div class="callout callout-warning" role="note"><div class="callout-title">最常见的两个“算错账”误区</div><div class="callout-body"><ul><li><strong>误区一：以为权重量化到 4-bit，KV-Cache 也自动变成了 4-bit</strong>。错！权重是静态存盘压缩的，而 KV-Cache 是推理时动态写进内存的激活状态；大多数引擎默认仍以 <code>FP16</code> 存储 KV，除非你显式配置 KV 缓存量化（如 <code>llama.cpp</code> 的 <code>-ctk q8_0 -ctv q8_0</code>）。</li><li><strong>误区二：拿 8 GB 手机总内存除以模型体积估算能装多大</strong>。Android 系统、桌面、常驻服务与相机后台通常已吃掉 3.5–4.5 GB，留给单个前台 App 在不触发 LMK 前的安全增量预算往往只有 <strong>2.0–3.2 GB</strong>（6 GB 机型更紧，通常仅 1.2–1.8 GB）。</li></ul></div></div>
+<h3 id="sec-5-1" data-outline="h3" data-name="端侧应对长对话爆内存的三条主流工程路线">端侧应对长对话爆内存的三条主流工程路线</h3>
+<p>当业务确实需要较长上下文，但手机内存预算捉襟见肘时，业界通常在三条路线上做组合权衡：</p>
+<div class="tablewrap"><table><thead><tr><th style="text-align:left">工程手段</th><th style="text-align:left">核心机理</th><th style="text-align:left">收益</th><th style="text-align:left">隐性代价与失效边界</th></tr></thead><tbody><tr><td style="text-align:left"><strong>KV-Cache 量化</strong>（<code>FP16 → Q8_0 / Q4_0</code>）</td><td style="text-align:left">写入缓存前动态把 K/V 向量按块压成 8 位或 4 位，读取时反量化</td><td style="text-align:left">KV 显存/内存直接减半（Q8）或压至 1/4（Q4），同步减轻长上下文带宽压力</td><td style="text-align:left"><code>Q8_0</code> 几乎无感；<code>Q4_0</code> 在长文本精准检索/代码/数字细节上易出现<strong>精度退化</strong>，且反量化增加少量计算开销</td></tr><tr><td style="text-align:left"><strong>动态/分页分配（Paged / 按需扩容）</strong></td><td style="text-align:left">不按 <code>n_ctx</code> 一把锁死整块大内存，按固定页块按需申请并支持多请求共享前缀页</td><td style="text-align:left">短对话时内存占用极低，彻底消灭“静态预留空洞”</td><td style="text-align:left">槽位不连续，需要额外的页表映射与支持分页注意力的算子内核，工程实现更复杂</td></tr><tr><td style="text-align:left"><strong>滑动窗口 / 上下文摘要压缩</strong></td><td style="text-align:left">保留最左侧系统指令（Attention Sink）与最近 <code>W</code> 个位置，淘汰中段旧槽位或压缩为短摘要</td><td style="text-align:left">物理内存被硬封顶在常量级，无限轮对话也不会 OOM</td><td style="text-align:left">被淘汰中段里的具体日期、人名或更正细节永久丢失，必须靠本地检索（RAG）按需重新召回</td></tr></tbody></table></div>
+<hr class="section-rule">
+<h2 id="sec-6" data-outline="h2" data-name="六、排障直觉与换个条件自检">六、排障直觉与换个条件自检</h2>
+<h3 id="sec-6-1" data-outline="h3" data-name="1. 真机遇到内存与长上下文异常时的排障速查">1. 真机遇到内存与长上下文异常时的排障速查</h3>
+<div class="tablewrap"><table><thead><tr><th style="text-align:left">线上 / 真机症状</th><th style="text-align:left">第一排查动作</th><th style="text-align:left">如何区分易混淆的真假根因</th></tr></thead><tbody><tr><td style="text-align:left"><strong>刚加载完模型还没发消息，内存就比权重文件多出近 1 GB</strong></td><td style="text-align:left">检查初始化上下文传入的 <code>n_ctx</code> 与默认 KV 类型</td><td style="text-align:left">分别把 <code>n_ctx</code> 从 <code>16,384</code> 降到 <code>2,048</code> 对比加载后快照；若内存应声骤降，说明是<strong>静态 KV 预留</strong>而非模型泄漏</td></tr><tr><td style="text-align:left"><strong>短对话飞快，多聊 10 轮后每轮首字都突然飙到十秒以上</strong></td><td style="text-align:left">对比前后两轮真正送入引擎的 Token 序列前缀</td><td style="text-align:left">若每轮首字耗时随总长度线性上涨而非恒定，大概率是<strong>前缀缓存未命中</strong>（检查 System Prompt 动态字段或模板变动导致整段重算 Prefill）</td></tr><tr><td style="text-align:left"><strong>聊到一半突然闪退无 Java 异常栈</strong></td><td style="text-align:left">查 <code>logcat</code> 中的 <code>lowmemorykiller</code> / <code>ActivityManager: Process ... has died</code> 与 Prefill 前峰值 PSS</td><td style="text-align:left">若崩在贴入长文本瞬间，检查是否是 <strong>Prefill 工作区瞬时峰值 + KV 预留</strong> 叠穿了 Android LMK 阈值，而非代码空指针</td></tr></tbody></table></div>
+<h3 id="sec-6-2" data-outline="h3" data-name="2. 换个条件自检（先自己口述答案，再展开核对）">2. 换个条件自检（先自己口述答案，再展开核对）</h3>
+<div class="qa-card" data-acc><button type="button" class="qa-trigger" aria-expanded="false"><span class="qa-q">自检 1：单条序列从 2,048 个位置增长到 4,096 个，同时换成一个 KV 头数从 8 减半到 4 的模型（层数、头维、精度不变）。有效 KV-Cache 占用怎么变？Decode 每步带宽压力怎么变？</span><span class="qa-chev" data-icon="chev"></span></button><div class="acc-panel"><div class="acc-inner"><div class="qa-body"><p><strong>解析</strong>：</p>
+<ul><li><strong>有效 KV-Cache 占用完全不变</strong>：位置数翻倍（<code>×2</code>）与 KV 头数减半（<code>÷2</code>）精确抵消，总有效字节数相等。</li><li><strong>Decode 读取 KV 的带宽压力也不变</strong>：虽然要看的步数翻倍了，但每一步保存的 KV 宽度减半，每吐一个字需要从内存搬运的历史 KV 总字节数相同（不过注意力点积后的 Softmax 序列长度翻倍了，在极长序列下会略增算力开销）。</li></ul></div></div></div></div>
+<div class="qa-card" data-acc><button type="button" class="qa-trigger" aria-expanded="false"><span class="qa-q">自检 2：你把系统提示词的第一行写成 <code>当前时间：2026-12-14 17:32:08</code>，每次发消息前刷新到秒。手机上跑多轮对话时，KV-Cache 还能复用吗？怎么改？</span><span class="qa-chev" data-icon="chev"></span></button><div class="acc-panel"><div class="acc-inner"><div class="qa-body"><p><strong>解析</strong>：</p>
+<ul><li><strong>几乎完全无法复用</strong>：因为时间戳放在了最左侧，每过一秒钟第 1 行的 Token ID 就会变化，按因果遮罩依赖链，从变化的那个时间 Token 起往后整段系统指令和历史对话的 K/V 全部失效，每一轮都要全量重算 Prefill。</li><li><strong>工程解法</strong>：如果业务只需要日期级别，放在稳定前缀里按天不变；如果必须带精确时间戳，把它放在<strong>右侧最新一条用户消息尾部</strong>，锁死左侧固定前缀，让前面几千个 Token 的 KV-Cache 稳稳命中。</li></ul></div></div></div></div>
+<div class="qa-card" data-acc><button type="button" class="qa-trigger" aria-expanded="false"><span class="qa-q">自检 3：把一个 3B 模型从 FP16（约 6 GB）量化到 Q4_K_M（约 1.8 GB），并在 8 GB 手机上把 <code>n_ctx</code> 设成 16,384，结果还是 OOM 闪退。最可能漏算了哪一笔账？</span><span class="qa-chev" data-icon="chev"></span></button><div class="acc-panel"><div class="acc-inner"><div class="qa-body"><p><strong>解析</strong>：</p>
+<ul><li>最常漏算的是<strong>默认 <code>FP16</code> 精度下 16K 的静态 KV-Cache 预留 + Prefill 工作区</strong>：3B 典型 8 KV 头模型在 <code>FP16</code> 下 16K 静态 KV 就要吃掉 <strong><code>1.79 GB</code></strong>，加上 <code>1.8 GB</code> 权重映射与数百 MB Prefill 工作区及宿主堆，总 PSS 直接冲破 <code>4.0 GB</code>，远超 8 GB 手机单前台 App 的 LMK 安全线。</li><li>解决路径：不要盲目把 <code>n_ctx</code> 设到 16K（手机端常用 <code>2,048–4,096</code> 配合本地检索只喂高相关片段），确需长上下文时同时开启 KV <code>Q8_0</code> 量化将 KV 压半。</li></ul></div></div></div></div>
+<hr class="section-rule">
+<h2 id="sec-7" data-outline="h2" data-name="七、前置回查、引擎验证问题与参考资料">七、前置回查、引擎验证问题与参考资料</h2>
+<ul><li><strong>前置概念回查</strong>：若对本篇中的向量点积与矩阵内维陌生，回查基础底座 <code>F02</code>；若对因果遮罩、缩放点积与 GQA 分组结构陌生，回查 <code>F03</code>；若想完整理解 Prefill 与 Decode 的物理分野，回查 <code>F04</code>。</li><li><strong>带着这 3 个问题进入 <code>S01</code> 拆解 <code>llama.cpp</code> 源码</strong>：</li></ul>
+<ol><li><code>llama_init_from_model</code> 创建上下文时，KV-Cache 究竟是按 <code>n_ctx</code> 一次性静态预留，还是随生成按需扩容？</li><li><code>llama.cpp</code> 默认的 KV 缓存类型是不是 <code>GGML_TYPE_F16</code>？开启 <code>Q8_0</code> 后内存账本在真机上实际降了多少？</li><li>当用户修改历史前缀中间某个词或取消重来时，<code>llama_kv_cache_seq_rm</code> 是怎样精准清理失效槽位、保留共同前缀的？</li></ol>
+<ul><li><strong>权威参考</strong>：</li><li><a href="https://huggingface.co/docs/transformers/en/cache_explanation" target="_blank" rel="noopener noreferrer">Hugging Face Transformers: KV Cache Explanation</a></li><li><a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener noreferrer">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (arXiv:2305.13245)</a></li><li><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener noreferrer">Efficient Memory Management for Large Language Model Serving with PagedAttention (arXiv:2309.06180)</a></li></ul>
+      <footer class="art-foot">
+<a class="foot-card" href="../index.html#F04"><small>上一篇 · 基础底座 04（规划大纲）</small><strong>回答为什么是一个字一个字蹦出来的？</strong></a>
+<a class="foot-card" href="../index.html#F06"><small>下一篇 · 基础底座 06（规划大纲）</small><strong>6GB 的模型是怎么塞进手机的？</strong></a>
+      </footer>
+    </article>
+  </div>
+</main>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="放大查看矢量图解" aria-hidden="true">
+  <div class="lb-card">
+    <div class="lb-head">
+      <span class="lb-title" id="lbTitle">图解预览</span>
+      <div class="lb-ctrls">
+        <button type="button" class="lb-btn" id="lbPrev" data-icon="chevLeft" aria-label="上一张图解"></button>
+        <span class="lb-count" id="lbCount">1 / 1</span>
+        <button type="button" class="lb-btn" id="lbNext" data-icon="chev" aria-label="下一张图解"></button>
+        <button type="button" class="lb-btn" id="lbClose" data-icon="close" aria-label="关闭预览 (Esc)"></button>
+      </div>
+    </div>
+    <div class="lb-body">
+      <div id="lbCanvas" style="width:100%;display:flex;justify-content:center"></div>
+      <div class="lb-cap" id="lbCap"></div>
+    </div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
+const paths={
+  logo:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  left:'M3 5q0-2 2-2h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2zM9 3v18',
+  right:'M3 5q0-2 2-2h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2zM15 3v18',
+  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+  moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  sun:'M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  expand:'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  collapse:'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7',
+  close:'M5 5l14 14M5 19 19 5',
+  chev:'M9 6l6 6-6 6',
+  chevLeft:'M15 6l-6 6 6 6',
+  prev:'M6 5v14M19 5 9 12l10 7z',
+  next:'M18 5v14M5 5l10 7-10 7z',
+  play:'M7 4l12 8-12 8z',
+  pause:'M8 5v14M16 5v14',
+  reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+  arrow:'M12 2v19m-5-5 5 5 5-5',
+  diagram:'M3 5h18v14H3zM7 15l3-4 3 3 4-5',
+  widget:'M4 6h16M4 12h10M4 18h7m9-4 4 3-4 3z'
+};
+function icon(name){return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>'}
+all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+
+// Theme persistence + Sun/Moon icon sync
+function applyTheme(dark){
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  $('themeBtn').innerHTML=icon(dark?'sun':'moon');
+  $('themeBtn').setAttribute('aria-label',dark?'切换为浅色主题':'切换为深色主题');
+}
+const storedTheme=(()=>{try{return localStorage.getItem('edge-ai-theme')}catch{return null}})();
+applyTheme(storedTheme==='dark');
+$('themeBtn').onclick=()=>{
+  const next=document.documentElement.getAttribute('data-theme')!=='dark';
+  applyTheme(next);
+  try{localStorage.setItem('edge-ai-theme',next?'dark':'light')}catch{}
+};
+
+// Smooth Accordions (left category groups + QA cards)
+all('[data-acc]').forEach(acc=>{
+  const trigger=acc.querySelector(':scope > button');
+  if(!trigger)return;
+  trigger.onclick=()=>{
+    const open=acc.classList.toggle('open');
+    trigger.setAttribute('aria-expanded',String(open));
+  };
+});
+
+// Drawers with smooth transitions + reflow anchor preservation
+const narrow=matchMedia('(max-width:1159px)'), mobile=matchMedia('(max-width:650px)');
+const body=document.body, scroller=$('scroller');
+const drawer={left:$('library'),right:$('outline')};
+let modal=null, docked={left:true,right:true}, size=mobile.matches?16:17;
+
+let tipTimer;
+function hideTip(){clearTimeout(tipTimer);$('tip').hidden=true}
+function tooltip(e){
+  const btn=e.target.closest('.tool,.zoom-fab,.lb-btn');if(!btn||btn.disabled)return;
+  if(e.type==='focusin'&&!btn.matches(':focus-visible'))return;
+  hideTip();tipTimer=setTimeout(()=>{
+    if(!btn.getClientRects().length)return;
+    const t=$('tip'),b=btn.getBoundingClientRect();
+    t.textContent=btn.getAttribute('aria-label');t.hidden=false;
+    t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,b.left+(b.width-t.offsetWidth)/2))+'px';
+    t.style.top=(b.bottom+40<innerHeight?b.bottom+6:b.top-34)+'px';
+  },340);
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')tooltip(e)});
+document.addEventListener('focusin',tooltip);
+for(const ev of ['pointerout','focusout','pointerdown','keydown','wheel'])document.addEventListener(ev,hideTip);
+
+function setDrawers(){
+  for(const side of ['left','right']){
+    const on=narrow.matches?modal===side:docked[side];
+    body.classList.toggle(side,on);
+    $(side+'Btn').setAttribute('aria-expanded',String(on));
+  }
+  for(const x of [$('top'),document.querySelector('main')])x.inert=!!modal;
+}
+function closeModal(){
+  if(!modal)return;
+  const side=modal;modal=null;setDrawers();$(side+'Btn').focus({preventScroll:true});
+}
+function reflow(change){
+  const y=scroller.getBoundingClientRect().top;
+  const nodes=Array.from(scroller.querySelector('article').children);
+  const anchor=nodes.find(n=>n.getBoundingClientRect().bottom>y+6);
+  const offset=anchor&&anchor.getBoundingClientRect().top-y;
+  const wasTop=scroller.scrollTop<2;
+  change();
+  if(anchor&&!wasTop)scroller.scrollTop+=anchor.getBoundingClientRect().top-scroller.getBoundingClientRect().top-offset;
+}
+for(const side of ['left','right'])$(side+'Btn').onclick=()=>{
+  closeType();
+  if(narrow.matches){modal=side;setDrawers();drawer[side].focus({preventScroll:true})}
+  else reflow(()=>{docked[side]=!docked[side];setDrawers()});
+};
+all('[data-close],#shade').forEach(x=>x.onclick=closeModal);
+narrow.addEventListener('change',()=>{closeModal();setDrawers()});
+setDrawers();
+
+// Font size
+function closeType(){$('type').hidden=true;$('typeBtn').setAttribute('aria-expanded','false')}
+$('typeBtn').onclick=()=>{
+  const open=$('type').hidden;$('type').hidden=!open;$('typeBtn').setAttribute('aria-expanded',String(open));
+};
+for(const ev of ['pointerdown','focusin'])document.addEventListener(ev,e=>{
+  if(!e.target.closest('#type,#typeBtn'))closeType();
+});
+function changeSize(d){
+  size=Math.max(15,Math.min(size+d,22));
+  reflow(()=>{document.documentElement.style.setProperty('--size',size+'px')});
+  $('font').textContent=size+' px';$('minus').disabled=size===15;$('plus').disabled=size===22;
+}
+$('minus').onclick=()=>changeSize(-1);$('plus').onclick=()=>changeSize(1);changeSize(0);
+
+// Immersive mode
+function immerse(on){
+  closeType();closeModal();reflow(()=>body.classList.toggle('focus',on));
+  $(on?'exit':'focus').focus({preventScroll:true});
+}
+$('focus').onclick=()=>immerse(true);$('exit').onclick=()=>immerse(false);
+
+// Copy code buttons
+all('[data-copy]').forEach(btn=>{
+  btn.onclick=async()=>{
+    const code=btn.closest('.code-block').querySelector('pre code').textContent;
+    try{await navigator.clipboard.writeText(code);btn.textContent='已复制';setTimeout(()=>btn.textContent='复制代码',1400)}
+    catch{btn.textContent='请手动复制';setTimeout(()=>btn.textContent='复制代码',1400)}
+  };
+});
+
+// Diagram Gallery Lightbox (Click image directly + Prev/Next pagination)
+const diagrams=all('.diagram-fig').map(fig=>({
+  title:fig.dataset.name||'矢量图解',
+  media:fig.querySelector('.diagram-stage > img'),
+  caption:fig.querySelector('figcaption')?.textContent||''
+})).filter(d=>d.media);
+
+const lb=$('lightbox');
+let lbIdx=0, lbReturnEl=null;
+function renderLightbox(idx){
+  if(!diagrams.length)return;
+  lbIdx=(idx+diagrams.length)%diagrams.length;
+  const item=diagrams[lbIdx];
+  $('lbTitle').textContent=item.title;
+  $('lbCap').textContent=item.caption;
+  $('lbCount').textContent=(lbIdx+1)+' / '+diagrams.length;
+  $('lbCanvas').replaceChildren(item.media.cloneNode(true));
+  $('lbPrev').disabled=diagrams.length<=1;
+  $('lbNext').disabled=diagrams.length<=1;
+}
+function openLightbox(idx, trigger){
+  lbReturnEl=trigger||null;
+  renderLightbox(idx);
+  lb.classList.add('open');
+  lb.setAttribute('aria-hidden','false');
+  $('lbClose').focus({preventScroll:true});
+}
+function closeLightbox(){
+  if(!lb.classList.contains('open'))return;
+  lb.classList.remove('open');
+  lb.setAttribute('aria-hidden','true');
+  if(lbReturnEl)lbReturnEl.focus({preventScroll:true});
+}
+all('.diagram-stage').forEach((stage,idx)=>{
+  stage.onclick=()=>openLightbox(idx,stage);
+  stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox(idx,stage)}};
+});
+$('lbPrev').onclick=()=>renderLightbox(lbIdx-1);
+$('lbNext').onclick=()=>renderLightbox(lbIdx+1);
+$('lbClose').onclick=closeLightbox;
+lb.onclick=e=>{if(e.target===lb)closeLightbox()};
+
+// Keyboard shortcuts (Escape, Lightbox arrows, Modal focus trap)
+document.addEventListener('keydown',e=>{
+  if(lb.classList.contains('open')){
+    if(e.key==='Escape')closeLightbox();
+    else if(e.key==='ArrowLeft')renderLightbox(lbIdx-1);
+    else if(e.key==='ArrowRight')renderLightbox(lbIdx+1);
+    return;
+  }
+  if(e.key==='Escape'){
+    if(modal)closeModal();
+    else if(!$('type').hidden){closeType();$('typeBtn').focus()}
+    else if(body.classList.contains('focus'))immerse(false);
+  }
+  if(modal&&e.key==='Tab'){
+    const root=drawer[modal],items=Array.from(root.querySelectorAll('a,button')).filter(b=>b.getClientRects().length);
+    if(e.shiftKey&&[root,items[0]].includes(document.activeElement)){e.preventDefault();items.at(-1).focus()}
+    else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
+  }
+});
+
+// Build Right Outline + Gliding Highlight Pill + Auto-scroll Outline Drawer
+const toc=$('toc'), tocPill=$('tocPill'), outlineDrawer=$('outline');
+const outlinePairs=[];
+let h2Idx=0, lastActiveLink=null;
+for(const node of scroller.querySelectorAll('[data-outline]')){
+  const kind=node.dataset.outline;
+  const a=document.createElement('a');
+  a.className='jump '+kind;
+  a.href='#'+node.id;
+  if(kind==='h2') a.innerHTML='<small>'+String(++h2Idx).padStart(2,'0')+'</small><span>'+node.dataset.name+'</span>';
+  else if(kind==='h3') a.innerHTML='<span>'+node.dataset.name+'</span>';
+  else if(kind==='diagram') a.innerHTML=icon('diagram')+'<span>'+node.dataset.name+'</span>';
+  else if(kind==='widget') a.innerHTML=icon('widget')+'<span>'+node.dataset.name+'</span>';
+  toc.append(a);
+  outlinePairs.push([node,a]);
+}
+function positionPill(link){
+  if(!link)return;
+  tocPill.style.opacity='1';
+  tocPill.style.height=link.offsetHeight+'px';
+  tocPill.style.transform='translateY('+link.offsetTop+'px)';
+}
+function ensureOutlineVisible(link){
+  if(!link||!body.classList.contains('right'))return;
+  const box=outlineDrawer.getBoundingClientRect();
+  const rect=link.getBoundingClientRect();
+  const pad=54;
+  if(rect.top<box.top+pad){
+    outlineDrawer.scrollTo({top:Math.max(0,outlineDrawer.scrollTop+(rect.top-box.top)-pad),behavior:'smooth'});
+  }else if(rect.bottom>box.bottom-pad){
+    outlineDrawer.scrollTo({top:outlineDrawer.scrollTop+(rect.bottom-box.bottom)+pad,behavior:'smooth'});
+  }
+}
+function syncScroll(){
+  const max=scroller.scrollHeight-scroller.clientHeight;
+  const pct=max>0?Math.min(100,Math.max(0,(scroller.scrollTop/max)*100)):0;
+  $('progress').style.width=pct.toFixed(1)+'%';
+  const top=scroller.getBoundingClientRect().top;
+  const atBottom=max-scroller.scrollTop<4;
+  const active=atBottom?outlinePairs.at(-1):outlinePairs.findLast(([n])=>n.getBoundingClientRect().top<=top+96)||outlinePairs[0];
+  for(const item of outlinePairs){
+    if(item===active)item[1].setAttribute('aria-current','location');
+    else item[1].removeAttribute('aria-current');
+  }
+  if(active){
+    positionPill(active[1]);
+    if(active[1]!==lastActiveLink){
+      lastActiveLink=active[1];
+      ensureOutlineVisible(active[1]);
+    }
+  }
+}
+function jump(id){
+  const node=$(id);if(!node)return;
+  closeModal();
+  scroller.scrollTop=id==='intro'?0:scroller.scrollTop+node.getBoundingClientRect().top-scroller.getBoundingClientRect().top-16;
+  syncScroll();
+  requestAnimationFrame(syncScroll);
+  scroller.focus({preventScroll:true});
+}
+toc.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();jump(a.hash.slice(1))}
+});
+scroller.addEventListener('scroll',syncScroll,{passive:true});
+addEventListener('resize',()=>positionPill(lastActiveLink));
+window.addEventListener('load',()=>{if(location.hash)jump(location.hash.slice(1));else syncScroll()});
+requestAnimationFrame(syncScroll);
+if(location.hash)jump(location.hash.slice(1));
+
+// Shared Widget Helpers
+const pauseHooks=[];
+function registerPause(fn){pauseHooks.push(fn)}
+function pauseAllWidgets(){pauseHooks.forEach(fn=>fn())}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAllWidgets()});
+window.addEventListener('pagehide',pauseAllWidgets);
+
+function bindStepper({root, count, start, intervalMs=1400, onStep}){
+  let pos=start, timer=null;
+  const slider=root.querySelector('[data-step-range]');
+  const label=root.querySelector('[data-step-no]');
+  const btnPrev=root.querySelector('[data-prev]');
+  const btnNext=root.querySelector('[data-next]');
+  const btnPlay=root.querySelector('[data-play]');
+  const btnReset=root.querySelector('[data-reset]');
+  slider.min=1;slider.max=count;
+  function pause(){
+    clearInterval(timer);timer=null;
+    btnPlay.innerHTML=icon('play');
+    btnPlay.setAttribute('aria-label',pos===count?'重新播放':'自动播放');
+  }
+  registerPause(pause);
+  function show(v,animate=true){
+    pos=Math.min(count,Math.max(1,v));
+    slider.value=pos;
+    label.textContent=pos+' / '+count;
+    btnPrev.disabled=pos===1;btnNext.disabled=pos===count;
+    if(pos===count||!timer)pause();
+    onStep(pos,animate);
+  }
+  function move(v){pause();show(v,true)}
+  btnNext.onclick=()=>move(pos+1);
+  btnPrev.onclick=()=>move(pos-1);
+  btnReset.onclick=()=>move(1);
+  slider.oninput=()=>move(+slider.value);
+  btnPlay.onclick=()=>{
+    if(timer){pause();return}
+    if(pos===count)show(1,true);
+    btnPlay.innerHTML=icon('pause');btnPlay.setAttribute('aria-label','暂停播放');
+    timer=setInterval(()=>show(pos+1,true),intervalMs);
+  };
+  show(start,false);
+  return {move, show, pause, getPos:()=>pos};
+}
+
+(function initF05Widgets(){
+  // ===== Widget 1: 7-step KV-Cache Trace Animation =====
+  const tokens = [...'我爱北京的秋天'];
+  const keys   = [[0,1],[1,1],[2,0],[0,2],[1,0],[1,2],[2,1]];
+  const vals   = [[1,0],[0,1],[2,1],[1,2],[1,1],[0,2],[2,0]];
+  const queries= [[1,0],[0,1],[1,1],[1,0],[0,1],[1,1],[1,0]];
+
+  function computeAttn(n) {
+    const [qa, qb] = queries[n - 1];
+    const scores = keys.slice(0, n).map(([kx, ky]) => qa * kx + qb * ky);
+    const exps = scores.map(Math.exp);
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return { scores, weights: exps.map(e => e / sum) };
+  }
+
+  let curStep = 4;
+  let useCache = true;
+  const traceRoot = $('widget-kv-trace');
+  const grid = $('kvGrid');
+
+  function buildGridOnce() {
+    if (grid.children.length) return;
+    const labels = ['位置', '', 'K', 'V', '得分', '权重'];
+    for (let r = 0; r < labels.length; r++) {
+      const axis = document.createElement('div');
+      axis.className = 'kv-axis';
+      axis.textContent = labels[r];
+      grid.append(axis);
+      for (let i = 0; i < tokens.length; i++) {
+        const cell = document.createElement('div');
+        if (r === 0) cell.textContent = tokens[i];
+        if (r === 1) cell.innerHTML = icon('arrow');
+        if (r === 5) cell.innerHTML = '<div class="kv-stem"><i></i></div><span></span>';
+        grid.append(cell);
+      }
+    }
+  }
+
+  function renderTrace(step, animate) {
+    curStep = step;
+    buildGridOnce();
+    const { scores, weights } = computeAttn(step);
+    const cell = (row, col) => grid.children[8 * row + col + 1];
+
+    tokens.forEach((tok, i) => {
+      const active = i < step;
+      const fresh = active && (!useCache || i === step - 1);
+      const enter = fresh && animate ? ' kv-enter' : '';
+
+      cell(0, i).className = 'kv-tok' + (i === step - 1 ? ' here' : active ? '' : ' gone');
+      cell(1, i).className = 'kv-arrow' + enter;
+      cell(1, i).style.visibility = fresh ? 'visible' : 'hidden';
+
+      for (const r of [2, 3]) {
+        const c = cell(r, i);
+        c.className = 'kv-vec ' + (active ? (fresh ? 'fresh' : 'saved') : 'blank') + enter;
+        c.textContent = active ? (r === 2 ? keys : vals)[i].join(mobile.matches ? '\n' : '  ') : '·';
+      }
+      const sc = cell(4, i);
+      sc.className = 'kv-axis';
+      sc.textContent = active ? scores[i] : '–';
+
+      const w = cell(5, i);
+      w.className = 'kv-weight';
+      w.querySelector('i').style.setProperty('--bar', ((weights[i] || 0) * 100).toFixed(1) + '%');
+      w.querySelector('span').textContent = active ? Math.round(weights[i] * 100) + '%' : '–';
+    });
+
+    const writes = useCache ? 1 : step;
+    const total = useCache ? step : (step * (step + 1)) / 2;
+    $('kvWord').textContent = tokens[step - 1];
+    $('kvQvec').textContent = 'q = [' + queries[step - 1].join(', ') + ']';
+    $('kvWrites').textContent = String(writes);
+    $('kvReads').textContent = String(step);
+    $('kvTotal').textContent = String(total);
+    $('kvCached').setAttribute('aria-pressed', String(useCache));
+    $('kvPlain').setAttribute('aria-pressed', String(!useCache));
+
+    $('kvNote').textContent = useCache
+      ? (step === 1
+          ? '第 1 步「我」：首个位置无历史可复用，新算 1 对 K/V 并写入槽位 1。'
+          : `第 ${step} 步「${tokens[step - 1]}」：前 ${step - 1} 列直接沿用蓝色旧 KV，仅新算绿色 1 对；但当前查询 q 仍须读取全部 ${step} 列计算注意力权重。`)
+      : `第 ${step} 步「${tokens[step - 1]}」（无缓存）：朴素实现被迫把前 ${step} 个位置整段重算，新算 ${step} 对 K/V，但底部得到的权重与有缓存完全一致。`;
+  }
+
+  const stepper = bindStepper({
+    root: traceRoot,
+    count: tokens.length,
+    start: 4,
+    intervalMs: 1450,
+    onStep: renderTrace,
+  });
+  $('kvCached').onclick = () => { useCache = true; stepper.move(curStep); };
+  $('kvPlain').onclick  = () => { useCache = false; stepper.move(curStep); };
+  mobile.addEventListener('change', () => renderTrace(curStep, false));
+
+  // ===== Widget 2: Mobile KV & Whole-Process Memory Budget Sandbox =====
+  const presets = {
+    '1.5b': { layers: 28, heads: 2,  dim: 128, prec: 2, ctx: 8192, weight: 1050, len: 2048 },
+    '3b':   { layers: 28, heads: 8,  dim: 128, prec: 2, ctx: 8192, weight: 1900, len: 2048 },
+    '7b':   { layers: 28, heads: 4,  dim: 128, prec: 2, ctx: 8192, weight: 4400, len: 2048 },
+    'mha':  { layers: 28, heads: 24, dim: 128, prec: 2, ctx: 8192, weight: 1900, len: 2048 },
+  };
+  const OVERHEAD_MIB = 450; // Prefill scratch + ART/Native runtime estimate
+  const fmtInt = x => Math.round(x).toLocaleString('en-US');
+  const fmtMib = m => m >= 1024 ? (m / 1024).toFixed(2) + ' GiB' : m.toFixed(0) + ' MiB';
+
+  const bEls = {
+    layers: $('bLayers'), heads: $('bHeads'), dim: $('bDim'),
+    prec: $('bPrec'), ctx: $('bCtx'), weight: $('bWeight'), len: $('bLen'),
+  };
+
+  function markPreset(activeKey) {
+    all('.preset-btn').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.preset === activeKey)));
+  }
+
+  function updateBudget(activePreset = null) {
+    if (activePreset !== undefined) markPreset(activePreset);
+    const L = +bEls.layers.value;
+    const H = +bEls.heads.value;
+    const D = +bEls.dim.value;
+    const B = +bEls.prec.value;
+    const nCtx = +bEls.ctx.value;
+    const wMib = +bEls.weight.value;
+
+    // Keep seq_len slider bounded by n_ctx
+    bEls.len.max = String(nCtx);
+    if (+bEls.len.value > nCtx) bEls.len.value = String(nCtx);
+    const seqLen = +bEls.len.value;
+
+    const bytesPerTok = 2 * L * H * D * B;
+    const usedKvMib = (bytesPerTok * seqLen) / 1048576;
+    const capKvMib  = (bytesPerTok * nCtx) / 1048576;
+    const freeKvMib = Math.max(0, capKvMib - usedKvMib);
+    const totalMib  = wMib + capKvMib + OVERHEAD_MIB;
+
+    $('bLenOut').textContent = `${fmtInt(seqLen)} / ${fmtInt(nCtx)} Tokens (${Math.round((seqLen / nCtx) * 100)}%)`;
+    $('bFormula').innerHTML =
+      `单 Token 有效 KV = 2 × ${L} × ${H} × ${D} × ${B} = <b>${fmtInt(bytesPerTok)} B</b> (${(bytesPerTok / 1024).toFixed(1)} KiB/Token)<br>` +
+      `有效写入 (${fmtInt(seqLen)} Token)：<b>${fmtMib(usedKvMib)}</b>　｜　静态预留上限 (${fmtInt(nCtx)} Token)：<b>${fmtMib(capKvMib)}</b>`;
+
+    $('bTotalOut').textContent = `合计约 ${fmtMib(totalMib)}`;
+    $('lgW').textContent = fmtMib(wMib);
+    $('lgU').textContent = fmtMib(usedKvMib);
+    $('lgR').textContent = fmtMib(freeKvMib);
+
+    $('sbW').style.width = ((wMib / totalMib) * 100).toFixed(2) + '%';
+    $('sbU').style.width = ((usedKvMib / totalMib) * 100).toFixed(2) + '%';
+    $('sbR').style.width = ((freeKvMib / totalMib) * 100).toFixed(2) + '%';
+    $('sbO').style.width = ((OVERHEAD_MIB / totalMib) * 100).toFixed(2) + '%';
+
+    const tiers = [
+      { name: '6 GB 入门安卓机', safe: 1650, limit: 2100 },
+      { name: '8 GB 主流安卓机', safe: 2600, limit: 3200 },
+      { name: '12 GB 旗舰安卓机', safe: 4400, limit: 5400 },
+    ];
+    $('bTiers').innerHTML = tiers.map(t => {
+      const cls = totalMib <= t.safe ? 'tier-ok' : totalMib <= t.limit ? 'tier-warn' : 'tier-bad';
+      const msg = totalMib <= t.safe
+        ? '余量可控：常规问答较稳'
+        : totalMib <= t.limit
+          ? '水位偏紧：切后台或长 Prefill 易被杀'
+          : '超载高危：大概率触发 Android LMK 强杀';
+      return `<div class="tier-card ${cls}"><b>${t.name}</b>${msg}</div>`;
+    }).join('');
+  }
+
+  function applyPreset(key) {
+    const p = presets[key];
+    bEls.layers.value = String(p.layers);
+    bEls.heads.value  = String(p.heads);
+    bEls.dim.value    = String(p.dim);
+    bEls.prec.value   = String(p.prec);
+    bEls.ctx.value    = String(p.ctx);
+    bEls.weight.value = String(p.weight);
+    bEls.len.max      = String(p.ctx);
+    bEls.len.value    = String(p.len);
+    updateBudget(key);
+  }
+
+  all('.preset-btn').forEach(btn => {
+    btn.onclick = () => applyPreset(btn.dataset.preset);
+  });
+  Object.values(bEls).forEach(el => {
+    el.oninput = () => updateBudget(null);
+  });
+  $('bReset').onclick = () => applyPreset('3b');
+  applyPreset('3b');
+})();
+</script>
+</body>
+</html>

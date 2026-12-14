@@ -1,0 +1,37 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">交互动画</span>
+    <span class="widget-title">本步处理「<span id="kvWord">京</span>」</span>
+  </div>
+  <div class="segment" role="group" aria-label="缓存模式切换">
+    <button type="button" id="kvCached" aria-pressed="true">有缓存</button>
+    <button type="button" id="kvPlain" aria-pressed="false">无缓存</button>
+  </div>
+</div>
+
+<div class="kv-grid" id="kvGrid" role="img" aria-label="有缓存与无缓存逐步对照网格"></div>
+
+<div class="kv-legend">
+  <span><i class="swatch-saved"></i>沿用旧 KV</span>
+  <span><i class="swatch-fresh"></i>本步新算 KV</span>
+  <output id="kvQvec" class="kv-qvec"></output>
+</div>
+
+<div class="kv-narration" id="kvNote" aria-live="polite"></div>
+
+<div class="readouts" aria-live="polite">
+  <div><b id="kvWrites">1</b>本步新算的 KV 对</div>
+  <div><b id="kvReads">4</b>参与注意力的位置</div>
+  <div><b id="kvTotal">4</b>累计计算的 KV 对</div>
+</div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="7" value="4" data-step-range aria-label="处理到第几个位置">
+  <output data-step-no>4 / 7</output>
+</div>
+
+<p class="widget-cap">每列代表一个位置，每格为构造的 2 维向量（单层单头教学示例，真实分词可能合并多字）。切换有/无缓存时，请对比上方箭头数量、累计计算数以及底部始终完全一致的注意力权重。</p>

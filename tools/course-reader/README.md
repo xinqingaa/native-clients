@@ -1,25 +1,25 @@
-# 课程制作接口
+# HTML 增强阅读器（MD 加强器）制作说明
 
-阅读直接打开[地图](../../courses/edge-ai/index.html)，无服务器或运行时依赖。制作使用 Node.js 标准库，从仓库根目录执行以下命令。
+本工具基于纯 Node.js 标准库（零第三方依赖），将 Markdown 正文、内联矢量 SVG 图解与可选交互动画组件构建为**可断网本地直开的单文件 HTML 教材**（左课程目录 + 右本篇大纲 + 深浅色切换 + 字号/沉浸模式 + 代码一键复制 + 图解点击放大灯箱）。
+
+- **阅读产物**：直接打开 [20 篇课程地图](../../courses/edge-ai/index.html) 或示例篇 [F05](../../courses/edge-ai/lessons/f05.html)。
+- **构建与检查命令**（在仓库根目录执行）：
 
 ```sh
 node tools/course-reader/build.mjs
 node tools/course-reader/build.mjs --check
 ```
 
-第一条按内容差异写入产物，第二条只检查。提交时源和产物一起核对。生成器拒绝缺失前置、错误顺序、未登记目录和孤立产物。不会自动删除文件。锚点是稳定标识，调整阅读顺序时保留原链接。
+## 单篇源目录结构（参考 `content/edge-ai/F05/`）
 
-## 新增专题
+```text
+tools/course-reader/content/edge-ai/<ID>/
+├── article.md            # 纯 Markdown 正文（含 frontmatter、Callout、表格、代码块、math 块、<details> 折叠题）
+├── assets/               # （可选）静态矢量 SVG 配图，Markdown 中用 ![图题](assets/xxx.svg) 引用，构建期自动内联
+└── widgets/              # （可选）内嵌交互动画/沙盒，Markdown 中用 :::widget name | 大纲标题 ::: 挂载
+    ├── <name>.html
+    ├── widgets.css
+    └── widgets.js
+```
 
-1. 读取[大纲](../../docs/edge-ai/curriculum.md)中的阶段、问题及四列表格。阶段标题使用中文序数和顿号，三级标题写学习问题，表格依次为专题链接、机制、观察和判断。每阶段用加粗的“阶段实践”收尾。地图与抽屉从此处生成。专题链接指向地图锚点，例如 `../../courses/edge-ai/index.html#A01`。字母代表所属阶段，数字只用于唯一定位。直接依赖在[前置关系](source/prerequisites.json)中登记，须指向大纲中更早的专题。
-2. 在 tools/course-reader/source/专题标识 下维护下表四个文件，参考 [A10](source/A10)。试制内容增加 sample 标记，通过审核后移除。没有源目录时只显示大纲。正式产物写入 `courses/edge-ai/lessons/`。
-3. 运行生成与检查。用浏览器直接打开地图和新篇，按[制作清单](../../.agents/skills/edge-ai-learning/SKILL.md)复验。公共改动只修改 reader.html 或 map.html。单篇带走可以离线学习，跨篇导航需保留地图和 lessons 的相对位置。
-
-| 源 | 约定 |
-| --- | --- |
-| read.html | 正文片段。首个结构节点 id 为 intro。标题使用 {{title}}。结构节点必须同时给唯一 id 和 data-name |
-| lab.html | 实验片段。与正文共享文档，ID 不重复。figure 和 .box 作为次级结构 |
-| lesson.css | 专属图解和窄屏规则。复用模板变量和通用组件，避免覆盖导航 |
-| lesson.js | 只放章节计算、绑定和 const quiz。每题依次为短名、提问、三个选项、正确下标、解释、对应三条提示、回看节点 ID |
-
-通用函数 bindSteps(总步数, 初始步, 绘制函数) 使用从 1 开始的步数，回调收到当前步、是否过渡，返回可暂停并跳到指定步的函数。控件使用 prev、next、play、step、stepNo、reset。bindInputs(控件 ID 数组, 默认值数组, 计算函数) 按顺序传入数值，defaults 按钮恢复原值。两者按需使用。自定义播放接入 pauseLesson，切页和后台自动暂停。脚本仅用于仓库内可信教学源，禁用远程运行依赖。
+纯 Markdown + SVG 的文章（包括未来迁移第一阶段 `docs/android/` 正文）无需创建 `widgets/` 目录，复用同一套 `lib/markdown.mjs` 与 `reader.html` 即可渲染。完整写作、图解与视觉回归校验契约已沉淀至 [edge-ai-learning Skill](../../.agents/skills/edge-ai-learning/SKILL.md)。

@@ -1,19 +1,15 @@
-# Swift App 文档（当前暂停）
+# Swift App 文档（已彻底冻结）
 
-> **阶段状态：暂停归档**
+> **阶段状态：完全冻结归档（无推进计划）**
 >
-> 原生阶段的实现以 Android 为主（见 [Android 工程入口](../kotlin-app/README.md) 与 [架构方案](../docs/harbor/architecture.md)）。iOS（Swift + SwiftUI）开发与设计规划**当前彻底暂停**，待 Android 阶段吃透并完成后再重启推进。
+> 原生客户端阶段已完全收口在 Android（见 [Android 工程入口](../kotlin-app/README.md) 与 [海港架构方案](../docs/harbor/architecture.md)）。iOS（Swift + SwiftUI）开发、设计与学习规划**已完全冻结，不再推进，无重启计划**。
 
-本目录保留既有工具与准备文档，目前没有 Xcode 项目、应用源码或构建入口。
+本目录仅作为历史工具与准备文档归档保留，没有 Xcode 项目、应用源码或构建入口。
 
-## 保留的工具入口
+## 归档的工具入口
 
-- [Xcode 基本使用与调试](docs/project-started.md)：创建或打开工程、窗口、运行、Preview、日志、断点、单步、配置与归档。
-- [iOS 开发环境与 Codex 配置](docs/codex-setup.md)：Xcode、Swift、Simulator、Apple skills 和 Xcode MCP 的手动准备与验证。
-
-## 共享契约与归档正文
-
-- [产品方案](../docs/harbor/product.md)、[设计语言](../docs/harbor/design.md) 与 [接口方案](../shared/services/docs/api.md)：未来重启 iOS 时继续共用的业务与协议基准。
-- [iOS 知识正文](../docs/ios/README.md)：已归档的机制参考。
+- [Xcode 基本使用与调试](docs/project-started.md)：历史保留的 Xcode 基础操作说明。
+- [iOS 开发环境与 Codex 配置](docs/codex-setup.md)：历史保留的环境准备记录。
+- [iOS 知识正文](../docs/ios/README.md)：已冻结归档的机制参考。
 
 通用教程中的示例与历史截图不代表仓库已有 iOS 应用，也不作为工程已构建或已运行的证据。

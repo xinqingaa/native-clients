@@ -1,0 +1,20 @@
+{
+  "$comment": "示例模型清单（入 Git 跟踪）。实际 .gguf / .onnx / .litertlm 权重文件存放在本目录，已由根 .gitignore 忽略。",
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "example-slm-q4km",
+      "capability": "llm",
+      "engine": "llama.cpp",
+      "format": "gguf",
+      "quantization": "Q4_K_M",
+      "filename": "REPLACE_WITH_ACTUAL_FILENAME.gguf",
+      "sourceUrl": "https://huggingface.co/REPLACE_WITH_VERIFIED_SOURCE",
+      "license": "REPLACE_WITH_LICENSE",
+      "sizeBytes": 0,
+      "sha256": "REPLACE_WITH_SHA256",
+      "minRamGb": 6,
+      "notes": "正式拉取模型后，按真实校验值在本机维护 manifest.local.json 或更新经过核验的公开元数据。"
+    }
+  ]
+}

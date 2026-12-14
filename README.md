@@ -1,59 +1,88 @@
 # 从跨端开发到原生 Android 与端侧 AI
 
-这个仓库记录一名有 JavaScript、Dart 和 Flutter 项目经验的客户端工程师，如何逐步接手一个复杂 Android 应用，再把技术能力延伸到手机上的模型推理。两段学习都围绕一个能实际操作、修改和调试的产品展开。
+本仓库记录一名具备资深 JavaScript / Dart / Flutter 客户端架构经验与本地桌面端 AI Agent 工程实践的工程师，如何先系统构建原生 Android 客户端架构能力，再向 **Android 端侧 AI 推理、多模态与端侧应用工程** 纵深拓展。仓库完全自包含，不依赖读取任何外部项目即可独立阅读、评审与接续。
 
-第一段做的是**海港**，一款港股模拟交易应用。高频行情涌入时，界面怎样保持流畅？订单已经发出却没收到回执，再次打开应用怎样避免重复下单？沿这些问题追到 Android 的线程、生命周期、渲染和持久化机制，最终要能独立评审方案、修改实现和定位故障。
+- **第一阶段 · 原生 Android（海港 Harbor）**：港股模拟交易与金融社区应用，覆盖实时行情、幂等下单、混合渲染、多媒体治理与 JNI 基准。**工程（11 模块 · S1–S14）与 10 篇原理正文、29 张矢量配图均已定稿**，当前进入个人精读与消化阶段。
+- **iOS 方向（彻底冻结）**：[swift-app/](swift-app/README.md) 与 [docs/ios/](docs/ios/README.md) **完全冻结归档，无推进与重启计划**。
+- **第二阶段 · Android 端侧 AI（当前主线）**：以平衡的投入产出比掌握端侧 AI 核心方法论与足够透彻的底层机制——不做盲调黑盒的“API 侠”，也不陷入长达数月无产出的纯底层算子泥潭。主引擎锁定 **`llama.cpp`**，前期深入拆解并二开成熟开源项目，后期独立落地 **Android 离线个人多模态知识助手（语音 + 识图 + 本地推理问答）**，端云协同与跨端桌面 Agent 协作留口靠后收口。
 
-第二段要做的是**离线个人知识与语音助手**。你在手机上留下一段语音，几天后用自己的话询问当时的决定。手机即使断网也能找到相关内容，给出有依据的回答，并带你回到录音中的那句话。要把这件事做可靠，需要深入到模型计算、推理引擎和硬件执行，也要能判断一次错误究竟出在识别、检索还是生成。
+## 当前真实进度
 
-**当前进度**　海港的 Android 工程、十篇原理文章和配图已经完成，仍在阅读和消化。端侧 AI 已有[学习大纲](docs/edge-ai/curriculum.md)、[课程地图](courses/edge-ai/index.html)和一篇 [KV Cache 互动样章](courses/edge-ai/lessons/a10.html)。成熟示例与主引擎尚未选定，助手尚未开发。
-
-## 端侧 AI 要学到什么程度
-
-最终希望能独立承担一个端侧推理功能从技术选型到真机交付的工作。拿到陌生模型时，知道要检查哪些文件，能估算手机容纳它的条件。模型运行起来后，能沿源码找到最耗时的计算和占用内存的对象。换了模型或设备，能用一组可重复的实验解释差异，决定保留、修改还是回退。
-
-这决定了学习重心。已有的客户端与 Agent 经验可以帮助组织应用、拆解任务。最值得投入精力的是过去由推理服务代为处理的部分，尤其是**一次生成怎样计算、这些计算怎样落到硬件、运行时怎样管理内存和任务**。训练模型、开发算子和实现编译器留作后续方向。
-
-| 学习顺序 | 从什么问题开始 | 自己动手得到什么 |
+| 方向 | 当前状态 | 直接入口 |
 | --- | --- | --- |
-| [理解模型推理](docs/edge-ai/curriculum.md#inference) | 同一个模型，为什么输入越长，等到第一个字的时间可能越久？ | 一份能手算的生成过程、一次缓存估算和一组手机上的观察 |
-| [读懂推理引擎](docs/edge-ai/curriculum.md#runtime) | 点下停止后，底层计算何时结束？那块内存还能不能复用？ | 一份带真实源码位置的调用链、一处可解释的修改和一组对照结果 |
-| [实现离线助手](docs/edge-ai/curriculum.md#assistant) | 录音里改过一次时间，怎样找到最终决定并指出依据？ | 一条从录音、转写到检索、问答和回放的离线链路 |
-| [治理性能与效果](docs/edge-ai/curriculum.md#delivery) | 怎样确认提速后仍能答对，连续使用也能稳定工作？ | 一套调试入口、可回放的失败样本和有真机依据的选型结论 |
+| **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
+| **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
+| **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
+| **HTML 增强阅读器** | **已封板定版**：零依赖通用“MD 加强器”阅读器、20 篇课程地图与满配示例篇 [F05 · KV-Cache 账本](courses/edge-ai/lessons/f05.html) 已落位并沉淀进 Skill | [课程地图](courses/edge-ai/index.html) · [示例篇 F05](courses/edge-ai/lessons/f05.html) |
+| **开源二开与自研助手** | 尚未克隆上游、尚未下载权重、尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [助手架构](docs/edge-ai/architecture.md) |
 
-### 助手方案怎样评审
+---
 
-与海港一样，端侧 AI 的[上游目录](docs/edge-ai/README.md)按职责组织 Markdown。先从[产品方案](docs/edge-ai/product.md)确认用户要找回什么，再看[交互设计](docs/edge-ai/design.md)能否从回答回到原声，最后核对[架构方案](docs/edge-ai/architecture.md)中的版本、任务和资源责任。助手方案仍在评审，实际技术选型需要由源码研究和设备实验支持。
+## 第二阶段：端侧 AI 怎么学、怎么落地
 
-阅读课程直接进入 [HTML 课程地图](courses/edge-ai/index.html)。地图和章节可以整体带走离线使用。[制作工具](tools/course-reader/README.md)只在编写或修改课程时需要。
+### 知识体系：8 篇基础底座 + 12 篇核心场景方法论（共 20 篇）
 
-### 第一次从哪里开始
+沿用第一阶段 Android 文档跑通的两层结构，既把抽象的推理/量化/硬件机制拆细讲透，又把语音、视觉、RAG、小模型约束解码、多模型治理、评测与端云协同讲成可迁移的通用方法论（重点剖析**云端强模型 / 桌面端本地 Agent vs 移动端 Android 端侧**的架构分野）：
 
-先读[端侧 AI 学习指南](docs/edge-ai/README.md)，了解怎样把一篇课、一次源码阅读和一个实验连起来。正式学习从“模型与一次生成”开始。第一个问题很小，清空一轮对话后，哪些东西需要重新计算，哪些可以留给下一次请求？这一步先分清模型文件、运行程序和会话状态，无须预习整门线性代数或 C++。
+| 层次 | 篇目范围 | 核心产出与目标 |
+| --- | --- | --- |
+| **基础底座（8 篇）** | `F01–F08`（[查看大纲](docs/edge-ai/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
+| **开源拆解（2 篇）** | `S01–S02`（[查看大纲](docs/edge-ai/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
+| **多模态与核心能力（5 篇）** | `S03–S07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型可控推理（GBNF 约束解码 + 有据问答 + 轻工具） |
+| **生存治理与自研落地（5 篇）** | `S08–S12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、热节流与五维真机量化评测、自研个人多模态知识助手架构与一致性排障、端云协同路由与跨端桌面 Agent 协作留口 |
 
-目前可以直接在浏览器打开[互动样章](courses/edge-ai/lessons/a10.html)体验这种学法。在“我爱北京”的最后一个位置，先猜打开缓存会减少哪部分计算，再切换两种模式。注意同时观察新计算的数量和仍被读取的位置数。样章位于基础部分的后半段，遇到陌生概念可以回到[课程地图](courses/edge-ai/index.html)查看前面的内容安排。
+### 工程推进：先开源拆解与二开 → 再自研多模态助手
 
-每篇课把正文、配图、推演、实验与自测放在同一份 HTML 里。阅读无需安装依赖或启动服务。学习进度由能独立完成的任务决定。完成一次有提示的练习之后，再换一个条件检验理解。卡住时从最早说不清的一步补起。
+1. **阶段 1｜真机体感 + 开源拆解二开**：在 [edge-ai/upstream/](edge-ai/README.md) 本地克隆 `llama.cpp`（主站）及对照参考仓（`gallery`、`pocketpal-ai`、`sherpa-onnx`），在独立分支中植入调试与五维压测入口，把最小可复现补丁与基线报告沉淀进 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
+2. **阶段 2｜自研 Android 个人多模态知识助手**：在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型评审后，基于 Kotlin + Jetpack Compose 在 `edge-ai/assistant-app/` 独立落地离线录音转写、拍图 OCR/VLM 理解、本地轻量知识检索与有据问答、约束解码结构化提取及物理隔离的 Debug 压测面板。
+3. **阶段 3｜轻量端云协同与桌面 Agent 留口（靠后按需推进）**：小需求与高隐私本地闭环，复杂长任务按需路由至云端旗舰模型或通过自包含的标准导出/接力契约对接外部桌面 Agent。
 
-## 怎样继续消化海港
+---
 
-[Android 原理索引](docs/android/README.md)按三篇基础和七篇专题组织。第一次读可以先看系统如何启动应用、Kotlin 如何在运行时工作、页面与业务对象如何组织。随后从海港选一个自己关心的现象，带着它读专题和工程实现。
+## 第一阶段：海港（原生 Android）速查入口
 
-例如复盘“下单后断网”。先从产品规则确定用户重新进入时应该看到什么，再看交易架构如何保存下单意图、何时查单、何时允许重试。最后进入工程找到写入位置，在共享服务中构造回执丢失，检查恢复结果。能够预测中断点前后的状态，再独立找到一处应修改的实现，就可以换下一个场景。
+海港工程与正文保持定稿状态，可随时独立精读与实操复盘；端侧 AI 遇到 JNI、协程取消、Room 一致性或进程恢复等 Android 机制时按需回查：
 
 | 想弄清的事 | 阅读入口 |
 | --- | --- |
-| 哪些行为是产品承诺，界面应该怎样反馈 | [产品规则](docs/harbor/product.md) · [设计语言](docs/harbor/design.md) · [交互原型](prototype/README.md) |
-| 模块怎样协作，哪些决策影响交易、行情与多媒体 | [架构方案与 14 项工程场景](docs/harbor/architecture.md) · [九个原生能力域](docs/native.md) |
-| 怎样运行工程，已有验证覆盖到哪里 | [Android 工程入口](kotlin-app/README.md) · [环境准备](kotlin-app/docs/codex-setup.md) · [社区多媒体记录](kotlin-app/docs/community-media.md) |
-| 从 Flutter 经验进入 Kotlin 工程，第一处断点下在哪 | [生态对照](kotlin-app/docs/ecosystem-for-flutter-devs.md) · [代码阅读与评审](kotlin-app/docs/code-reading-and-review.md) · [依赖注入取舍](kotlin-app/docs/di-and-hilt-guide.md) |
-| 怎样制造弱网、回执丢失和高频推送 | [共享服务](shared/services/README.md) · [接口与故障契约](shared/services/docs/api.md) · [修改与调试手册](kotlin-app/docs/modify-and-debug.md) |
+| 产品规则、视觉设计与高保真交互原型 | [产品方案](docs/harbor/product.md) · [设计语言](docs/harbor/design.md) · [海港原型](prototype/harbor/README.md) |
+| 10 核心模块架构、ADR 与 14 项高阶场景 | [海港架构](docs/harbor/architecture.md) · [海港协作规范](docs/harbor/README.md) · [九大原生能力域](docs/native.md) |
+| 3 篇基础底座 + 7 篇高级场景原理正文 | [Android 原理索引](docs/android/README.md) |
+| 读码、Review、修改落点与故障复现调试 | [Android 工程入口](kotlin-app/README.md) · [生态对照](kotlin-app/docs/ecosystem-for-flutter-devs.md) · [Review 指南](kotlin-app/docs/code-reading-and-review.md) · [修改与调试](kotlin-app/docs/modify-and-debug.md) |
+| 共享 Mock 服务与可控故障注入契约 | [共享服务](shared/services/README.md) · [接口契约](shared/services/docs/api.md) |
 
-海港的复盘可以独立进行。端侧 AI 课程遇到 JNI、协程取消或进程恢复等前置知识时，在文末提供具体回查位置。iOS 的 [Swift 工程资料](swift-app/README.md)和[知识正文](docs/ios/README.md)保留归档。
+---
 
-## 仓库怎样协作
+## 仓库目录全景
 
-学习者负责提出问题、评审设计、阅读关键实现和尝试独立排障。AI 协作者负责查证、提出方案、实现与测试、制作教学材料，并把验证方法留在工程中。一个功能完成后，学习者应当知道怎样改变它、怎样看见变化、出了问题从哪里查起。
+```text
+native-clients/
+├── README.md                  # 总入口与现状
+├── AGENTS.md                  # 长期协作规范、学习者自包含背景与边界
+├── WORKFLOW.md                # 任务执行闭环（制课 / 开源二开 / 自研应用）
+├── SPEC.md                    # 成果质量底线、开工五项约定与分层证据标准
+├── docs/
+│   ├── README.md              # 按问题速查总索引
+│   ├── native.md              # 原生客户端九大能力域
+│   ├── harbor/                # 第一阶段：海港上游规范
+│   ├── android/               # 第一阶段：Android 10 篇原理正文 + 29 张 SVG（已定稿）
+│   ├── ios/                   # 【彻底冻结归档】
+│   └── edge-ai/               # 第二阶段：端侧 AI 全套上游规范（学习/大纲/开源二开/产品/交互/架构）
+├── prototype/
+│   ├── README.md              # 双产品交互原型总索引
+│   ├── harbor/                # 第一阶段：海港原型（v2 已定稿）
+│   └── edge-ai/               # 第二阶段：个人多模态知识助手原型（编码前必做）
+├── courses/edge-ai/           # 端侧 AI HTML 增强教材离线产物（20 篇地图 + 示例篇 F05）
+├── tools/course-reader/       # 零依赖通用 HTML “MD 加强器”阅读器模板与构建工具（已封板）
+├── edge-ai/                   # 第二阶段：端侧 AI 独立工程总根目录
+│   ├── upstream/              # （Git 忽略）本机克隆的开源上游，各自保留独立分支二开
+│   ├── labs/                  # （Git 跟踪）二开补丁、独立小实验与复现命令
+│   ├── benchmarks/            # （Git 跟踪）合成测试集与五维真机评测报告
+│   ├── models/                # （Git 忽略权重）本机模型存放与入库清单 manifest.example.json
+│   └── assistant-app/         # （后期自研）独立 Android 个人多模态知识助手工程
+├── kotlin-app/                # 第一阶段：海港 Android 工程（已定稿）
+├── shared/                    # 第一阶段：海港共享 mock 服务与通用配置
+└── swift-app/                 # 【彻底冻结归档】
+```
 
-- [知识索引](docs/README.md)按问题查找原理、源码和实验。[端侧 AI 工程规划](docs/edge-ai/architecture.md)说明将研究哪些工程、为何按这个顺序推进。
-- [协作规范](AGENTS.md)说明学习背景、职责和边界。[工作流](WORKFLOW.md)说明怎样推进一次任务。[成果标准](SPEC.md)说明怎样判断交付质量。
+协作纪律见 [AGENTS.md](AGENTS.md)，执行步骤见 [WORKFLOW.md](WORKFLOW.md)，验收标准见 [SPEC.md](SPEC.md)。

@@ -79,4 +79,20 @@ pnpm-debug.log*
 /temp/
 /*.log
 
+# 端侧 AI 开源上游源码（独立 .git 本地二开，不并入本仓库历史）
+/edge-ai/upstream/*
+!/edge-ai/upstream/.gitkeep
+
+# 端侧 AI 本地模型权重与大体积推理资产（仅保留示例清单与说明入库）
+/edge-ai/models/*
+!/edge-ai/models/manifest.example.json
+!/edge-ai/models/README.md
+*.gguf
+*.onnx
+*.onnx.data
+*.tflite
+*.litertlm
+*.pte
+*.safetensors
+
 # 依赖锁文件、Gradle Wrapper、Xcode 共享配置及文档证据保留跟踪

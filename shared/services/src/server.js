@@ -10,7 +10,7 @@ import { Community } from './community.js';
 import { serveMedia, validMediaFault } from './media.js';
 
 const serviceRoot = fileURLToPath(new URL('../', import.meta.url));
-const prototypeRoot = fileURLToPath(new URL('../../../prototype/', import.meta.url));
+const prototypeRoot = fileURLToPath(new URL('../../../prototype/harbor/', import.meta.url));
 const faultsPath = '/api/v1/dev/faults';
 const defaultFaults = {
   routeRules: [],

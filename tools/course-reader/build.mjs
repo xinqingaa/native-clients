@@ -1,111 +1,272 @@
-// Only the author needs Node. Generated pages contain all their runtime assets.
+// Zero-dependency Markdown-enhancer static site builder for Edge-AI lessons.
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { escapeHtml, parseFrontmatter, renderInline, renderMarkdown } from './lib/markdown.mjs';
 
-const root = fileURLToPath(new URL('../../courses/edge-ai/', import.meta.url));
-const author = fileURLToPath(new URL('./', import.meta.url));
-const check = process.argv.includes('--check');
-const read = file => readFileSync(join(author, file), 'utf8').trimEnd();
-const template = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-function render(text, data) {
-  return text.replace(/{{(\w+)}}/g, (_, key) => {
-    if (!Object.hasOwn(data,key)) throw Error('未知模板变量 ' + key);
-    return data[key];
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+const toolRoot = fileURLToPath(new URL('./', import.meta.url));
+const outRoot = join(repoRoot, 'courses/edge-ai');
+const contentRoot = join(toolRoot, 'content/edge-ai');
+const checkOnly = process.argv.includes('--check');
+
+function fill(templateText, vars) {
+  return templateText.replace(/{{(\w+)}}/g, (_, key) => {
+    if (!Object.hasOwn(vars, key)) throw new Error(`未知模板变量: ${key}`);
+    return vars[key];
   });
 }
 
-const labels = ['推理基础', '引擎执行', '语音知识', '性能治理'];
-const prerequisites = JSON.parse(read('source/prerequisites.json'));
-const stages = [], units = new Map();
-let stage, question;
-for (const line of read('../../docs/edge-ai/curriculum.md').split('\n')) {
-  const header = line.match(/^## ([一二三四])、(.+)$/);
-  if (header) {
-    const index = stages.length;
-    stage = {key:'ABCD'[index], label:labels[index], title:escape(header[2]), items:[]};
-    stages.push(stage);
-    question = null;
-  } else if (stage && line.startsWith('### ')) {
-    question = escape(line.slice(4));
-  } else if (stage && line.startsWith('**阶段实践**')) {
-    stage.goal = escape(line.slice('**阶段实践**'.length).trim());
-    stage = null;
-  } else if (stage && line.startsWith('| ') && !line.startsWith('| 专题') && !line.startsWith('| ---')) {
-    const cells = line.split('|').slice(1,-1).map(s=>escape(s.trim()));
-    const [link,topics,task,test] = cells;
-    const [,title,id] = link.match(/^\[(.+)\]\(\.\.\/\.\.\/courses\/edge-ai\/index\.html#([A-D]\d{2})\)$/) || [];
-    const deps = prerequisites[id];
-    if (!question || cells.length!==4 || cells.includes('') || !id?.startsWith(stage.key)
-        || units.has(id) || !Array.isArray(deps) || deps.some(x=>!units.has(x))) {
-      throw Error('大纲字段、顺序或依赖错误 ' + line);
+// Parse the 20-article curriculum into strictly TWO top-level categories:
+// 1. 基础底座 (8 篇)
+// 2. 核心场景方法论 (12 篇，内部带 3 个轻量主题分节标记)
+function parseCurriculum() {
+  const md = readFileSync(join(repoRoot, 'docs/edge-ai/curriculum.md'), 'utf8').replace(/\r\n/g, '\n');
+  const categories = [
+    { key: 'foundations', label: '基础底座', desc: '8 篇 · 去术语墙，小数字与动画打穿推理黑盒', items: [] },
+    { key: 'scenarios', label: '核心场景方法论', desc: '12 篇 · 开源拆解、多模态与核心能力、移动端治理与落地', items: [] },
+  ];
+  const byCat = { foundations: categories[0], scenarios: categories[1] };
+  let curCat = null;
+  let curSub = '';
+
+  for (const line of md.split('\n')) {
+    if (line.includes('<a id="foundations">')) { curCat = byCat.foundations; curSub = ''; }
+    else if (line.includes('<a id="open-source">')) { curCat = byCat.scenarios; curSub = '开源拆解'; }
+    else if (line.includes('<a id="capabilities">')) { curCat = byCat.scenarios; curSub = '多模态与核心能力'; }
+    else if (line.includes('<a id="engineering">')) { curCat = byCat.scenarios; curSub = '移动端治理与自研落地'; }
+    else if (line.startsWith('## 五、')) { curCat = null; }
+
+    if (!curCat || !line.startsWith('| **')) continue;
+    const cells = line.split('|').slice(1, -1).map(s => s.trim());
+    const idTitle = cells[0].match(/^\*\*([FS]\d{2})｜(.+?)\*\*$/);
+    if (!idTitle) continue;
+    const [, id, title] = idTitle;
+    const orderNo = String(curCat.items.length + 1).padStart(2, '0');
+    if (curCat.key === 'foundations') {
+      curCat.items.push({
+        id, orderNo, title, catKey: curCat.key, catLabel: curCat.label, subLabel: '',
+        question: cells[1], mechanism: cells[2], practice: cells[3], judgment: cells[4],
+      });
+    } else {
+      curCat.items.push({
+        id, orderNo, title, catKey: curCat.key, catLabel: curCat.label, subLabel: curSub,
+        question: cells[1], mechanism: cells[1], practice: cells[2], judgment: cells[3],
+      });
     }
-    const unit = {id,title,question,deps,topics,task,test};
-    units.set(id,unit);
-    stage.items.push(unit);
+  }
+
+  const allItems = categories.flatMap(c => c.items);
+  if (allItems.length !== 20) {
+    throw new Error(`期望从 curriculum.md 解析 20 篇专题，实际得到 ${allItems.length} 篇`);
+  }
+  return { categories, allItems, byId: new Map(allItems.map(u => [u.id, u])) };
+}
+
+function splitBullets(text) {
+  return text
+    .split(/[；;]/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+const { categories, allItems, byId } = parseCurriculum();
+
+// Discover authored articles under content/edge-ai/<ID>/article.md
+const published = new Map();
+if (existsSync(contentRoot)) {
+  for (const entry of readdirSync(contentRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const id = entry.name.toUpperCase();
+    const articlePath = join(contentRoot, entry.name, 'article.md');
+    if (!existsSync(articlePath)) continue;
+    const unit = byId.get(id);
+    if (!unit) throw new Error(`目录 ${entry.name} 不在 20 篇大纲中`);
+    const raw = readFileSync(articlePath, 'utf8');
+    const { meta, body } = parseFrontmatter(raw);
+    unit.file = `${id.toLowerCase()}.html`;
+    unit.statusLabel = meta.status || '满配示例篇';
+    unit.lead = meta.lead || unit.question;
+    unit.articleDir = join(contentRoot, entry.name);
+    unit.bodyMd = body;
+    published.set(id, unit);
   }
 }
-if (stages.length!==4 || stages.some(s=>!s.goal || !s.items.length)
-    || Object.keys(prerequisites).some(id=>!units.has(id))) throw Error('阶段或前置关系不完整');
-for (const entry of readdirSync(join(author,'source'),{withFileTypes:true})) {
-  if (!entry.isDirectory()) continue;
-  const u = units.get(entry.name);
-  if (!u) throw Error('目录未收录 ' + entry.name);
-  u.file = u.id.toLowerCase()+'.html';
-  u.status = existsSync(join(author,'source',u.id,'sample'))?'样章':'已发布';
-}
-const published = [...units.values()].filter(u=>u.file);
+
+const readerTpl = readFileSync(join(toolRoot, 'reader.html'), 'utf8');
+const mapTpl = readFileSync(join(toolRoot, 'map.html'), 'utf8');
 const outputs = new Map();
-for (const u of published) {
-  const source = name => render(read('source/'+u.id+'/'+name), u);
-  const directory = stages.map(s=>{
-    const links = s.items.map(v=>{
-      const href = v===u?'#intro':v.file||'../index.html#'+v.id;
-      return '<a class="navlink" href="'+href+'"'+(v===u?' aria-current="page"':'')+'>'+v.title+'</a>';
-    });
-    return '<details'+(s.key===u.id[0]?' open':'')+'><summary>'+s.label+'</summary>\n'+links.join('\n')+'\n</details>';
+
+// Build each published lesson
+for (const [id, u] of published) {
+  const contentHtml = renderMarkdown(u.bodyMd, { articleDir: u.articleDir });
+  const cssPath = join(u.articleDir, 'widgets', 'widgets.css');
+  const jsPath = join(u.articleDir, 'widgets', 'widgets.js');
+  const widgetCss = existsSync(cssPath) ? readFileSync(cssPath, 'utf8').trim() : '';
+  const widgetJs = existsSync(jsPath) ? readFileSync(jsPath, 'utf8').trim() : '';
+
+  // Two-level left catalog with smooth CSS-grid accordion
+  const directoryHtml = categories.map(cat => {
+    const isOpen = cat.key === u.catKey;
+    let lastSub = '';
+    const rows = cat.items.map(item => {
+      const subHead = item.subLabel && item.subLabel !== lastSub
+        ? `      <div class="cat-sub">${escapeHtml(item.subLabel)}</div>\n`
+        : '';
+      lastSub = item.subLabel;
+      const isCur = item.id === id;
+      const isLive = published.has(item.id);
+      const href = isCur ? '#intro' : isLive ? item.file : `../index.html#${item.id}`;
+      const cls = `navlink ${isLive ? 'live' : 'planned'}`;
+      const curAttr = isCur ? ' aria-current="page"' : '';
+      return `${subHead}      <a class="${cls}" href="${href}"${curAttr}><span class="cid">${item.orderNo}</span><span>${escapeHtml(item.title)}</span></a>`;
+    }).join('\n');
+
+    return `<div class="cat-group${isOpen ? ' open' : ''}" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="${isOpen}">
+    <span>${escapeHtml(cat.label)}</span>
+    <span class="cat-meta">${cat.items.length}<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+${rows}
+  </div></div></div>
+</div>`;
   }).join('\n');
-  const page = render(template('reader.html'),{
-    ...u,directory,read:source('read.html'),lab:source('lab.html'),
-    script:source('lesson.js'),css:source('lesson.css')
+
+  const idx = allItems.findIndex(x => x.id === id);
+  const prev = allItems[idx - 1];
+  const next = allItems[idx + 1];
+  const card = (label, item) => {
+    if (!item) return `<a class="foot-card" href="../index.html"><small>${label}</small><strong>返回 20 篇课程地图</strong></a>`;
+    const href = published.has(item.id) ? item.file : `../index.html#${item.id}`;
+    const tag = published.has(item.id) ? '' : '（规划大纲）';
+    return `<a class="foot-card" href="${href}"><small>${label} · ${escapeHtml(item.catLabel)} ${item.orderNo}${tag}</small><strong>${escapeHtml(item.title)}</strong></a>`;
+  };
+  const footerNav = card('上一篇', prev) + '\n' + card('下一篇', next);
+
+  const page = fill(readerTpl, {
+    id: u.id,
+    orderNo: u.orderNo,
+    title: escapeHtml(u.title),
+    groupLabel: escapeHtml(u.catLabel),
+    statusLabel: escapeHtml(u.statusLabel),
+    lead: escapeHtml(u.lead),
+    directory: directoryHtml,
+    content: contentHtml,
+    footerNav,
+    css: widgetCss,
+    script: widgetJs,
   });
-  const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
-  if (!ids.includes('intro') || ids.length!==new Set(ids).size) throw Error('检查章节锚点 '+u.id);
-  new Function(page.split('<script>')[1].split('</script>')[0]);
-  outputs.set('lessons/'+u.file,page);
+
+  const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const dupes = ids.filter((x, i) => ids.indexOf(x) !== i);
+  if (dupes.length) throw new Error(`${id} 存在重复 DOM id: ${dupes.join(', ')}`);
+  const scriptBlock = page.slice(page.lastIndexOf('<script>') + 8, page.lastIndexOf('</script>'));
+  new Function(scriptBlock);
+
+  outputs.set(`lessons/${u.file}`, page);
 }
-const nav = stages.map(s=>`<a href="#${s.key}">${s.label}</a>`).join('\n');
-const sections = stages.map(s=>{
-  const rows = s.items.map((u,i)=>{
-    const heading = s.items[i-1]?.question===u.question ? '' : `<h3>${u.question}</h3>`;
-    const link = u.file ? `<a href="lessons/${u.file}">打开${u.status==='样章'?'样章':'正文'}　→</a>` : '';
-    const deps = u.deps.map(id=>`<a href="#${id}">${units.get(id).title}</a>`).join('、');
-    return `${heading}<div class="unit" id="${u.id}">
-<h4>${u.title}</h4><p>${u.topics}</p>${link}
-<details><summary>如何练习</summary>
-${deps?'<p>建议先读　'+deps+'</p>':''}
-<p>动手观察　${u.task}</p><p>独立判断　${u.test}</p></details></div>`;
-  });
-  return `<section id="${s.key}"><div class="between"><h2>${s.title}</h2></div>
-${rows.join('\n')}
-<p class="goal"><b>阶段实践</b>${s.goal}</p></section>`;
+
+// Build Course Map (index.html) with two expandable categories in sidebar + structured bullet details
+const mapNavHtml = categories.map((cat, cIdx) => {
+  const isOpen = cIdx === 0;
+  let lastSub = '';
+  const itemsHtml = cat.items.map(item => {
+    const sub = item.subLabel && item.subLabel !== lastSub
+      ? `    <div class="cat-sub">${escapeHtml(item.subLabel)}</div>\n`
+      : '';
+    lastSub = item.subLabel;
+    const liveCls = published.has(item.id) ? ' live' : '';
+    return `${sub}    <a class="nav-item${liveCls}" href="#${item.id}"><span class="cid">${item.orderNo}</span><span>${escapeHtml(item.title)}</span></a>`;
+  }).join('\n');
+
+  return `<div class="cat-group${isOpen ? ' open' : ''}" data-acc>
+  <button type="button" class="cat-trigger" aria-expanded="${isOpen}">
+    <span>${escapeHtml(cat.label)}</span>
+    <span class="cat-meta">${cat.items.length}<span class="cat-chev" data-icon="chev"></span></span>
+  </button>
+  <div class="acc-panel"><div class="acc-inner"><div class="cat-list">
+${itemsHtml}
+  </div></div></div>
+</div>`;
+}).join('\n');
+
+const mapSectionsHtml = categories.map(cat => {
+  let lastSub = '';
+  const rows = cat.items.map(item => {
+    const subDivider = item.subLabel && item.subLabel !== lastSub
+      ? `<div class="sub-divider"><span>${escapeHtml(item.subLabel)}</span></div>\n`
+      : '';
+    lastSub = item.subLabel;
+
+    const live = published.has(item.id);
+    const badge = live
+      ? `<a class="open-link" href="lessons/${item.file}">打开${escapeHtml(item.statusLabel)} →</a>`
+      : `<span class="planned-tag">规划中</span>`;
+
+    const mechPoints = splitBullets(item.mechanism);
+    const mechHtml = mechPoints.length > 1
+      ? `<ul>${mechPoints.map(pt => `<li>${renderInline(pt)}</li>`).join('')}</ul>`
+      : `<p>${renderInline(item.mechanism)}</p>`;
+
+    const obsPoints = splitBullets(item.practice);
+    const obsHtml = obsPoints.length > 1
+      ? `<ul>${obsPoints.map(pt => `<li>${renderInline(pt)}</li>`).join('')}</ul>`
+      : `<p>${renderInline(item.practice)}</p>`;
+
+    const chkPoints = splitBullets(item.judgment);
+    const chkHtml = chkPoints.length > 1
+      ? `<ul>${chkPoints.map(pt => `<li>${renderInline(pt)}</li>`).join('')}</ul>`
+      : `<p>${renderInline(item.judgment)}</p>`;
+
+    const leadLine = cat.key === 'foundations'
+      ? `<p class="q">${renderInline(item.question)}</p>`
+      : `<p class="q">${renderInline(mechPoints[0] || item.question)}${mechPoints.length > 1 ? '……' : ''}</p>`;
+
+    return `${subDivider}<div class="unit${live ? ' is-live' : ''}" id="${item.id}">
+  <div class="unit-top">
+    <div class="unit-title"><span class="cid-badge">${item.orderNo}</span><h3>${escapeHtml(item.title)}</h3></div>
+    ${badge}
+  </div>
+  ${leadLine}
+  <div class="detail-box" data-acc>
+    <button type="button" class="detail-trigger" aria-expanded="false">
+      <span class="detail-chev" data-icon="chev"></span>
+      <span>查看机制范围与检验标准</span>
+    </button>
+    <div class="acc-panel"><div class="acc-inner">
+      <div class="detail-card">
+        <div class="detail-block"><h4>核心机制与覆盖要点</h4>${mechHtml}</div>
+        <div class="detail-block obs"><h4>动手观察与实验</h4>${obsHtml}</div>
+        <div class="detail-block chk"><h4>学完后能独立判断什么</h4>${chkHtml}</div>
+      </div>
+    </div></div>
+  </div>
+</div>`;
+  }).join('\n');
+
+  return `<section class="cat-sec" id="${cat.key}">
+  <div class="sec-head"><h2>${escapeHtml(cat.label)}</h2><span>${escapeHtml(cat.desc)}</span></div>
+${rows}
+</section>`;
+}).join('\n');
+
+const firstLive = [...published.values()][0];
+const mapHtml = fill(mapTpl, {
+  nav: mapNavHtml,
+  sections: mapSectionsHtml,
+  featured: firstLive ? `<a class="btn-cta" href="lessons/${firstLive.file}">体验示例篇 →</a>` : '',
+  summary: `全套体系共 20 篇（8 篇基础底座 + 12 篇核心场景方法论），当前已发布 ${published.size} 篇满配示例篇，采用离线单文件 HTML“MD 加强器”承载（两级目录 + 右侧联动大纲 + 直出矢量大图灯箱与交互动画）。`,
 });
-const first = published[0];
-outputs.set('index.html',render(template('map.html'),{
-  nav, units:sections.join('\n'),
-  featured:first?`<a class="cta" href="lessons/${first.file}">${first.status==='样章'?'体验样章':'开始阅读'}　→</a>`:'',
-  summary:'先弄懂手机怎样生成一句话，再读推理引擎，最后做出能从录音中找到依据的离线助手。'+
-    (published.length===1 && first.status==='样章' ? '当前可读一篇样章，其余专题可展开查看练习。' : '带阅读入口的专题已提供教学页面。')
-}));
-if (!check) mkdirSync(join(root,'lessons'), {recursive:true});
-for (const name of readdirSync(join(root,'lessons'))) {
-  if (name.endsWith('.html') && !outputs.has('lessons/'+name)) throw Error('未关联的产物 '+name);
+outputs.set('index.html', mapHtml);
+
+if (!checkOnly) mkdirSync(join(outRoot, 'lessons'), { recursive: true });
+
+for (const [rel, html] of outputs) {
+  const abs = join(outRoot, rel);
+  if (existsSync(abs) && readFileSync(abs, 'utf8') === html) continue;
+  if (checkOnly) throw new Error(`产物已过期，请重新运行 build.mjs: ${rel}`);
+  writeFileSync(abs, html);
 }
-for (const [name,html] of outputs) {
-  const path = join(root,name);
-  if (existsSync(path) && readFileSync(path,'utf8')===html) continue;
-  if (check) throw Error('请重新生成 '+name);
-  writeFileSync(path,html);
-}
-console.log(units.size+' 个专题，'+published.length+' 篇可读，'+outputs.size+' 个产物一致');
+
+console.log(`构建完成：20 篇体系，已发布 ${published.size} 篇，生成 ${outputs.size} 个离线 HTML 文件。`);
