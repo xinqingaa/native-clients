@@ -14,10 +14,10 @@
 
 | 仓库 | 定位与优先级 | 核心拆解模块 | 二开调试 / 评测目标 | 对应专题 |
 | --- | --- | --- | --- | --- |
-| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 为 `llama.android` 植入**五维观测探针**（TTFT / tok/s / PSS / Thermal / 取消排空耗时）、线程绑核切换与 GBNF 约束解码对照开关 | `S01` `S03` `S07` `S10` |
-| **`google-ai-edge/gallery`** | **官方标杆 App（重点拆解架构，按需二开）** | `runtime/`（LiteRT-LM + AICore 双运行时）、`agent/`、`tools/`（Intent/Skill/MCP/`SensitiveDataGuard`）、`worker/`（`WorkManager` 弱网断点下载）、`model_allowlist.json` 与 `BenchmarkResultsSerializer.kt` | 对标桌面端本地 Agent 架构，提炼手机端极简状态机、热分发、设备白名单与压测序列化设计 | `S02` `S09` `S10` |
-| **`a-ghorbani/pocketpal-ai`** | **C 端碎片化实战标杆（精读规则层）** | `src/services/deviceRules/`、`src/store/generationLease.ts`、`src/store/RouterStore.ts`、`src/services/asr/`、`src/services/agent/AgentRunner.ts` | 提炼真实安卓碎片化机型的防 OOM 规则、生成互斥租约与路由判定逻辑，用于反哺自研助手架构 | `S02` `S08` `S09` |
-| **`k2-fsa/sherpa-onnx`** | **端侧离线语音标杆（能力对比实验）** | Android AAR 集成、Silero VAD、流式/非流式 SenseVoice 与 Zipformer ASR、说话人分离与时间戳输出 | 与 `whisper.cpp` 在同一段含改口的合成录音上对比中文准确率、流式实时率（RTF）与峰值内存 | `S04` `S08` |
+| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 为 `llama.android` 植入**五维观测探针**（TTFT / tok/s / PSS / Thermal / 取消排空耗时）、线程绑核切换与 GBNF 约束解码对照开关 | `01` `03` `07` `10` |
+| **`google-ai-edge/gallery`** | **官方标杆 App（重点拆解架构，按需二开）** | `runtime/`（LiteRT-LM + AICore 双运行时）、`agent/`、`tools/`（Intent/Skill/MCP/`SensitiveDataGuard`）、`worker/`（`WorkManager` 弱网断点下载）、`model_allowlist.json` 与 `BenchmarkResultsSerializer.kt` | 对标桌面端本地 Agent 架构，提炼手机端极简状态机、热分发、设备白名单与压测序列化设计 | `02` `09` `10` |
+| **`a-ghorbani/pocketpal-ai`** | **C 端碎片化实战标杆（精读规则层）** | `src/services/deviceRules/`、`src/store/generationLease.ts`、`src/store/RouterStore.ts`、`src/services/asr/`、`src/services/agent/AgentRunner.ts` | 提炼真实安卓碎片化机型的防 OOM 规则、生成互斥租约与路由判定逻辑，用于反哺自研助手架构 | `02` `08` `09` |
+| **`k2-fsa/sherpa-onnx`** | **端侧离线语音标杆（能力对比实验）** | Android AAR 集成、Silero VAD、流式/非流式 SenseVoice 与 Zipformer ASR、说话人分离与时间戳输出 | 与 `whisper.cpp` 在同一段含改口的合成录音上对比中文准确率、流式实时率（RTF）与峰值内存 | `04` `08` |
 
 ---
 
@@ -43,7 +43,7 @@
 
 ### 路径 1：从磁盘 `.gguf` 到内存驻留
 - **要追清什么**：模型文件头和张量元数据在哪里解析？是否开启 `mmap`？加载完成后虚拟内存、物理常驻（RSS/PSS）和 KV-Cache 预分配各自占多少？临时工作区何时分配与复用？
-- **二开观测点**：在加载前、加载完成、首次推理后、卸载后四个时刻采集进程内存快照，与 `F05`/`F07` 手算值对账；遇到难以确认的局部机制（如转置步长），抽成几十行独立 C++ 小实验验证后再回到原调用点。
+- **二开观测点**：在加载前、加载完成、首次推理后、卸载后四个时刻采集进程内存快照，与 `00-5`/`00-7` 手算值对账；遇到难以确认的局部机制（如转置步长），抽成几十行独立 C++ 小实验验证后再回到原调用点。
 
 ### 路径 2：从 Kotlin 发送输入到首个可见字符与逐字吐出
 - **要追清什么**：Kotlin 文本如何跨 JNI 进入 C++？Chat Template 和分词在哪做？`llama_decode` 首轮 Prefill 和后续 Decode 分别走哪条分支？C++ 回调如何安全切回 Kotlin `Flow`？

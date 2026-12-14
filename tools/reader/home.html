@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PAGE_TITLE}}</title>
+<script>(function(){try{var t=localStorage.getItem('edge-ai-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
+<link rel="stylesheet" href="{{APP_CSS_HREF}}">
+</head>
+<body class="page-home">
+<header id="top">
+  <div class="top-left">
+    <a href="index.html" class="flex brand" data-icon="logo"><span class="brand-text">Native Clients</span></a>
+  </div>
+  <nav class="shelf-tabs" aria-label="知识书架切换">
+    {{SHELF_TABS}}
+  </nav>
+  <div class="flex tools">
+    <button class="tool" data-icon="eye" aria-label="调节护眼纸张浓度" id="eyeBtn" aria-expanded="false" aria-controls="eyePop"></button>
+    <button class="tool" aria-label="切换深浅色主题" id="themeBtn"></button>
+    <button class="tool" aria-label="全屏阅读（保留抽屉）" id="fsBtn"></button>
+  </div>
+  <div id="eyePop" hidden>
+    <div class="eye-head"><span>护眼纸色浓度</span><output id="eyeVal">35%</output></div>
+    <input type="range" id="eyeRange" min="0" max="100" step="5" value="35" aria-label="护眼纸张浓度滑动条">
+    <div class="eye-presets">
+      <button type="button" class="eye-preset" data-warm="0">清爽 0%</button>
+      <button type="button" class="eye-preset" data-warm="35" aria-pressed="true">柔和 35%</button>
+      <button type="button" class="eye-preset" data-warm="75">暖纸 75%</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="panel" id="scroller" tabindex="0">
+    <div class="page-wrap">
+      <section class="hero-box">
+        <div class="eyebrow">PERSONAL ENGINEERING KNOWLEDGE BASE · 护眼纸张阅读器</div>
+        <h1>从原生 Android 到端侧 AI 工程方法论</h1>
+        <p>这里沉淀面向资深客户端工程师的两阶段知识体系与项目上游架构规范：第一阶段「海港 · 原生 Android」全部 10 篇原理与 29 张矢量图已定稿；第二阶段「Android 端侧 AI」正在围绕 <code>llama.cpp</code>、开源二开拆解与离线多模态个人知识助手稳步推进。全仓仅在 Git 维护一份标准 Markdown 与矢量图真相源。</p>
+        <div class="stat-row">{{HOME_STATS}}</div>
+      </section>
+
+      <section class="home-grid" aria-label="三大书架导航">
+        {{SHELF_CARDS}}
+      </section>
+
+      <section class="guide-grid" aria-label="学习路线与阅读器指引">
+        <div class="guide-card">
+          <h3>推荐阅读路径</h3>
+          <ol>
+            <li><strong>首次进入端侧 AI</strong>：直接打开 <a href="edge-ai/00-5-kv-cache.html">00-5｜KV-Cache 账本</a> 体验小数字手算、步进动画与内存沙盒，或浏览 <a href="edge-ai/index.html">20 篇体系总览</a>。</li>
+            <li><strong>回查原生 Android 原理</strong>：在 <a href="android/index.html">原生 Android 书架</a> 先看顶部 2 张全局鸟瞰全景图，再按需直查 <code>00-1–00-3</code> 基础与 <code>01–07</code> 专题。</li>
+            <li><strong>核对系统架构与 ADR</strong>：进入 <a href="architecture/index.html">项目架构书架</a>，所有 Mermaid 流程图、时序图与状态机均已离线转为可放大矢量图。</li>
+          </ol>
+        </div>
+        <div class="guide-card">
+          <h3>阅读器操作提示</h3>
+          <ul>
+            <li><strong>全屏阅读</strong>：点击右上角全屏图标直接铺满整个屏幕，<strong>保留左右抽屉</strong>，按 <code>Esc</code> 或再次点击退出。</li>
+            <li><strong>护眼纸色 &amp; 深色</strong>：点右上角眼睛图标可自由拖动 <code>0%–100%</code> 护眼纸色浓度（默认柔和 35%），点月亮/太阳随时切换深浅色并跨页记忆。</li>
+            <li><strong>大图与交互</strong>：正文任意矢量图与 Mermaid 架构图支持点击放大及 <code>← / →</code> 翻页；正文页右上角 <code>Aa</code> 等比缩放全篇文字与表格。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="tip" hidden></div>
+<script src="{{APP_JS_HREF}}"></script>
+</body>
+</html>

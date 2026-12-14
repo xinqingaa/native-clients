@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PAGE_TITLE}}</title>
+<script>(function(){document.documentElement.classList.add('no-anim');try{var t=localStorage.getItem('edge-ai-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var s=localStorage.getItem('edge-ai-fontsize');if(s)document.documentElement.style.setProperty('--size',s+'px')}catch(e){}})();</script>
+<link rel="stylesheet" href="{{APP_CSS_HREF}}">
+{{WIDGET_CSS}}
+</head>
+<body class="page-reader left right">
+<div id="progress" aria-hidden="true"></div>
+<header id="top">
+  <div class="top-left">
+    <button class="tool" data-icon="left" aria-label="展开或收起目录抽屉" aria-controls="library" id="leftBtn"></button>
+    <span class="line"></span>
+    <a href="{{HOME_HREF}}" class="flex brand" data-icon="logo"><span class="brand-text">Native Clients</span></a>
+  </div>
+  <nav class="shelf-tabs" aria-label="知识书架切换">
+    {{SHELF_TABS}}
+  </nav>
+  <div class="flex tools">
+    <button class="tool" data-icon="eye" aria-label="调节护眼纸张浓度" id="eyeBtn" aria-expanded="false" aria-controls="eyePop"></button>
+    <button class="tool" aria-label="切换深浅色主题" id="themeBtn"></button>
+    <button class="tool" aria-label="调整正文与标题字号" id="typeBtn" aria-expanded="false" aria-controls="type">Aa</button>
+    <button class="tool" aria-label="全屏阅读（保留抽屉）" id="fsBtn"></button>
+    <span class="line"></span>
+    <button class="tool" data-icon="right" aria-label="展开或收起大纲抽屉" aria-controls="outline" id="rightBtn"></button>
+  </div>
+  <div id="eyePop" hidden>
+    <div class="eye-head"><span>护眼纸色浓度</span><output id="eyeVal">35%</output></div>
+    <input type="range" id="eyeRange" min="0" max="100" step="5" value="35" aria-label="护眼纸张浓度滑动条">
+    <div class="eye-presets">
+      <button type="button" class="eye-preset" data-warm="0">清爽 0%</button>
+      <button type="button" class="eye-preset" data-warm="35" aria-pressed="true">柔和 35%</button>
+      <button type="button" class="eye-preset" data-warm="75">暖纸 75%</button>
+    </div>
+  </div>
+  <div id="type" class="flex" hidden>
+    <button class="tool" id="minus" aria-label="缩小字号">A−</button>
+    <output id="font"></output>
+    <button class="tool" id="plus" aria-label="放大字号">A+</button>
+  </div>
+</header>
+<div id="shade" aria-hidden="true"></div>
+
+<aside id="library" aria-label="书架目录" tabindex="-1">
+  <div class="flex between asidehead"><span>{{SHELF_NAME}} · {{SHELF_COUNT}}</span><button class="tool" data-icon="close" aria-label="关闭目录" data-close></button></div>
+  <a href="{{SHELF_INDEX_HREF}}" class="navlink map" data-icon="map">返回{{SHELF_NAME}}总览</a>
+  <nav aria-label="分组目录">
+    {{LIBRARY_NAV}}
+  </nav>
+</aside>
+
+<aside id="outline" aria-label="本篇大纲" tabindex="-1">
+  <div class="flex between asidehead"><span>本篇大纲</span><button class="tool" data-icon="close" aria-label="关闭大纲" data-close></button></div>
+  <nav id="toc" aria-label="文内章节与互动定位">
+    <div id="tocPill" aria-hidden="true"></div>
+    {{OUTLINE_NAV}}
+  </nav>
+</aside>
+
+<main>
+  <div class="panel" id="scroller" tabindex="0">
+    <article class="doc-article">
+      <header class="art-head" id="intro">
+        <div class="art-meta">
+          <span class="badge">{{SHELF_NAME}} · {{CATEGORY_NAME}}</span>
+          {{META_CHIPS}}
+        </div>
+        <h1>{{ARTICLE_TITLE}}</h1>
+        {{ARTICLE_LEAD_HTML}}
+      </header>
+      {{ARTICLE_BODY}}
+      {{PAGER_HTML}}
+    </article>
+  </div>
+</main>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="放大查看矢量图解" aria-hidden="true">
+  <div class="lb-card">
+    <div class="lb-head">
+      <span class="lb-title" id="lbTitle">图解预览</span>
+      <div class="lb-ctrls">
+        <button type="button" class="lb-btn" id="lbPrev" data-icon="chevLeft" aria-label="上一张图解"></button>
+        <span class="lb-count" id="lbCount">1 / 1</span>
+        <button type="button" class="lb-btn" id="lbNext" data-icon="chev" aria-label="下一张图解"></button>
+        <button type="button" class="lb-btn" id="lbClose" data-icon="close" aria-label="关闭预览 (Esc)"></button>
+      </div>
+    </div>
+    <div class="lb-body">
+      <div id="lbCanvas" style="width:100%;display:flex;justify-content:center"></div>
+      <div class="lb-cap" id="lbCap"></div>
+    </div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+<script src="{{APP_JS_HREF}}"></script>
+{{WIDGET_JS}}
+</body>
+</html>

@@ -1,4 +1,4 @@
-(function initF05Widgets(){
+(function init005Widgets(){
   // ===== Widget 1: 7-step KV-Cache Trace Animation =====
   const tokens = [...'我爱北京的秋天'];
   const keys   = [[0,1],[1,1],[2,0],[0,2],[1,0],[1,2],[2,1]];

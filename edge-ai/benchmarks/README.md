@@ -4,7 +4,7 @@
 
 ## 五维标准观测指标
 
-每次针对模型、量化档位、线程数或硬件后端的对照实验，均以 [性能与评测专题（S10）](../../docs/edge-ai/curriculum.md#engineering) 与 [工程架构](../../docs/edge-ai/architecture.md#measure) 为口径：
+每次针对模型、量化档位、线程数或硬件后端的对照实验，均以 [性能与评测专题（10）](../../docs/edge-ai/curriculum.md#engineering) 与 [工程架构](../../docs/edge-ai/architecture.md#measure) 为口径：
 
 1. **TTFT（首字延迟）**：区分排队、加载、Prefill 与首个可见字符。
 2. **Decode 吞吐（tokens/s）**：记录均值与分位数，避免单次抖动误判。

@@ -6,9 +6,9 @@
 
 | 实验目录（按需建立） | 对应上游与专题 | 核心验证目标 |
 | --- | --- | --- |
-| `llama-android-lab/` | `llama.cpp`（S01 / S03 / S07 / S10） | 为 `llama.android` 二开注入五维观测探针（TTFT / tok/s / RSS / 热状态 / Cancel 退出确认）、GBNF 约束解码对照与线程/量化基准 |
-| `multimodal-lab/` | `sherpa-onnx` / OCR / VLM（S04 / S05） | 离线语音（`sherpa-onnx` vs `whisper.cpp` 中文实时率与断句）与视觉（OCR vs 端侧 VLM Token 膨胀与耗时）对照 |
-| `rag-mobile-lab/` | 本地检索基线（S06） | 移动端 SQLite FTS5、精确向量扫描与 `sqlite-vec` 在不同语料规模下的内存、召回与延迟拐点 |
+| `llama-android-lab/` | `llama.cpp`（01 / 03 / 07 / 10） | 为 `llama.android` 二开注入五维观测探针（TTFT / tok/s / RSS / 热状态 / Cancel 退出确认）、GBNF 约束解码对照与线程/量化基准 |
+| `multimodal-lab/` | `sherpa-onnx` / OCR / VLM（04 / 05） | 离线语音（`sherpa-onnx` vs `whisper.cpp` 中文实时率与断句）与视觉（OCR vs 端侧 VLM Token 膨胀与耗时）对照 |
+| `rag-mobile-lab/` | 本地检索基线（06） | 移动端 SQLite FTS5、精确向量扫描与 `sqlite-vec` 在不同语料规模下的内存、召回与延迟拐点 |
 
 ## 单个实验目录必备内容
 

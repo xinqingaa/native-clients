@@ -74,9 +74,10 @@ pnpm-debug.log*
 *.mobileprovision
 *.provisionprofile
 
-# 根目录临时输出
+# 根目录临时输出与本地阅读器离线构建产物（源码在 docs/，产物不入库）
 /tmp/
 /temp/
+/dist/
 /*.log
 
 # 端侧 AI 开源上游源码（独立 .git 本地二开，不并入本仓库历史）

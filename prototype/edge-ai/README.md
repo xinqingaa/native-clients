@@ -5,7 +5,7 @@
 ## 定位与硬约束
 
 - **编码前先过原型**：沿用海港阶段的工程纪律，自研助手在进入 `edge-ai/assistant-app/` 界面编码前，必须先在本目录完成可点击、可评审的单文件 HTML 原型。
-- **独立设计基准**：本原型对应 [产品方案](../../docs/edge-ai/product.md) 与 [交互设计](../../docs/edge-ai/design.md)，与 [海港原型](../harbor/README.md) 及 [教学阅读器](../../tools/course-reader/README.md) 完全解耦。
+- **独立设计基准**：本原型对应 [产品方案](../../docs/edge-ai/product.md) 与 [交互设计](../../docs/edge-ai/design.md)，与 [海港原型](../harbor/README.md) 及 [通用阅读器](../../tools/reader/README.md) 完全解耦。
 
 ## 原型必须覆盖的核心路径（制作清单）
 

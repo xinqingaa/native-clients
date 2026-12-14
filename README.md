@@ -13,7 +13,7 @@
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **HTML 增强阅读器** | **已封板定版**：零依赖通用“MD 加强器”阅读器、20 篇课程地图与满配示例篇 [F05 · KV-Cache 账本](courses/edge-ai/lessons/f05.html) 已落位并沉淀进 Skill | [课程地图](courses/edge-ai/index.html) · [示例篇 F05](courses/edge-ai/lessons/f05.html) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（含 `00-5` 示例）｜项目架构（含 Mermaid）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [示例篇 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
 | **开源二开与自研助手** | 尚未克隆上游、尚未下载权重、尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [助手架构](docs/edge-ai/architecture.md) |
 
 ---
@@ -26,10 +26,10 @@
 
 | 层次 | 篇目范围 | 核心产出与目标 |
 | --- | --- | --- |
-| **基础底座（8 篇）** | `F01–F08`（[查看大纲](docs/edge-ai/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
-| **开源拆解（2 篇）** | `S01–S02`（[查看大纲](docs/edge-ai/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
-| **多模态与核心能力（5 篇）** | `S03–S07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型可控推理（GBNF 约束解码 + 有据问答 + 轻工具） |
-| **生存治理与自研落地（5 篇）** | `S08–S12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、热节流与五维真机量化评测、自研个人多模态知识助手架构与一致性排障、端云协同路由与跨端桌面 Agent 协作留口 |
+| **基础底座（8 篇）** | `00-1`–`00-8`（[查看大纲](docs/edge-ai/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
+| **开源拆解（2 篇）** | `01`–`02`（[查看大纲](docs/edge-ai/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
+| **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型可控推理（GBNF 约束解码 + 有据问答 + 轻工具） |
+| **生存治理与自研落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、热节流与五维真机量化评测、自研个人多模态知识助手架构与一致性排障、端云协同路由与跨端桌面 Agent 协作留口 |
 
 ### 工程推进：先开源拆解与二开 → 再自研多模态助手
 
@@ -61,19 +61,20 @@ native-clients/
 ├── AGENTS.md                  # 长期协作规范、学习者自包含背景与边界
 ├── WORKFLOW.md                # 任务执行闭环（制课 / 开源二开 / 自研应用）
 ├── SPEC.md                    # 成果质量底线、开工五项约定与分层证据标准
+├── read.sh                    # 一键阅读入口（./read.sh 实时看全仓三书架；./read.sh build 导离线包至 dist/）
 ├── docs/
 │   ├── README.md              # 按问题速查总索引
 │   ├── native.md              # 原生客户端九大能力域
 │   ├── harbor/                # 第一阶段：海港上游规范
-│   ├── android/               # 第一阶段：Android 10 篇原理正文 + 29 张 SVG（已定稿）
+│   ├── android/               # 第一阶段：Android 10 篇原理正文（00-1..07）+ 29 张 SVG（已定稿）
 │   ├── ios/                   # 【彻底冻结归档】
-│   └── edge-ai/               # 第二阶段：端侧 AI 全套上游规范（学习/大纲/开源二开/产品/交互/架构）
+│   └── edge-ai/               # 第二阶段：端侧 AI 上游规范 + articles/ 正文唯一源（00-1..00-8, 01..12）
 ├── prototype/
 │   ├── README.md              # 双产品交互原型总索引
 │   ├── harbor/                # 第一阶段：海港原型（v2 已定稿）
 │   └── edge-ai/               # 第二阶段：个人多模态知识助手原型（编码前必做）
-├── courses/edge-ai/           # 端侧 AI HTML 增强教材离线产物（20 篇地图 + 示例篇 F05）
-├── tools/course-reader/       # 零依赖通用 HTML “MD 加强器”阅读器模板与构建工具（已封板）
+├── tools/reader/              # 零依赖通用“MD 加强器”阅读引擎（纯工具代码，支持 Android + 端侧 AI + 项目架构）
+├── dist/                      # （Git 忽略）./read.sh build 生成的本地离线静态 HTML 书架
 ├── edge-ai/                   # 第二阶段：端侧 AI 独立工程总根目录
 │   ├── upstream/              # （Git 忽略）本机克隆的开源上游，各自保留独立分支二开
 │   ├── labs/                  # （Git 跟踪）二开补丁、独立小实验与复现命令

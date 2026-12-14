@@ -46,7 +46,7 @@
 | 任务类型 | 动工前必读 | 产出与修改归属 |
 | --- | --- | --- |
 | 调整端侧 AI 方向与知识深度 | [学习指南](docs/edge-ai/README.md) · [20 篇大纲](docs/edge-ai/curriculum.md) | 体系、顺序与能力边界归大纲；工程路线归 [工程架构](docs/edge-ai/architecture.md) |
-| 制作端侧 AI 教材与动画 | [教学方法](docs/edge-ai/pedagogy.md) · [端侧 AI Skill](.agents/skills/edge-ai-learning/SKILL.md) | 交互式 HTML 教材归 `courses/edge-ai/`，阅读器模板归 `tools/course-reader/`（形态升级见下一轮专项） |
+| 制作端侧 AI 教材与动画 | [教学方法](docs/edge-ai/pedagogy.md) · [端侧 AI Skill](.agents/skills/edge-ai-learning/SKILL.md) | 正文、SVG 与交互组件统一入 `docs/edge-ai/articles/`（编号 `00-1`–`00-8` / `01`–`12`）；阅读器引擎归 `tools/reader/`，HTML 产物入 `dist/` 不入 Git |
 | 开源拆解与二开实验 | [开源拆解手册](docs/edge-ai/open-source-study.md) · [工程架构](docs/edge-ai/architecture.md) | 上游源码本地克隆于 `edge-ai/upstream/`（Git 忽略）；补丁与复现脚本入 `edge-ai/labs/`；评测报告入 `edge-ai/benchmarks/` |
 | 评审或开发自研助手 | [产品方案](docs/edge-ai/product.md) · [交互设计](docs/edge-ai/design.md) · [助手原型](prototype/edge-ai/README.md) · [工程架构](docs/edge-ai/architecture.md) | 编码前先定原型；正式工程入 `edge-ai/assistant-app/` 并同步维护工程内 `docs/` |
 | 维护或复盘海港（Android） | [海港协作](docs/harbor/README.md) · [海港架构](docs/harbor/architecture.md) · [海港原型](prototype/harbor/README.md) | 平台原理归 `docs/android/`（沿用 [tech-article-and-svg](.agents/skills/tech-article-and-svg/SKILL.md)）；实操与调试归 `kotlin-app/docs/` |
