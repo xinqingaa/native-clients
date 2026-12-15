@@ -14,8 +14,8 @@
 
 | 仓库 | 定位与优先级 | 核心拆解模块 | 二开调试 / 评测目标 | 对应专题 |
 | --- | --- | --- | --- | --- |
-| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 为 `llama.android` 植入**五维观测探针**（TTFT / tok/s / PSS / Thermal / 取消排空耗时）、线程绑核切换与 GBNF 约束解码对照开关 | `01` `03` `07` `10` |
-| **`google-ai-edge/gallery`** | **官方标杆 App（重点拆解架构，按需二开）** | `runtime/`（LiteRT-LM + AICore 双运行时）、`agent/`、`tools/`（Intent/Skill/MCP/`SensitiveDataGuard`）、`worker/`（`WorkManager` 弱网断点下载）、`model_allowlist.json` 与 `BenchmarkResultsSerializer.kt` | 对标桌面端本地 Agent 架构，提炼手机端极简状态机、热分发、设备白名单与压测序列化设计 | `02` `09` `10` |
+| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位与 **KV 量化 / Flash Attention / `llama_state_seq_save_file` 前缀持久化**、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 为 `llama.android` 植入**五维观测探针**（TTFT / tok/s / PSS / Thermal / 取消排空耗时）、**CPU vs GPU（Vulkan/OpenCL）对照、KV 量化与 Prefix 持久化开关**、线程绑核与 GBNF 多工具 Function Calling 开关，并配合 `Perfetto`/`Simpleperf` 剖析 | `01` `03` `07` `10` |
+| **`google-ai-edge/gallery`** | **官方标杆 App（重点拆解架构，按需二开）** | `runtime/`（LiteRT-LM + AICore 双运行时）、`agent/`、`tools/`（Intent / Skill / MCP / **`SensitiveDataGuard` PII 脱敏守卫**）、`worker/`（`WorkManager` 弱网断点下载）、`model_allowlist.json` 与 `BenchmarkResultsSerializer.kt` | 对标桌面端本地 Agent 架构，提炼手机端极简多步状态机、工具动作桥、**端侧脱敏守卫**、热分发、设备白名单与压测序列化设计 | `02` `07` `09` `10` `12` |
 | **`a-ghorbani/pocketpal-ai`** | **C 端碎片化实战标杆（精读规则层）** | `src/services/deviceRules/`、`src/store/generationLease.ts`、`src/store/RouterStore.ts`、`src/services/asr/`、`src/services/agent/AgentRunner.ts` | 提炼真实安卓碎片化机型的防 OOM 规则、生成互斥租约与路由判定逻辑，用于反哺自研助手架构 | `02` `08` `09` |
 | **`k2-fsa/sherpa-onnx`** | **端侧离线语音标杆（能力对比实验）** | Android AAR 集成、Silero VAD、流式/非流式 SenseVoice 与 Zipformer ASR、说话人分离与时间戳输出 | 与 `whisper.cpp` 在同一段含改口的合成录音上对比中文准确率、流式实时率（RTF）与峰值内存 | `04` `08` |
 
@@ -53,9 +53,9 @@
 - **要追清什么**：UI 停止刷新、取消标志位生效、底层 `llama_decode` 真正返回、KV-Cache 清理、句柄允许下一个请求复用——这五个时刻各自发生在哪一行？
 - **二开观测点**：在长 Prompt Prefill 和连续 Decode 中点击停止并立刻发新问题，验证旧请求回调不会污染新输出、底层线程确实退出、重复停止不崩溃。仅靠界面停刷绝不能证明底层已安全退出。
 
-### 路径 4：硬件后端、量化与约束解码单变量对照
-- **要追清什么**：改变线程数（如 2 / 4 / 6 / 8）、切换量化（`Q4_0` vs `Q4_K_M` vs `Q8_0`）、启用 GPU/NPU Delegate 或挂载 GBNF Grammar 时，底层执行路径与耗时/质量如何变化？
-- **二开观测点**：在二开面板固定同一批合成输入，输出五维对照数据（TTFT / tok/s / PSS / 5 分钟热降频 / 输出合法率）并存入 `edge-ai/benchmarks/`；缺少后端执行日志证明时，只写“请求了该后端，实际执行未知”。
+### 路径 4：硬件后端、KV 压缩/持久化、剖析与多工具约束解码单变量对照
+- **要追清什么**：改变线程数（如 2 / 4 / 6 / 8）、切换量化（`Q4_0` vs `Q4_K_M` vs `Q8_0`）、启用 **GPU（Vulkan/OpenCL）或 NPU Delegate**、开启 **KV-Cache 量化（`q8_0`/`q4_0`）+ Flash Attention**、启用 **System Prompt KV 持久化存盘复用**，以及挂载 **GBNF 多工具 Function Calling** 时，底层执行路径、热点分布与耗时/质量如何变化？
+- **二开观测点**：在二开面板固定同一批合成输入，结合 **`Perfetto` / `Simpleperf`** 采集调度轨与热点证据，输出五维对照数据（TTFT / tok/s / PSS / 5 分钟热降频 / 工具调用合法率）并存入 `edge-ai/benchmarks/`；缺少后端执行日志或 Profiler 证据时，只写“请求了该后端，实际执行未知”。
 
 ---
 

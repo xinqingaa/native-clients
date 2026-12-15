@@ -4,7 +4,7 @@
 
 - **第一阶段 · 原生 Android（海港 Harbor）**：港股模拟交易与金融社区应用，覆盖实时行情、幂等下单、混合渲染、多媒体治理与 JNI 基准。**工程（11 模块 · S1–S14）与 10 篇原理正文、29 张矢量配图均已定稿**，当前进入个人精读与消化阶段。
 - **iOS 方向（彻底冻结）**：[swift-app/](swift-app/README.md) 与 [docs/ios/](docs/ios/README.md) **完全冻结归档，无推进与重启计划**。
-- **第二阶段 · Android 端侧 AI（当前主线）**：以平衡的投入产出比掌握端侧 AI 核心方法论与足够透彻的底层机制——不做盲调黑盒的“API 侠”，也不陷入长达数月无产出的纯底层算子泥潭。主引擎锁定 **`llama.cpp`**，前期深入拆解并二开成熟开源项目，后期独立落地 **Android 离线个人多模态知识助手（语音 + 识图 + 本地推理问答）**，端云协同与跨端桌面 Agent 协作留口靠后收口。
+- **第二阶段 · Android 端侧 AI（当前主线）**：以平衡的投入产出比掌握端侧 AI 与端云混合 Agent 核心方法论和足够透彻的底层机制——不做盲调黑盒的“API 侠”，也不陷入长达数月无产出的纯底层算子泥潭。主引擎锁定 **`llama.cpp`**，前期深入拆解并二开成熟开源项目（重点拉满 **CPU/GPU + `Perfetto` + KV 量化/持久化** 硬件底盘），后期独立落地 **Android 离线优先多模态知识与轻执行 Agent（语音 + 识图 + 本地检索问答 + HITL 受控工具动作）**，并以 **端侧 PII 脱敏 + Hybrid Router 三方量化评测** 完成端云混合 Agent 收口（外部桌面 Agent 协作继续保留标准导出契约）。
 
 ## 当前真实进度
 
@@ -28,14 +28,14 @@
 | --- | --- | --- |
 | **基础底座（8 篇）** | `00-1`–`00-8`（[查看大纲](docs/edge-ai/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
 | **开源拆解（2 篇）** | `01`–`02`（[查看大纲](docs/edge-ai/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
-| **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型可控推理（GBNF 约束解码 + 有据问答 + 轻工具） |
-| **生存治理与自研落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、热节流与五维真机量化评测、自研个人多模态知识助手架构与一致性排障、端云协同路由与跨端桌面 Agent 协作留口 |
+| **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型真 Agent（多工具动态召回 + GBNF 强约束 Function Calling + 多步状态机 + HITL 确认回滚） |
+| **生存治理与 Agent 落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、硬件剖析（`Perfetto` / CPU vs GPU / KV 量化与持久化）与五维热节流评测、自研多模态知识与轻执行 Agent、端云混合 Agent（PII 脱敏拦截 + Hybrid Router + 纯端/纯云/混合三方评测与桌面 Agent 留口） |
 
-### 工程推进：先开源拆解与二开 → 再自研多模态助手
+### 工程推进：先开源拆解与二开 → 再自研轻执行 Agent → 端云混合评测收口
 
-1. **阶段 1｜真机体感 + 开源拆解二开**：在 [edge-ai/upstream/](edge-ai/README.md) 本地克隆 `llama.cpp`（主站）及对照参考仓（`gallery`、`pocketpal-ai`、`sherpa-onnx`），在独立分支中植入调试与五维压测入口，把最小可复现补丁与基线报告沉淀进 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
-2. **阶段 2｜自研 Android 个人多模态知识助手**：在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型评审后，基于 Kotlin + Jetpack Compose 在 `edge-ai/assistant-app/` 独立落地离线录音转写、拍图 OCR/VLM 理解、本地轻量知识检索与有据问答、约束解码结构化提取及物理隔离的 Debug 压测面板。
-3. **阶段 3｜轻量端云协同与桌面 Agent 留口（靠后按需推进）**：小需求与高隐私本地闭环，复杂长任务按需路由至云端旗舰模型或通过自包含的标准导出/接力契约对接外部桌面 Agent。
+1. **阶段 1｜真机体感 + 开源拆解二开**：在 [edge-ai/upstream/](edge-ai/README.md) 本地克隆 `llama.cpp`（主站）及对照参考仓（`gallery`、`pocketpal-ai`、`sherpa-onnx`），在独立分支中植入五维探针、CPU/GPU 与 KV 压缩/持久化开关并配合 `Perfetto` 剖析，把最小可复现补丁与基线报告沉淀进 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
+2. **阶段 2｜自研 Android 多模态知识与轻执行 Agent**：在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型评审后，基于 Kotlin + Jetpack Compose 在 `edge-ai/assistant-app/` 独立落地离线录音转写、拍图 OCR/VLM 理解、本地轻量知识检索与有据问答、10+ 工具按需召回 + GBNF 约束调用 + HITL 受控动作执行及物理隔离 Debug 压测面板。
+3. **阶段 3｜端云混合 Agent 收口与桌面 Agent 留口**：落地端侧 PII 脱敏守卫（`SensitiveDataGuard`）、Hybrid Router 分层路由与断网降级，跑通 **纯端 / 纯云 / 端云混合** 的延迟·Token 成本·完成率量化对照，并保留对接外部桌面 Agent 的标准导出与接力契约。
 
 ---
 
