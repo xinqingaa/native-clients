@@ -14,14 +14,35 @@
 
 | 仓库 | 定位与优先级 | 核心拆解模块 | 二开调试 / 评测目标 | 对应专题 |
 | --- | --- | --- | --- | --- |
-| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位与 **KV 量化 / Flash Attention / `llama_state_seq_save_file` 前缀持久化**、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 为 `llama.android` 植入**五维观测探针**（TTFT / tok/s / PSS / Thermal / 取消排空耗时）、**CPU vs GPU（Vulkan/OpenCL）对照、KV 量化与 Prefix 持久化开关**、线程绑核与 GBNF 多工具 Function Calling 开关，并配合 `Perfetto`/`Simpleperf` 剖析 | `01` `03` `07` `10` |
+| **`ggml-org/llama.cpp`** | **主站（必深读 + 重点二开）** | `gguf` 加载、`llama_model` / `llama_context` / `llama_batch`、`llama_decode`、KV-Cache 槽位与 **KV 量化 / Flash Attention / `llama_state_seq_save_file` 前缀持久化**、GBNF 语法约束；`examples/llama.android/`（`CMakeLists.txt`、`ai_chat.cpp`、Kotlin 封装） | 按 `03 → 07 → 10` 三次增量二开 `llama.android`：依次植入时钟/取消探针、GBNF 多工具开关、**CPU vs GPU（Vulkan/OpenCL）与 KV 量化/Prefix 持久化开关**及五维观测面板，并配合 `Perfetto`/`Simpleperf` 剖析 | `00-7` `01` `03` `07` `10` |
 | **`google-ai-edge/gallery`** | **官方标杆 App（重点拆解架构，按需二开）** | `runtime/`（LiteRT-LM + AICore 双运行时）、`agent/`、`tools/`（Intent / Skill / MCP / **`SensitiveDataGuard` PII 脱敏守卫**）、`worker/`（`WorkManager` 弱网断点下载）、`model_allowlist.json` 与 `BenchmarkResultsSerializer.kt` | 对标桌面端本地 Agent 架构，提炼手机端极简多步状态机、工具动作桥、**端侧脱敏守卫**、热分发、设备白名单与压测序列化设计 | `02` `07` `09` `10` `12` |
 | **`a-ghorbani/pocketpal-ai`** | **C 端碎片化实战标杆（精读规则层）** | `src/services/deviceRules/`、`src/store/generationLease.ts`、`src/store/RouterStore.ts`、`src/services/asr/`、`src/services/agent/AgentRunner.ts` | 提炼真实安卓碎片化机型的防 OOM 规则、生成互斥租约与路由判定逻辑，用于反哺自研助手架构 | `02` `08` `09` |
 | **`k2-fsa/sherpa-onnx`** | **端侧离线语音标杆（能力对比实验）** | Android AAR 集成、Silero VAD、流式/非流式 SenseVoice 与 Zipformer ASR、说话人分离与时间戳输出 | 与 `whisper.cpp` 在同一段含改口的合成录音上对比中文准确率、流式实时率（RTF）与峰值内存 | `04` `08` |
 
 ---
 
-## 二、源码隔离与二开补丁纪律（核心红线）
+<a id="schedule"></a>
+
+## 二、什么时候 Clone、什么时候开始二开 / 补 Debug / 建自研 App？（总节奏表）
+
+不要一开始把 4 个开源仓全部拉下来堆在本地，也不要一口气给实验工程塞满所有调试功能。严格跟着教材进度**按需克隆、按篇增量叠 Debug**：
+
+| 学习进度 | 开源仓库动作（Clone 谁？） | 二开与 Debug / 工程产出（做什么？） |
+| --- | --- | --- |
+| **`00-1` → `00-6`** | **零 Clone**（最多手机装现成 `PocketPal` / `Gallery` 建立体感） | **零编译、零二开**，专心用小数字和交互动画打穿推理数学、注意力、吐字、KV 与量化 |
+| **`00-7` → `00-8` / `01`** | **第 1 次 Clone：只拉 `llama.cpp`**（加 1 个小体积 `.gguf` 到 `edge-ai/models/`） | **先不做 Android 二开**；仅在电脑命令行编译 `llama-cli` / `llama-bench`，看真实 `.gguf` 文件头、追通纯 C++ 主调用链、测基础线程拐点 |
+| **`02`** | **第 2 次 Clone：`gallery` + `pocketpal-ai`**（仅只读对照） | **只读精读不二开**，提炼设备白名单、防 OOM 规则、互斥租约与 `WorkManager` 下载设计 |
+| **`03`（首次二开）** | 复用 `llama.cpp`，进入 `examples/llama.android` 切分支 `exp/android-lab` | **Debug 探针 v1**：跑通原版 APK 后，植入 `requestId`、6 个阶段单调时钟埋点与取消排空验证，导出首个 `.patch` 到 `edge-ai/labs/llama-android-lab/` |
+| **`04` → `06`** | **`04` 做第 3 次 Clone：`sherpa-onnx`**（或引 Android AAR） | 在 `edge-ai/labs/` 补轻量对照实验（语音改口对照、OCR vs VLM、SQLite FTS5 vs 向量拐点），不动主引擎 |
+| **`07`** | 复用 `llama.cpp` 实验分支 | **Debug 探针 v2**：叠加 GBNF 约束解码开关与 10+ 工具全量注入 vs 动态召回对照 |
+| **`08` → `10`** | 复用 `llama.cpp` 实验分支 | **Debug 探针 v3（完整五维面板 + `Perfetto`）**：补齐 PSS 内存、5 分钟热曲线、CPU vs GPU（Vulkan/OpenCL）开关、KV 量化与 Prefix 持久化开关，产出真机报告进 `edge-ai/benchmarks/` |
+| **`10` 收尾 → `11` 前** | 不再新拉上游 | **正式启动自研 App 前置门禁**：拿 `01–10` 实测约束联合评审产品/交互/架构，先完成可点击原型 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 并过 6 道门禁 |
+| **`11`** | 复用前面沉淀的补丁与验证结论 | **落地自研 App 离线版**：在 `edge-ai/assistant-app/` 从零建 Kotlin + Compose 助手（纯文本 → 录音转写 → 拍图 OCR/VLM → 混合检索有据问答 → 1–2 个 HITL 受控动作 + 隔离 Debug 面板） |
+| **`12`** | 不再新拉上游 | **自研 App 端云混合收口**：在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并预留桌面 Agent 标准导出契约 |
+
+---
+
+## 三、源码隔离与二开补丁纪律（核心红线）
 
 在 `native-clients` 仓库内做开源二开，严格遵守**“上游源码本机隔离、二开改动补丁入库、权重绝不提交”**：
 
@@ -37,7 +58,7 @@
 
 ---
 
-## 三、四条必追的源码与二开验证路径
+## 四、四条必追的源码与二开验证路径
 
 带着具体问题追通四条短路径，不陷入漫无目的通读全部上游代码：
 
@@ -59,7 +80,7 @@
 
 ---
 
-## 四、当前拆解状态表
+## 五、当前拆解状态表
 
 | 仓库 | 本地克隆目录 | 固定基础 Commit / Tag | 二开补丁与实验位置 | 当前状态 |
 | --- | --- | --- | --- | --- |

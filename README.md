@@ -13,7 +13,7 @@
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇大纲（已成篇 `00-1`、`00-5`）｜项目架构（含 Mermaid）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [示例篇 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（已定稿 `00-1`；`00-5` 为早期视觉样板，待按 `00-2`–`00-4` 衔接重写）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [视觉样板 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
 | **开源二开与自研助手** | 尚未克隆上游、尚未下载权重、尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [助手架构](docs/edge-ai/architecture.md) |
 
 ---
@@ -31,11 +31,11 @@
 | **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型真 Agent（多工具动态召回 + GBNF 强约束 Function Calling + 多步状态机 + HITL 确认回滚） |
 | **生存治理与 Agent 落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、硬件剖析（`Perfetto` / CPU vs GPU / KV 量化与持久化）与五维热节流评测、自研多模态知识与轻执行 Agent、端云混合 Agent（PII 脱敏拦截 + Hybrid Router + 纯端/纯云/混合三方评测与桌面 Agent 留口） |
 
-### 工程推进：先开源拆解与二开 → 再自研轻执行 Agent → 端云混合评测收口
+### 工程推进：基础打底 → 按篇开源拆解与增量二开 → 定原型建自研 App → 端云混合收口
 
-1. **阶段 1｜真机体感 + 开源拆解二开**：在 [edge-ai/upstream/](edge-ai/README.md) 本地克隆 `llama.cpp`（主站）及对照参考仓（`gallery`、`pocketpal-ai`、`sherpa-onnx`），在独立分支中植入五维探针、CPU/GPU 与 KV 压缩/持久化开关并配合 `Perfetto` 剖析，把最小可复现补丁与基线报告沉淀进 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
-2. **阶段 2｜自研 Android 多模态知识与轻执行 Agent**：在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型评审后，基于 Kotlin + Jetpack Compose 在 `edge-ai/assistant-app/` 独立落地离线录音转写、拍图 OCR/VLM 理解、本地轻量知识检索与有据问答、10+ 工具按需召回 + GBNF 约束调用 + HITL 受控动作执行及物理隔离 Debug 压测面板。
-3. **阶段 3｜端云混合 Agent 收口与桌面 Agent 留口**：落地端侧 PII 脱敏守卫（`SensitiveDataGuard`）、Hybrid Router 分层路由与断网降级，跑通 **纯端 / 纯云 / 端云混合** 的延迟·Token 成本·完成率量化对照，并保留对接外部桌面 Agent 的标准导出与接力契约。
+1. **阶段 1｜基础底座（`00-1–00-8`）**：`00-1–00-6` **无需 Clone 任何仓库**，用小数字与交互动画打穿推理数学、注意力、吐字、KV 与量化（最多用现成 App 建立体感）；进入 `00-7–00-8` 时首次只克隆 `llama.cpp` 在电脑命令行看真实 `.gguf` 与线程拐点，暂不碰 Android NDK。
+2. **阶段 2｜开源拆解与增量二开（`01–10`）**：`01` 追通 `llama.cpp` 纯 C++ 调用链、`02` 只读克隆并拆解 `gallery` 与 `pocketpal-ai`；从 **`03`** 正式开启 `llama.android` 首次 Android 二开与 Debug 探针 v1；`04` 按需拉取 `sherpa-onnx` 做语音对照；`07–10` 逐步叠加 GBNF 多工具开关、CPU/GPU、KV 量化/持久化与 `Perfetto` 五维真机剖析，把最小 `.patch` 与报告沉淀至 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
+3. **阶段 3｜自研 App 落地与端云混合收口（定原型 → `11` → `12`）**：拿完 `01–10` 实测约束后先在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型并过门禁；**`11`** 在 `edge-ai/assistant-app/` 落地离线版 Kotlin + Compose 多模态知识与轻执行 Agent（含隔离 Debug 面板）；**`12`** 在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 分层路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并保留外部桌面 Agent 标准导出契约。
 
 ---
 

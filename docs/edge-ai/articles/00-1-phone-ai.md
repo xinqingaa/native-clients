@@ -290,7 +290,7 @@ AI 模型之所以能“认出猫”或“写通顺的中文”，本质上是�
 
 这一篇我们先把手机 AI 的全景图立稳了，也故意跳过了好几个细节留给后面逐一拆穿。最直接的第一个悬念已经摆在眼前：上面我们一直说模型内部只认识“数字”，可你发给手机的明明是汉字“海风”——**一段中文和英文到底是怎么被切成编号、变成可以拿去算的数字的？** 下一篇我们就用极小的数字表格，亲手走完文字变成数字的第一步。
 
-- **延伸回查**：想提前看清“对话临时记忆（KV 缓存）”为什么越聊越占内存、怎么精确算每一兆字节，可看 [KV-Cache 账本](00-5-kv-cache.md)；想了解后续动手拆解哪些开源项目，见 [开源拆解与二开手册](../open-source-study.md)。
+- **延伸回查**：想了解全流程何时克隆开源仓、何时二开及建自研 App，见 [开源拆解与二开手册](../open-source-study.md#schedule)；早期视觉参考样板 [KV-Cache 账本](00-5-kv-cache.md) 建议在顺着学完 `00-2`–`00-4` 后再深入阅读。
 - **权威资料**：
   - [GGUF 模型封装说明](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [ONNX Runtime Mobile](https://onnxruntime.ai/docs/tutorials/mobile/) · [LiteRT](https://ai.google.dev/edge/litert/overview)
   - [Android 内存管理概览](https://developer.android.com/topic/performance/memory-overview) · [Android 热状态与降频机制](https://developer.android.com/games/optimize/adpf/thermal)

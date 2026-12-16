@@ -25,7 +25,7 @@
 
 - **第一阶段 · 原生 Android（海港 Harbor）**：工程（`kotlin-app/`）与 10 篇原理正文（`docs/android/`）已全部定稿，当前供精读消化。维护时保持 Kotlin、View/XML 为主、Compose 为辅的路线，遵守 [海港约束](docs/harbor/README.md)（编码前核对 `prototype/harbor/`、统一走 `shared/services`、显式作用域、UDF 与 Debug 隔离）。端侧 AI 遇到 JNI、协程取消、Room 或进程恢复等背景时按需回查，不以读完海港为入场条件，也不把 Android 复习、面试训练或职业规划写成端侧 AI 主线。
 - **iOS 方向（彻底冻结）**：[swift-app/](swift-app/README.md) 与 [docs/ios/](docs/ios/README.md) **完全冻结归档，暂不推进、无重启计划**。不要在任何规划、大纲或任务中预留 iOS 排期。
-- **第二阶段 · Android 端侧 AI（当前活跃主线）**：以均衡的投入产出比打穿推理黑盒并掌握端侧方法论。主引擎锁定 **`llama.cpp`**，前期优先拆解并二开成熟开源项目（`llama.cpp`、`google-ai-edge/gallery`、`pocketpal-ai`、`sherpa-onnx`），后期独立建设 **Android 离线个人多模态知识助手（语音 + 识图 + 本地知识推理问答）**。端云协同靠后收口（轻需求端侧闭环，复杂长任务交云端旗舰模型），仅保留面向外部桌面 Agent 的标准导出与接力契约接口，不前置透支复杂度。
+- **第二阶段 · Android 端侧 AI（当前活跃主线）**：以均衡的投入产出比打穿推理黑盒并掌握端侧方法论。主引擎锁定 **`llama.cpp`**，前期优先拆解并二开成熟开源项目（`llama.cpp`、`google-ai-edge/gallery`、`pocketpal-ai`、`sherpa-onnx`），后期在完成原型评审后独立建设 **Android 离线优先多模态知识与轻执行 Agent（语音 + 识图 + 本地检索有据问答 + 1–2 个 HITL 受控工具动作）**，最终在阶段收口补齐 **端侧 PII 脱敏拦截 + Hybrid Router 端云混合三方量化评测**（外部桌面 Agent 继续保留标准导出与接力契约，不前置透支复杂度）。
 - **学习节奏纪律**：顺序由 [20 篇大纲](docs/edge-ai/curriculum.md) 中的问题与依赖决定。**不得自行编造学时、周计划或强制打卡**；学习者明确要求跳到某一主题时，只补齐该主题真正需要的前提即可。
 
 ---

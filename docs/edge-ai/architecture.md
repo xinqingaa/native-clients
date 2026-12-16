@@ -33,8 +33,8 @@ flowchart TD
 - **主站 `llama.cpp`**：开源模型生态最广（Qwen / Gemma / Llama / DeepSeek 主流小模型第一时间提供 GGUF）、C/C++ 源码直白、内置工业级 **GBNF 语法约束解码**，且前一次实验留下的断点、补丁与性能基线可直接一路延续到自研助手。
 - **横向防偏科**：通过 `google-ai-edge/gallery` 吸收 Kotlin/Compose、`LiteRT-LM`/AICore 双运行时、`WorkManager` 热分发与设备白名单设计；通过 `pocketpal-ai` 吸收碎片化安卓机型的 `deviceRules` 防 OOM 与 `generationLease` 并发租约；通过 `sherpa-onnx` 补齐中文与流式体验极佳的离线语音管线。每份导读都区分“算法规律”“当前版本实现”与“其他后端选项”。
 
-### 2. 什么时候从开源实验转向自研助手？（立项门槛）
-必须先在 `edge-ai/labs/` 完成三组核心前置实测，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，定盘后制作 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 并启动编码：
+### 2. 什么时候从开源实验转向自研助手？（立项门槛：`10` 收尾 → 定原型 → `11` 落地离线版 → `12` 补端云收口）
+完成 **`01–10`** 全部开源拆解与下列三组核心前置实测后，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，定盘后先制作 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 可点击原型并过 6 道门禁，随后在 **`11`** 正式启动 `edge-ai/assistant-app/` 离线版编码，在 **`12`** 补齐端云混合路由与三方量化评测：
 1. 在二开后的 `llama.android` 跑通可安全取消的本地生成、**GBNF 多工具 Function Calling**，以及结合 **`Perfetto`/`Simpleperf`** 的 **CPU vs GPU（Vulkan/OpenCL）、KV-Cache 量化与 System Prompt KV 持久化**五维基线；
 2. 用合成改口录音与合成白板图跑通离线语音（`sherpa-onnx` vs `whisper.cpp`）与视觉（OCR vs VLM）对照；
 3. 用固定测试语料测出移动端 SQLite FTS5 与精确向量扫描在不同片段规模下的耗时和内存拐点。
