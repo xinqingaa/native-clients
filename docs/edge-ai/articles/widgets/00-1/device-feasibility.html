@@ -1,0 +1,105 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">估算沙盒</span>
+    <span class="widget-title">选个模型和手机，算算装不装得下、大概多快</span>
+  </div>
+  <button type="button" class="df-reset" id="dfReset">恢复默认 (3B · 4 位)</button>
+</div>
+
+<div class="df-section-label">点选不同 AI 任务预设（感受几十 MB 小模型和几个 GB 大模型的体量差距）</div>
+<div class="df-presets" role="group" aria-label="任务与模型预设">
+  <button type="button" data-preset="ocr">拍图识字 · 25 MB</button>
+  <button type="button" data-preset="asr">离线语音转文字 · 180 MB</button>
+  <button type="button" data-preset="1.5b4">1.5B · 4 位</button>
+  <button type="button" data-preset="3b4" aria-pressed="true">3B · 4 位（默认）</button>
+  <button type="button" data-preset="3b8">3B · 8 位</button>
+  <button type="button" data-preset="7b4">7B · 4 位</button>
+</div>
+
+<div class="df-device-row">
+  <span class="df-inline-lbl">目标手机档位</span>
+  <div class="segment df-tiers" role="group" aria-label="目标手机内存与搬运速度档位">
+    <button type="button" data-tier="6" aria-pressed="false">6 GB 机（红线 1.5 GB · 20 GB/秒）</button>
+    <button type="button" data-tier="8" aria-pressed="true">8 GB 主流（红线 2.8 GB · 30 GB/秒）</button>
+    <button type="button" data-tier="12" aria-pressed="false">12 GB 旗舰（红线 4.5 GB · 60 GB/秒）</button>
+  </div>
+</div>
+
+<div class="df-controls">
+  <label>聊天模型规模
+    <select id="dfParams">
+      <option value="1">1B（10 亿参数）</option>
+      <option value="1.5">1.5B（15 亿参数）</option>
+      <option value="3" selected>3B（30 亿参数）</option>
+      <option value="7">7B（70 亿参数）</option>
+    </select>
+  </label>
+  <label>压缩精度（每数字占多少位）
+    <select id="dfBits">
+      <option value="16">16 位原精度（每个 2 字节）</option>
+      <option value="8">8 位压缩（每个 1 字节）</option>
+      <option value="4" selected>4 位压缩（每个 0.5 字节）</option>
+    </select>
+  </label>
+  <label>
+    <span class="df-lbl-row">历史对话临时记忆 <output id="dfKvOut">0.40 GB</output></span>
+    <input id="dfKv" type="range" min="0" max="20" step="1" value="4">
+  </label>
+  <label>
+    <span class="df-lbl-row">计算草稿纸 + App 自身 <output id="dfExtraOut">0.90 GB</output></span>
+    <input id="dfExtra" type="range" min="2" max="20" step="1" value="9">
+  </label>
+</div>
+
+<div class="df-toggles" role="group" aria-label="并发内存叠加反例">
+  <label class="df-check"><input type="checkbox" id="dfCam"><span>顺手拍一张 4000×3000 照片（展开两份缓冲 +0.10 GB）</span></label>
+  <label class="df-check"><input type="checkbox" id="dfAsr"><span>后台还留着离线语音转文字模型没关闭（+0.20 GB）</span></label>
+</div>
+
+<div class="df-bars">
+  <div class="df-bar-head">
+    <span>① 硬盘理想裸体积</span>
+    <span class="df-scale-note" id="dfScaleNote">轨道量程：0 – 6.0 GB（红线 = 机型安全线）</span>
+    <output id="dfDiskOut">1.50 GB</output>
+  </div>
+  <div class="df-rail" id="dfRailDisk"><i class="seg-w" id="dfBarDisk"></i></div>
+
+  <div class="df-bar-head">
+    <span>② 运行时估算内存峰值</span>
+    <output id="dfPeakOut">2.80 GB</output>
+  </div>
+  <div class="df-rail" id="dfRailPeak">
+    <i class="seg-w" id="dfBarW"></i>
+    <i class="seg-kv" id="dfBarKv"></i>
+    <i class="seg-ex" id="dfBarEx"></i>
+    <i class="seg-ov" id="dfBarOv"></i>
+  </div>
+
+  <div class="df-legend">
+    <span><i class="sw-w"></i>模型本体</span>
+    <span><i class="sw-kv"></i>临时记忆</span>
+    <span><i class="sw-ex"></i>草稿+App</span>
+    <span><i class="sw-ov"></i>拍照/语音叠加</span>
+    <span><i class="sw-line"></i>手机安全内存线</span>
+  </div>
+</div>
+
+<div class="df-cards" aria-live="polite">
+  <div class="df-card">
+    <span class="df-card-k">账本 1 · 模型裸体积下界</span>
+    <b id="dfCardDisk">1.50 GB</b>
+    <small id="dfCardDiskSub">按裸体积下界算；实际 4 位下载文件约 1.8–2.1 GB，内存会更紧</small>
+  </div>
+  <div class="df-card" id="dfCardRamBox">
+    <span class="df-card-k">账本 2 · 峰值内存能不能扛住</span>
+    <b id="dfCardRam">2.80 GB / 2.80 GB</b>
+    <small id="dfCardRamSub">贴近安全线（余量 0.00 GB），再开相机极易被系统关掉</small>
+  </div>
+  <div class="df-card">
+    <span class="df-card-k">账本 3 · 搬运速度决定的吐字上限</span>
+    <b id="dfCardBw">≤ 15.8 个/秒</b>
+    <small id="dfCardBwSub">每步搬 1.90 GB ÷ 30 GB/秒 = 63.3 毫秒（仅搬模型约 20.0 个/秒）</small>
+  </div>
+</div>
+
+<p class="widget-cap">教学理想估算，非某款真机实测。按存储习惯 1 GB = 10 亿字节计算；手机安全内存线为常见经验参考；真实吐字速度还会受解包计算与手机发热降速影响。</p>

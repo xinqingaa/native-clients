@@ -1,0 +1,68 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">步进实验</span>
+    <span class="widget-title">追踪“海风”：屏幕气泡、真实输入、临时记忆与硬盘</span>
+  </div>
+  <span class="st-phase" id="stPhase">第 1 步 · 打开 App 加载模型</span>
+</div>
+
+<div class="st-jumps" role="group" aria-label="关键场景直达">
+  <button type="button" data-jump="2">首轮起名</button>
+  <button type="button" data-jump="3">直接追问</button>
+  <button type="button" data-jump="4">清记忆后重放</button>
+  <button type="button" data-jump="5">仅留气泡反例</button>
+  <button type="button" data-jump="7">强杀后重开</button>
+</div>
+
+<div class="st-stage">
+  <div class="st-panel">
+    <div class="st-panel-h"><span>① 手机屏幕气泡（界面显示）</span><small id="stUiTag"></small></div>
+    <div class="st-bubbles" id="stBubbles"></div>
+  </div>
+  <div class="st-panel">
+    <div class="st-panel-h"><span>② 这一轮真正送给模型的文字</span><small id="stPromptTag"></small></div>
+    <div class="st-prompt" id="stPrompt"></div>
+  </div>
+  <div class="st-panel st-panel-wide">
+    <div class="st-panel-h"><span>③ 手机硬盘（永久） vs 运行内存（关闭清空）</span><small id="stObjTag"></small></div>
+    <div class="st-layers">
+      <div class="st-row">
+        <small>存在硬盘</small>
+        <span data-node="file">只读模型文件</span>
+        <span data-node="db" id="stDbCell">聊天记录本（0 条）</span>
+      </div>
+      <div class="st-row">
+        <small>运行内存</small>
+        <span data-node="model">加载进来的模型</span>
+        <span data-node="scratch">单次计算草稿纸</span>
+      </div>
+      <div class="st-kv-row">
+        <small>临时记忆</small>
+        <div class="st-kv-track">
+          <div class="st-kv-reused" id="stKvReused"></div>
+          <div class="st-kv-fresh" id="stKvFresh"></div>
+        </div>
+        <output id="stKvOut">0 / 29 份</output>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="st-readouts" aria-live="polite">
+  <div class="st-metric"><span>本轮须新算片段</span><b id="stCompTok">0</b></div>
+  <div class="st-metric"><span>直接沿用的前文记忆</span><b id="stReuseTok">0</b></div>
+  <div class="st-metric st-verdict" id="stVerdictBox"><span>能不能答出“海风”</span><b id="stVerdict">尚未提问</b></div>
+</div>
+
+<div class="st-note" id="stNote" aria-live="polite"></div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="7" value="1" data-step-range aria-label="实验步骤">
+  <output data-step-no>1 / 7</output>
+</div>
+
+<p class="widget-cap">教学构造示例（片段数为示意值）。点下一步前先自己猜一猜：这一轮送给模型的文字里有没有“海风”？模型靠临时记忆还是靠翻旧聊天记录答出来的？</p>

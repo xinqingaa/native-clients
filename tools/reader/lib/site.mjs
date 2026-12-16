@@ -14,9 +14,9 @@ export const READER_DIR = path.resolve(__dirname, '..');
 export const REPO_ROOT = path.resolve(READER_DIR, '..', '..');
 
 const SHELF_META = [
+  { id: 'architecture', label: '项目架构' },
   { id: 'android', label: '原生 Android' },
   { id: 'edge-ai', label: '端侧 AI' },
-  { id: 'architecture', label: '项目架构' },
 ];
 
 function readTemplate(name) {
@@ -173,7 +173,7 @@ export function buildSiteModel() {
     name: '原生 Android',
     eyebrow: '第一阶段 · 已全部定稿（直接编译自 docs/android/）',
     heading: '原生 Android 架构与原理体系（10 篇 · 29 张矢量图）',
-    desc: '按「先筑底闭环、再场景攻坚」两层组织：3 篇平台/语言/应用层基础底座 + 7 篇高级客户端架构专题。全部内容直接从 docs/android/ Markdown 与矢量 SVG 渲染，零双份副本。',
+    desc: '按「先筑底闭环、再场景攻坚」两层组织：3 篇平台/语言/应用层基础底座 + 7 篇高级客户端架构专题。从进程、语言和应用骨架进入，在场景中回查机制。',
     indexRoute: 'android/index.html',
     panoramas: [
       {
@@ -288,6 +288,7 @@ export function buildSiteModel() {
         { num: 'E5', slug: 'edge-ai-product', file: 'docs/edge-ai/product.md', desc: '离线个人多模态知识助手（语音 + 识图 + 本地问答）产品方案与拒答红线。' },
         { num: 'E6', slug: 'edge-ai-design', file: 'docs/edge-ai/design.md', desc: '助手信息架构、信息流转图、采集安全与出处回溯交互规范。' },
         { num: 'E7', slug: 'edge-ai-architecture', file: 'docs/edge-ai/architecture.md', desc: '8 条 ADR、模块依赖、问答时序、取消状态机与 4 张离线渲染架构图。' },
+        { num: 'E8', slug: 'edge-ai-prototype', file: 'prototype/edge-ai/README.md', desc: '助手原型制作清单与评审条件。' },
       ],
     },
   ];
@@ -327,8 +328,8 @@ export function buildSiteModel() {
     id: 'architecture',
     name: '项目架构',
     eyebrow: '上游产品、交互、架构与协作规范（支持离线 Mermaid 矢量渲染）',
-    heading: '项目上游规范与架构文档（11 篇）',
-    desc: '汇总第一阶段「海港 · 原生 Android」与第二阶段「端侧 AI」全部上游产品、交互与工程架构文档。所有 Mermaid 流程图、时序图与状态机均离线编译为可放大矢量 SVG。',
+    heading: '项目上游规范与架构文档',
+    desc: '汇总第一阶段「海港 · 原生 Android」与第二阶段「端侧 AI」全部上游产品、交互与工程架构文档。可按项目回查原型、接口边界与技术决策。',
     indexRoute: 'architecture/index.html',
     panoramas: [],
     categories: [
@@ -428,25 +429,26 @@ function renderLibraryNav(shelf, currentRoute, activeSlug = null) {
       const itemsHtml = cat.items
         .map(it => {
           const isActive = activeSlug && it.slug === activeSlug;
+          const fullLabel = it.num ? `${it.num}｜${it.title}` : it.title;
           if (!it.ready) {
             return (
-              `<div class="navlink planned" title="待撰写">` +
+              `<div class="navlink planned" data-full="${escapeHtml(fullLabel + '（待撰写）')}">` +
               `<span class="cid">${escapeHtml(it.num)}</span>` +
-              `<span>${escapeHtml(it.title)}</span></div>`
+              `<span class="nav-txt">${escapeHtml(it.title)}</span></div>`
             );
           }
           const href = relRoute(currentRoute, it.route);
           return (
-            `<a class="navlink" href="${escapeHtml(href)}"${isActive ? ' aria-current="page"' : ''}>` +
+            `<a class="navlink" href="${escapeHtml(href)}" data-full="${escapeHtml(fullLabel)}"${isActive ? ' aria-current="page"' : ''}>` +
             `<span class="cid">${escapeHtml(it.num)}</span>` +
-            `<span>${escapeHtml(it.title)}</span></a>`
+            `<span class="nav-txt">${escapeHtml(it.title)}</span></a>`
           );
         })
         .join('');
       return (
         `<div class="cat-group open" data-acc>` +
-        `<button class="cat-trigger" type="button" aria-expanded="true">` +
-        `<span>${escapeHtml(cat.title)}</span>` +
+        `<button class="cat-trigger" type="button" aria-expanded="true" data-full="${escapeHtml(cat.title)}">` +
+        `<span class="nav-txt">${escapeHtml(cat.title)}</span>` +
         `<span class="cat-meta"><span>${cat.items.length}</span>${chev}</span></button>` +
         `<div class="acc-panel"><div class="acc-inner"><div class="cat-list">${itemsHtml}</div></div></div></div>`
       );
@@ -467,65 +469,73 @@ function makeLinkResolver(sourceAbsPath, currentRoute, routeBySource) {
       const rel = relRoute(currentRoute, targetRoute);
       return hash ? `${rel}#${hash}` : rel;
     }
-    return href;
+    return null;
   };
 }
 
+// A projected circuit board for the reading desk and three miniature bookplates.
+function plate(kind) {
+  const repeat = (n, draw) => Array.from({length:n}, (_,i) => draw(i)).join('');
+  const pins = repeat(4, side => `<g transform="rotate(${side * 90})">` +
+    repeat(11, i => {
+      const x = (i - 5) * 11;
+      const y = -125 - (i * 31 + side * 13) % 49;
+      return `<path d="M${x} -71V-91l${x * .6} -32V${y}"/><circle cx="${x * 1.6}" cy="${y}" r="3"/>`;
+    }) + '</g>');
+  const layers = repeat(kind === 'android' ? 5 : 3, i => {
+    const y = (1-i)*24;
+    return `<g transform="translate(0 ${y}) scale(1 .54) rotate(45)">
+      <rect x="-90" y="-90" width="180" height="180" rx="10" fill="var(--cover)"/>
+      <rect x="-81" y="-81" width="162" height="162" rx="6" opacity=".6"/>
+      ${kind === 'edge-ai' && i === 0 ? pins : ''}
+      ${kind === 'architecture' ? '<path d="M-90 -30H90M-30 -90V90M30 -30V90M-30 30H90"/>' : ''}
+      </g>`;
+  });
+  const die = repeat(6, i => repeat(6, j => `<rect x="${i*21-62}" y="${j*21-62}" width="17" height="17" rx="2" fill="currentColor" opacity="${.18+((i+3*j)%5)*.15}"/>`));
+  return `<svg aria-hidden="true" viewBox="-220 -160 440 320" fill="none" stroke="currentColor" stroke-width="1.6">
+    <g transform="translate(0 ${kind === 'android' ? 25 : 0})">
+    ${layers}
+    ${kind === 'edge-ai' ? `<g transform="translate(0 -24) scale(1 .54) rotate(45)">${die}</g>` : ''}
+    ${kind === 'architecture' ? '<path stroke-dasharray="5 6" d="M-127 -90V95M127 -90V95M0 -130V130M-186 0H186"/>' : ''}
+    </g></svg>`;
+}
+
+const HOME_SUMMARIES = {
+  architecture: '产品、交互、架构 ADR 与离线 Mermaid 图',
+  android: '系统底座到七大架构专题 · 含 29 张矢量图',
+  'edge-ai': '推理基础底座、开源二开与端侧方法论',
+};
+
 export function renderHomePage(site) {
-  const tpl = readTemplate('home.html');
   const currentRoute = 'index.html';
-  const aItems = site.shelves.android.categories.flatMap(c => c.items);
-  const eItems = site.shelves['edge-ai'].categories.flatMap(c => c.items);
-  const eReady = eItems.filter(i => i.ready);
-  const archItems = site.shelves.architecture.categories.flatMap(c => c.items);
-
-  const stats = [
-    `<span class="stat-chip">原生 Android <b>${aItems.length}/${aItems.length}</b></span>`,
-    `<span class="stat-chip">端侧 AI <b>${eReady.length}/${eItems.length}</b></span>`,
-    `<span class="stat-chip">项目架构规范 <b>${archItems.length}</b></span>`,
-    `<span class="stat-chip">矢量图解 &amp; Mermaid <b>40</b></span>`,
-  ].join('');
-
-  const firstEdge = eReady[0] ? eReady[0].route : 'edge-ai/index.html';
-  const firstAndroid = aItems[0] ? aItems[0].route : 'android/index.html';
-
-  const cards = [
-    `<article class="shelf-card is-primary">` +
-      `<div><div class="sc-top"><span class="sc-tag">当前主线 · 第二阶段</span><span class="sc-count">${eReady.length} / ${eItems.length} 篇</span></div>` +
-      `<h2>端侧 AI 体系与交互教材</h2>` +
-      `<p>面向 Android 端侧推理，围绕 <code>llama.cpp</code>、开源二开与离线多模态个人知识助手，用小数字与交互动画打穿推理黑盒。</p>` +
-      `<ul class="sc-points"><li>8 篇去术语墙基础底座（<code>00-1–00-8</code>）</li><li>12 篇端侧工程场景方法论（<code>01–12</code>）</li><li>内嵌步进动画与整机内存参数沙盒</li></ul></div>` +
-      `<div class="sc-actions"><a class="btn-primary" href="edge-ai/index.html">进入端侧 AI</a><a class="btn-ghost" href="${escapeHtml(firstEdge)}">直达示例 00-5</a></div></article>`,
-
-    `<article class="shelf-card">` +
-      `<div><div class="sc-top"><span class="sc-tag">已定稿 · 第一阶段</span><span class="sc-count">${aItems.length} / ${aItems.length} 篇</span></div>` +
-      `<h2>原生 Android 原理与场景</h2>` +
-      `<p>从 Linux/ART 底座、Kotlin 协程、应用骨架到七大高级客户端架构硬仗，按需随时回查 JNI、并发与一致性原理。</p>` +
-      `<ul class="sc-points"><li>顶部 2 张全栈生态与七大场景鸟瞰全景图</li><li>3 篇基础底座（<code>00-1–00-3</code>）+ 7 篇专题（<code>01–07</code>）</li><li>零改动直读 <code>docs/android/</code> 29 张矢量图</li></ul></div>` +
-      `<div class="sc-actions"><a class="btn-primary" href="android/index.html">进入 Android</a><a class="btn-ghost" href="${escapeHtml(firstAndroid)}">从 00-1 开始</a></div></article>`,
-
-    `<article class="shelf-card">` +
-      `<div><div class="sc-top"><span class="sc-tag">上游规范 &amp; ADR</span><span class="sc-count">${archItems.length} 篇</span></div>` +
-      `<h2>项目架构与协作文档</h2>` +
-      `<p>集中查阅海港与端侧多模态助手的产品方案、交互设计、架构决策 ADR、开源拆解手册与 20 篇大纲契约。</p>` +
-      `<ul class="sc-points"><li>海港原生 Android 上游规范（4 篇）</li><li>端侧 AI 上游大纲、教法与 ADR（7 篇）</li><li>9 张 Mermaid 架构图离线编译为矢量 SVG</li></ul></div>` +
-      `<div class="sc-actions"><a class="btn-primary" href="architecture/index.html">进入项目架构</a><a class="btn-ghost" href="architecture/edge-ai-architecture.html">端侧架构 ADR</a></div></article>`,
-  ].join('');
-
-  return minifyHtml(
-    replaceAllTokens(tpl, {
-      PAGE_TITLE: 'Native Clients · 知识体系与架构阅读器',
-      APP_CSS_HREF: relRoute(currentRoute, 'assets/app.css'),
-      APP_JS_HREF: relRoute(currentRoute, 'assets/app.js'),
-      SHELF_TABS: renderShelfTabs(currentRoute, null),
-      HOME_STATS: stats,
-      SHELF_CARDS: cards,
-    }),
-  );
+  const shelves = ['architecture', 'android', 'edge-ai'].map(id => site.shelves[id]);
+  const cards = shelves.map(shelf => {
+    const items = shelf.categories.flatMap(c => c.items);
+    const ready = items.filter(i => i.ready).length;
+    const count = ready === items.length ? ready + ' 篇可读' : ready + ' / ' + items.length + ' 篇可读';
+    return `<a class="volume" href="${shelf.indexRoute}">
+      <span class="binding ${shelf.id}">${plate(shelf.id)}</span>
+      <span class="vol-body">
+        <strong>${escapeHtml(shelf.name)}</strong>
+        <span class="vol-desc">${escapeHtml(HOME_SUMMARIES[shelf.id] || '')}</span>
+        <small>${count}</small>
+      </span>
+      <span class="vol-go" aria-hidden="true">→</span>
+    </a>`;
+  }).join('');
+  const catalog = [...site.pages.values()].filter(p => p.kind === 'article').map(({item, shelf}) =>
+    `<a href="${escapeHtml(item.route)}" data-book="${escapeHtml(shelf.name)}">${escapeHtml(item.fullTitle || item.title)}</a>`).join('');
+  return minifyHtml(replaceAllTokens(readTemplate('home.html'), {
+    PAGE_TITLE: 'Native Clients · 我的书架',
+    APP_CSS_HREF: 'assets/app.css', APP_JS_HREF: 'assets/app.js',
+    SHELF_TABS: renderShelfTabs(currentRoute, null),
+    SHELF_CARDS: cards, CATALOG: catalog,
+  }));
 }
 
 export function renderMapPage(site, shelf) {
   const tpl = readTemplate('map.html');
+  const resolveLink = makeLinkResolver(path.join(REPO_ROOT, 'docs/edge-ai/curriculum.md'), shelf.indexRoute, site.routeBySource);
   const currentRoute = shelf.indexRoute;
   const resolveAsset = makeAssetResolver(site, currentRoute);
   const allItems = shelf.categories.flatMap(c => c.items);
@@ -533,9 +543,8 @@ export function renderMapPage(site, shelf) {
   const statChips = [
     `<span class="stat-chip">总篇目 <b>${allItems.length}</b></span>`,
     `<span class="stat-chip">当前可读 <b>${readyCount}</b></span>`,
-    ...(shelf.id === 'android' ? [`<span class="stat-chip">矢量配图 <b>29</b></span>`] : []),
-    ...(shelf.id === 'architecture' ? [`<span class="stat-chip">离线 Mermaid 架构图 <b>9</b></span>`] : []),
-    ...(shelf.id === 'edge-ai' ? [`<span class="stat-chip">源码真相源 <b>docs/edge-ai/</b></span>`] : []),
+
+
   ].join('');
 
   const zoomSvg =
@@ -572,14 +581,14 @@ export function renderMapPage(site, shelf) {
             ? `<a href="${escapeHtml(href)}">${escapeHtml(it.title)}</a>`
             : escapeHtml(it.title);
           const actionHtml = href
-            ? `<span class="badge-ready">${escapeHtml(it.badge)}</span><a class="read-cta" href="${escapeHtml(href)}">开始阅读</a>`
+            ? `<span class="badge-ready">${escapeHtml(it.badge)}</span><span class="card-go" aria-hidden="true">→</span>`
             : `<span class="badge-planned">${escapeHtml(it.badge)}</span>`;
 
           let moreHtml = '';
           if (it.details && it.details.length) {
             const cols = it.details
               .map(col => {
-                const lis = col.items.map(li => `<li>${renderInline(li)}</li>`).join('');
+                const lis = col.items.map(li => `<li>${renderInline(li, {resolveLink})}</li>`).join('');
                 return `<div class="more-col"><h4>${escapeHtml(col.heading)}</h4><ul>${lis}</ul></div>`;
               })
               .join('');
@@ -592,11 +601,11 @@ export function renderMapPage(site, shelf) {
           }
 
           return (
-            `<article class="lesson-card ${it.ready ? 'is-ready' : 'is-planned'}">` +
+            `<article class="lesson-card ${it.ready ? 'is-ready' : 'is-planned'}"${href ? ` data-href="${escapeHtml(href)}"` : ''}>` +
             `<div class="card-top"><div class="card-main">` +
             `<span class="card-num">${escapeHtml(it.num)}</span>` +
             `<div><h3 class="card-title">${titleHtml}</h3>` +
-            `<p class="card-desc">${renderInline(it.desc)}</p></div></div>` +
+            `<p class="card-desc">${renderInline(it.desc, {resolveLink})}</p></div></div>` +
             `<div class="card-actions">${actionHtml}</div></div>` +
             `${moreHtml}</article>`
           );
@@ -678,28 +687,60 @@ export function renderArticlePage(site, pageDesc) {
   const allItems = shelf.categories.flatMap(c => c.items);
   const readyCount = allItems.filter(i => i.ready).length;
 
-  let h2Idx = 0;
-  const outlineNav = compiled.outline
-    .map(o => {
-      if (o.kind === 'diagram') {
-        return `<a class="jump diagram" href="#${escapeHtml(o.id)}" data-icon="diagram"><span>${escapeHtml(o.title)}</span></a>`;
+  const tocChev = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+  const renderOutlineLink = (o, isH2) => {
+    if (o.kind === 'diagram') {
+      return `<a class="jump diagram" href="#${escapeHtml(o.id)}" data-icon="diagram" data-full="${escapeHtml('图解 · ' + o.title)}"><span class="nav-txt">${escapeHtml(o.title)}</span></a>`;
+    }
+    if (o.kind === 'widget') {
+      return `<a class="jump widget" href="#${escapeHtml(o.id)}" data-icon="widget" data-full="${escapeHtml('实验 · ' + o.title)}"><span class="nav-txt">${escapeHtml(o.title)}</span></a>`;
+    }
+    if (!isH2) {
+      return `<a class="jump h3" href="#${escapeHtml(o.id)}" data-full="${escapeHtml(o.title)}"><span class="nav-txt">${escapeHtml(o.title)}</span></a>`;
+    }
+    return `<a class="jump h2" href="#${escapeHtml(o.id)}" data-full="${escapeHtml(o.title)}"><span class="nav-txt">${escapeHtml(o.title)}</span></a>`;
+  };
+
+  // Group h2 sections with their nested h3 / diagram / widget children for collapsible outline
+  const tocGroups = [];
+  let curGroup = null;
+  for (const o of compiled.outline) {
+    if (o.kind === 'heading' && o.level === 2) {
+      curGroup = { head: o, children: [] };
+      tocGroups.push(curGroup);
+    } else if (curGroup) {
+      curGroup.children.push(o);
+    } else {
+      tocGroups.push({ head: null, children: [o] });
+    }
+  }
+  const outlineNav = tocGroups
+    .map(g => {
+      if (!g.head) {
+        return g.children.map(c => renderOutlineLink(c, false)).join('');
       }
-      if (o.kind === 'widget') {
-        return `<a class="jump widget" href="#${escapeHtml(o.id)}" data-icon="widget"><span>${escapeHtml(o.title)}</span></a>`;
+      const headLink = renderOutlineLink(g.head, true);
+      if (!g.children.length) {
+        return `<div class="toc-group leaf"><div class="toc-row"><span class="toc-spacer" aria-hidden="true"></span>${headLink}</div></div>`;
       }
-      if (o.level === 3) {
-        return `<a class="jump h3" href="#${escapeHtml(o.id)}"><span>${escapeHtml(o.title)}</span></a>`;
-      }
-      return `<a class="jump h2" href="#${escapeHtml(o.id)}"><small>${String(++h2Idx).padStart(2, '0')}</small><span>${escapeHtml(o.title)}</span></a>`;
+      const subHtml = g.children.map(c => renderOutlineLink(c, false)).join('');
+      return (
+        `<div class="toc-group open" data-toc-group>` +
+        `<div class="toc-row">` +
+        `<button type="button" class="toc-toggle" aria-expanded="true" aria-label="收起或展开子章节">${tocChev}</button>` +
+        `${headLink}</div>` +
+        `<div class="acc-panel"><div class="acc-inner"><div class="toc-sub">${subHtml}</div></div></div>` +
+        `</div>`
+      );
     })
     .join('');
 
   const leadHtml = meta.lead ? `<p class="art-lead">${renderInline(meta.lead, { resolveLink })}</p>` : '';
-  const sourceRel = path.relative(REPO_ROOT, item.sourcePath).split(path.sep).join('/');
+
   const chips = [
     ...(compiled.diagramCount > 0 ? [`<span class="badge-soft">配图 ${compiled.diagramCount} 张</span>`] : []),
     ...(compiled.widgetCount > 0 ? [`<span class="badge-soft">交互组件 ${compiled.widgetCount} 个</span>`] : []),
-    `<span class="badge-soft">${escapeHtml(sourceRel)}</span>`,
+
   ].join('');
 
   let pagerHtml = '';

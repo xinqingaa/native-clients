@@ -169,6 +169,10 @@ export function renderInline(text, opts = {}) {
   // 2. Links [text](href)
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, href) => {
     const resolved = resolveLink(href);
+    if (resolved === null) {
+      // Keep repository-only references identifiable without sending readers to a missing file.
+      return stash(`<span title="仓库内路径 · ${escapeHtml(href)}">${renderInline(label, opts)}</span>`);
+    }
     const isExt = /^https?:\/\//i.test(resolved);
     const attrs = isExt ? ' target="_blank" rel="noopener noreferrer"' : '';
     const inner = renderInline(label, opts);

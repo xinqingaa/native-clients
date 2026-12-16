@@ -126,6 +126,7 @@
     // Keep seq_len slider bounded by n_ctx
     bEls.len.max = String(nCtx);
     if (+bEls.len.value > nCtx) bEls.len.value = String(nCtx);
+    paintRange(bEls.len);
     const seqLen = +bEls.len.value;
 
     const bytesPerTok = 2 * L * H * D * B;

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 648" width="1400" height="648" role="img" aria-labelledby="t-asset d-asset">
+  <title id="t-asset">一个 AI 模型想在手机里跑起来，要对齐什么、配什么程序？</title>
+  <desc id="d-asset">上方区分大多数 AI 模型通用的结构规则、权重数字、输入输出处理规则，以及仅聊天大模型额外需要的对话格式约定；中间注明获取模型文件并非固定流水线；下方以三组常见组合为例说明模型文件必须与能读懂它的运行引擎配对使用。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="646" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">一个 AI 模型想在手机里跑起来，要对齐什么、配什么程序？</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">权重数字本身不是可执行程序；不同类型模型需对齐的要素并不相同，且模型文件必须与能读懂它的运行引擎成对配合</text>
+
+  <!-- ==================== PART 1: What Needs To Align ==================== -->
+  <rect x="32" y="90" width="1336" height="176" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+  <rect x="46" y="100" width="1308" height="26" rx="6" fill="#EFF6FF"/>
+  <text x="60" y="118" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">一、模型想正常出结果，通常要对齐这些信息（不同生态打包方式不同，未必都在单个文件里）</text>
+
+  <!-- Universal 3 pieces group -->
+  <rect x="46" y="134" width="948" height="88" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="58" y="152" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">绝大多数 AI 模型都需要（通用三要素）</text>
+
+  <rect x="58" y="160" width="298" height="54" rx="7" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="70" y="180" class="sans" font-size="13" font-weight="700" fill="#0F172A">结构规则</text>
+  <text x="70" y="201" class="sans" font-size="11.5" fill="#475569">说明有几层、每步怎么算、结果传给谁</text>
+
+  <rect x="370" y="160" width="298" height="54" rx="7" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="382" y="180" class="sans" font-size="13" font-weight="700" fill="#0F172A">训练好的数字（权重）</text>
+  <text x="382" y="201" class="sans" font-size="11.5" fill="#475569">真正占空间的主体（从几 MB 到几 GB）</text>
+
+  <rect x="682" y="160" width="300" height="54" rx="7" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="694" y="180" class="sans" font-size="13" font-weight="700" fill="#0F172A">输入 / 输出处理规则</text>
+  <text x="694" y="201" class="sans" font-size="11.5" fill="#475569">文字切词词典、图像缩放尺寸或声音切帧</text>
+
+  <!-- Chat-LLM optional 4th piece -->
+  <rect x="1008" y="134" width="346" height="88" rx="9" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="1020" y="152" class="sans" font-size="11.5" font-weight="700" fill="#92400E">仅聊天 / 指令大模型额外需要（按需）</text>
+  <rect x="1020" y="160" width="322" height="54" rx="7" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="1032" y="180" class="sans" font-size="13" font-weight="700" fill="#92400E">对话格式约定</text>
+  <text x="1032" y="201" class="sans" font-size="11.5" fill="#475569">标明用户/助手角色与停止符；抠图识字等不需要</text>
+
+  <!-- Packaging note -->
+  <rect x="46" y="230" width="1308" height="26" rx="6" fill="#F1F5F9"/>
+  <text x="60" y="247" class="sans" font-size="12" fill="#334155"><tspan font-weight="700" fill="#0F172A">存放形态不唯一：</tspan>如 <tspan class="mono" font-weight="600">.gguf</tspan> 常把上述信息打成一个单文件；而许多 <tspan class="mono" font-weight="600">.onnx</tspan> / <tspan class="mono" font-weight="600">.tflite</tspan> 文件只存结构与权重，预处理规则与词典放在独立文件或 App 代码里。</text>
+
+  <!-- ==================== MIDDLE NOTE: Not a Fixed Pipeline ==================== -->
+  <rect x="32" y="278" width="1336" height="44" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="50" y="305" class="sans" font-size="12.5" fill="#065F46"><tspan font-weight="700">来源并非固定流水线：</tspan>多数 App 开发场景可直接下载官方或社区已转换、压好的现成模型文件；仅在自训练模型、或缺少目标格式与压缩档位时，才需自己在电脑上做转换和压缩。</text>
+
+  <!-- ==================== PART 2: Three Illustrative Pairings ==================== -->
+  <rect x="32" y="334" width="1336" height="252" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <rect x="46" y="344" width="1308" height="26" rx="6" fill="#F1F5F9"/>
+  <text x="60" y="362" class="sans" font-size="13.5" font-weight="700" fill="#0F172A">二、模型文件必须与能读懂它的运行引擎配对（以下仅举 3 组端侧常见示例，并非全部，也非绝对一对一）</text>
+
+  <text x="56" y="388" class="sans" font-size="12.5" font-weight="700" fill="#475569">常见模型文件示例</text>
+  <text x="310" y="388" class="sans" font-size="12.5" font-weight="700" fill="#475569">常见配对运行引擎</text>
+  <text x="606" y="388" class="sans" font-size="12.5" font-weight="700" fill="#475569">适用场景与生态特点</text>
+
+  <!-- Pair 1 -->
+  <rect x="46" y="396" width="1308" height="56" rx="9" fill="#F8FAFC" stroke="#6EE7B7" stroke-width="1.3"/>
+  <rect x="56" y="405" width="206" height="38" rx="7" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="159" y="429" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#065F46">.gguf 文件</text>
+  <line x1="264" y1="424" x2="302" y2="424" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="306" y="405" width="252" height="38" rx="7" fill="#FFFFFF" stroke="#6EE7B7"/>
+  <text x="432" y="429" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A"><tspan class="mono">llama.cpp</tspan> 等引擎</text>
+  <line x1="560" y1="424" x2="598" y2="424" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="610" y="420" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">开源手机聊天与看图大模型的常见组合</text>
+  <text x="610" y="439" class="sans" font-size="11.5" fill="#475569">常把结构、权重、词典和对话模板打进单个文件，手机端下载和版本管理较省心</text>
+
+  <!-- Pair 2 -->
+  <rect x="46" y="458" width="1308" height="56" rx="9" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.3"/>
+  <rect x="56" y="467" width="206" height="38" rx="7" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="159" y="491" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#1E3A8A">.onnx 文件</text>
+  <line x1="264" y1="486" x2="302" y2="486" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="306" y="467" width="252" height="38" rx="7" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="432" y="491" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A"><tspan class="mono">ONNX Runtime</tspan> 等</text>
+  <line x1="560" y1="486" x2="598" y2="486" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="610" y="482" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">专用小模型主力示例（人声检测 / 语音转文字 / 拍图识字 / 搜图向量）</text>
+  <text x="610" y="501" class="sans" font-size="11.5" fill="#475569">开放交换格式：既可直接给 ONNX Runtime 跑，也常作为中转再转换给其他端侧引擎</text>
+
+  <!-- Pair 3 -->
+  <rect x="46" y="520" width="1308" height="56" rx="9" fill="#F8FAFC" stroke="#FCD34D" stroke-width="1.3"/>
+  <rect x="56" y="529" width="206" height="38" rx="7" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="159" y="553" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#92400E">.tflite / .task 等</text>
+  <line x1="264" y1="548" x2="302" y2="548" stroke="#D97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <rect x="306" y="529" width="252" height="38" rx="7" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="432" y="553" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A"><tspan class="mono">LiteRT</tspan>（原 TFLite）</text>
+  <line x1="560" y1="548" x2="598" y2="548" stroke="#D97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <text x="610" y="544" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Android 生态常见的轻量视觉与音频端侧示例</text>
+  <text x="610" y="563" class="sans" font-size="11.5" fill="#475569">由 Google 维护，便于对接手机图形与 AI 加速核；端侧生态内还有 ExecuTorch、MNN、ncnn 等选择</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="596" width="1336" height="38" rx="10" fill="#0F172A"/>
+  <text x="700" y="620" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#F8FAFC">一句话记牢：不能靠改文件后缀强行跨引擎混用；拿到模型后，用一条典型样本（样图、样音或短问题）跑通核对结果即可</text>
+</svg>

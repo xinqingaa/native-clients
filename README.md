@@ -13,7 +13,7 @@
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（含 `00-5` 示例）｜项目架构（含 Mermaid）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [示例篇 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇大纲（已成篇 `00-1`、`00-5`）｜项目架构（含 Mermaid）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [示例篇 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
 | **开源二开与自研助手** | 尚未克隆上游、尚未下载权重、尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [助手架构](docs/edge-ai/architecture.md) |
 
 ---

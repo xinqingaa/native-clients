@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 720" width="1400" height="720" role="img" aria-labelledby="t-const d-const">
+  <title id="t-const">手机的三道硬件天花板与手机、电脑、云端分工对照</title>
+  <desc id="d-const">上半区直观展示手机运行 AI 的三道物理天花板：内存叠罗汉与安全线、内存搬运速度上限、无风扇散热墙与芯片分工；下半区三列横向对比云端服务、电脑本地 AI 与手机端侧 AI 的各自舒适区。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="718" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">手机的三道硬件天花板，决定了手机 / 电脑 / 云端怎么分工</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">模型文件装得下不代表跑得稳、吐得快；理解内存、搬运速度和发热这三笔账，就能自然判断什么该留在手机干</text>
+
+  <!-- ==================== TOP HALF: THREE PHYSICAL CEILINGS ==================== -->
+  <!-- WALL 1: Peak Memory -->
+  <rect x="32" y="92" width="432" height="278" rx="13" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="104" width="404" height="28" rx="7" fill="#EFF6FF"/>
+  <text x="60" y="123" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">天花板 1｜内存是“一家老小叠罗汉”</text>
+
+  <text x="50" y="150" class="sans" font-size="12" font-weight="600" fill="#475569">3B 4 位运行下界估算（按 1.5 GB 裸体积计，实际文件更紧）</text>
+  <rect x="50" y="160" width="396" height="34" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <rect x="50" y="160" width="149" height="34" rx="6" fill="#1F6FEB"/>
+  <text x="124" y="182" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">模型 1.5</text>
+  <rect x="199" y="160" width="40" height="34" fill="#0FA968"/>
+  <text x="219" y="182" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">记忆</text>
+  <rect x="239" y="160" width="59" height="34" fill="#D97706"/>
+  <text x="268" y="182" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">草稿</text>
+  <rect x="298" y="160" width="30" height="34" fill="#64748B"/>
+  <text x="313" y="181" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#FFFFFF">0.3</text>
+  <rect x="328" y="160" width="30" height="34" rx="4" fill="#D93848"/>
+  <text x="343" y="181" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#FFFFFF">+.3</text>
+
+  <line x1="327" y1="152" x2="327" y2="206" stroke="#D93848" stroke-width="2.2" stroke-dasharray="4 2"/>
+  <text x="50" y="218" class="sans" font-size="11" fill="#64748B">灰=App自身 · 红=拍照+语音</text>
+  <text x="327" y="218" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#991B1B">▲ 8GB 机红线 2.8</text>
+
+  <text x="50" y="248" class="sans" font-size="12" fill="#334155">• 模型 1.5 + 记忆 0.4 + 草稿 0.6 + App 0.3 = <tspan font-weight="700" fill="#0F172A">2.8 GB</tspan></text>
+  <text x="50" y="272" class="sans" font-size="12" fill="#334155">• 顺手拍张照展开 48–96 MB，叠语音模型飙至 <tspan font-weight="700" fill="#991B1B">3.1 GB</tspan></text>
+  <text x="50" y="296" class="sans" font-size="12" fill="#334155">• 8 GB 手机系统先吃掉大半，超线就会直接关掉 App</text>
+
+  <rect x="46" y="326" width="404" height="30" rx="7" fill="#EFF6FF"/>
+  <text x="248" y="346" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">结论：手机上一次尽量只留一个大模型，用完小模型及时释放</text>
+
+  <!-- WALL 2: Memory Transfer Speed -->
+  <rect x="484" y="92" width="432" height="278" rx="13" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="498" y="104" width="404" height="28" rx="7" fill="#FFFBEB"/>
+  <text x="512" y="123" class="sans" font-size="14" font-weight="700" fill="#92400E">天花板 2｜吐字快慢卡在“内存搬运速度”</text>
+
+  <rect x="502" y="148" width="118" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.3"/>
+  <text x="561" y="174" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">手机内存</text>
+  <text x="561" y="196" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="#1F6FEB">模型 1.5 GB</text>
+
+  <line x1="624" y1="179" x2="758" y2="179" stroke="#D97706" stroke-width="3" marker-end="url(#arr-amber)"/>
+  <text x="691" y="166" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#92400E">搬运 30 GB/秒</text>
+  <text x="691" y="200" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">单用户每步搬一遍</text>
+
+  <rect x="766" y="148" width="132" height="62" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="832" y="174" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#92400E">芯片计算核心</text>
+  <text x="832" y="196" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#991B1B">至少 50 毫秒/步</text>
+
+  <rect x="502" y="224" width="396" height="50" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="700" y="245" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#92400E">1.5 GB ÷ 30 GB/秒 = 50 毫秒 → 上限 20 个/秒</text>
+  <text x="700" y="264" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">若顺带读 0.4 GB 历史记忆（共 1.9 GB）→ 上限跌到 15.8 个/秒</text>
+
+  <text x="502" y="294" class="sans" font-size="12" fill="#334155">• 芯片算力翻倍，也打破不了每步搬数据的速度天花板</text>
+  <text x="502" y="314" class="sans" font-size="12" fill="#334155">• 电脑显卡和云端搬运速度可达 500–3,000 GB/秒</text>
+
+  <rect x="498" y="326" width="404" height="30" rx="7" fill="#FFFBEB"/>
+  <text x="700" y="346" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">结论：压到 4 位砍半模型体积，理论吐字上限也随之大幅拉升</text>
+
+  <!-- WALL 3: Thermal & Chip Units -->
+  <rect x="936" y="92" width="432" height="278" rx="13" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="950" y="104" width="404" height="28" rx="7" fill="#FEF2F2"/>
+  <text x="964" y="123" class="sans" font-size="14" font-weight="700" fill="#991B1B">天花板 3｜没有风扇，连跑几分钟必发烫降速</text>
+
+  <rect x="954" y="148" width="396" height="82" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="966" y="170" class="sans" font-size="12" font-weight="700" fill="#0F172A">慢跑</text>
+  <rect x="1008" y="158" width="120" height="16" rx="4" fill="#1F6FEB"/>
+  <text x="1136" y="171" class="mono" font-size="11.5" fill="#1E3A8A">4 瓦 × 10 秒 = 40 焦耳</text>
+  <text x="966" y="198" class="sans" font-size="12" font-weight="700" fill="#991B1B">快跑</text>
+  <rect x="1008" y="186" width="90" height="16" rx="4" fill="#D93848"/>
+  <text x="1106" y="199" class="mono" font-size="11.5" font-weight="700" fill="#991B1B">6 瓦 × 5 秒 = 30 焦耳（早休眠更省）</text>
+  <text x="966" y="220" class="sans" font-size="11.5" fill="#475569">偶尔一次高效率快跑完早休眠更省电，但无风扇机身连跑散热仅 3–6 瓦</text>
+
+  <text x="954" y="250" class="sans" font-size="12" fill="#334155">• 电脑机身大（多带风扇）可稳压 15–150 瓦，手机仅靠被动散热</text>
+  <text x="954" y="274" class="sans" font-size="12" fill="#334155">• CPU 啥都能算、GPU 擅长批量算、NPU 省电但挑食</text>
+  <text x="954" y="298" class="sans" font-size="12" fill="#334155">• 加速核遇到不认识的步骤会切回 CPU，来回倒腾反而变慢</text>
+
+  <rect x="950" y="326" width="404" height="30" rx="7" fill="#FEF2F2"/>
+  <text x="1152" y="346" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#991B1B">结论：别只测第一次秒开速度，连跑 5 分钟不降速才算稳</text>
+
+  <!-- ==================== BOTTOM HALF: CLOUD / PC / PHONE ==================== -->
+  <rect x="32" y="386" width="1336" height="260" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="46" y="398" width="1308" height="28" rx="7" fill="#F1F5F9"/>
+  <text x="60" y="417" class="sans" font-size="14.5" font-weight="700" fill="#0F172A">所以，拿到一个 AI 需求时：云端、电脑、手机各自最适合干什么？</text>
+
+  <!-- Col 1: Cloud -->
+  <rect x="46" y="438" width="420" height="196" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="58" y="448" width="396" height="26" rx="6" fill="#E2E8F0"/>
+  <text x="256" y="466" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#334155">云端 AI 服务（算力充裕 · 需联网付费）</text>
+  <text x="62" y="496" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#0F172A">• 内存与散热：</tspan>机房独享超大显存与制冷，连跑不累</text>
+  <text x="62" y="528" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#0F172A">• 最擅长：</tspan>几万字深度长文分析、复杂多步规划与高难推理</text>
+  <text x="62" y="560" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#0F172A">• 明显短板：</tspan>断网罢工、按用量持续花钱、数据须上传</text>
+  <text x="62" y="618" class="sans" font-size="12" font-weight="600" fill="#64748B">分工定位：承接手机干不动的高难度复杂长任务</text>
+
+  <!-- Col 2: PC / Mac -->
+  <rect x="490" y="438" width="420" height="196" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <rect x="502" y="448" width="396" height="26" rx="6" fill="#DBEAFE"/>
+  <text x="700" y="466" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">电脑本地 AI（内存充裕 · 散热空间大）</text>
+  <text x="506" y="496" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#1E3A8A">• 内存与散热：</tspan>16–64 GB，语音/识字/聊天可同时常驻</text>
+  <text x="506" y="528" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#1E3A8A">• 最擅长：</tspan>本地海量文档检索、自动化整理与深度办公</text>
+  <text x="506" y="560" class="sans" font-size="12.5" fill="#334155"><tspan font-weight="700" fill="#1E3A8A">• 明显短板：</tspan>不能随身揣进口袋随时拍照、录音使用</text>
+  <text x="506" y="618" class="sans" font-size="12" font-weight="600" fill="#1F6FEB">分工定位：重型个人知识库与长链路桌面自动化</text>
+
+  <!-- Col 3: Mobile Edge -->
+  <rect x="934" y="438" width="420" height="196" rx="10" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.6"/>
+  <rect x="946" y="448" width="396" height="26" rx="6" fill="#0FA968"/>
+  <text x="1144" y="466" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">手机端侧 AI（随身离线 · 隐私不出端）</text>
+  <text x="950" y="496" class="sans" font-size="12.5" fill="#0F172A"><tspan font-weight="700" fill="#065F46">• 内存与散热：</tspan>紧巴巴且无风扇 → 一次只留一个大模型</text>
+  <text x="950" y="528" class="sans" font-size="12.5" fill="#0F172A"><tspan font-weight="700" fill="#065F46">• 最擅长：</tspan>离线识字/抠图/转写、私密照片与短平快问答</text>
+  <text x="950" y="560" class="sans" font-size="12.5" fill="#0F172A"><tspan font-weight="700" fill="#065F46">• 明显短板：</tspan>GB 模型不能塞进安装包、低配机体验受限</text>
+  <text x="950" y="618" class="sans" font-size="12" font-weight="700" fill="#065F46">分工定位：随身即时感知 + 隐私离线闭环 + 轻量助手</text>
+
+  <!-- ==================== BOTTOM SUMMARY BAR ==================== -->
+  <rect x="32" y="660" width="1336" height="44" rx="10" fill="#0F172A"/>
+  <text x="700" y="687" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#F8FAFC">教学估算声明：上方内存与搬运速度均为理想估算（非某款真机实测）；实际产品选型请结合目标机型实测数据拍板</text>
+</svg>
