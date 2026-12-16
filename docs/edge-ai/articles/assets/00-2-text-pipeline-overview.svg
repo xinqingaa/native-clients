@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t-pipe d-pipe">
+  <title id="t-pipe">一段文字变成可计算张量的四步总览</title>
+  <desc id="d-pipe">从左到右展示自然语言进入大模型前必须经过的四道通用工序：模板封装（隐藏外壳包住用户输入）、子词分词（切块落成一维整数编号序列）、向量化查表（从只读词向量表抽出色阶特征条拼成二维特征矩阵）以及进入首层矩阵计算（动态输入网格与静态权重块相乘）。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">一段文字变成可计算张量的四步总览</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">大模型从头到尾不认识字符；从输入文字到真正开始算乘法，依次完成“套壳 → 切号 → 查表 → 投影”四道通用工序</text>
+
+  <!-- ==================== STEP 1: Template Wrapping ==================== -->
+  <rect x="32" y="96" width="302" height="428" rx="14" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="44" y="108" width="278" height="32" rx="8" fill="#FFFBEB"/>
+  <text x="58" y="129" class="sans" font-size="14" font-weight="700" fill="#92400E">1. 对话模板封装</text>
+  <text x="310" y="129" text-anchor="end" class="sans" font-size="11.5" font-weight="600" fill="#D97706">给提问套壳</text>
+
+  <!-- Visual metaphor: nested envelope box -->
+  <rect x="52" y="156" width="262" height="230" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6 3"/>
+  <text x="66" y="178" class="sans" font-size="11.5" font-weight="700" fill="#92400E">隐藏模板外壳（用户界面不可见）</text>
+
+  <rect x="66" y="190" width="234" height="32" rx="6" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="183" y="210" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#92400E">控制符 + 系统指令（固定开销）</text>
+
+  <rect x="66" y="232" width="234" height="26" rx="6" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="183" y="249" text-anchor="middle" class="mono" font-size="11" fill="#92400E">&lt;user_start&gt; 角色与换行</text>
+
+  <!-- Inner actual user bubble -->
+  <rect x="82" y="268" width="202" height="54" rx="10" fill="#1F6FEB"/>
+  <text x="183" y="292" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">你真正输入的文字</text>
+  <text x="183" y="311" text-anchor="middle" class="sans" font-size="11" fill="#DBEAFE">往往只占实际输入的一小部分</text>
+
+  <rect x="66" y="332" width="234" height="40" rx="6" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="183" y="349" text-anchor="middle" class="mono" font-size="11" fill="#92400E">&lt;user_end&gt; + &lt;assistant_start&gt;</text>
+  <text x="183" y="365" text-anchor="middle" class="sans" font-size="10.5" fill="#B45309">提醒模型“轮到你回答了”</text>
+
+  <!-- Step 1 output chip & note -->
+  <rect x="52" y="402" width="262" height="34" rx="8" fill="#FEF3C7"/>
+  <text x="183" y="424" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#92400E">产物：带边界标记的完整文本</text>
+  <text x="54" y="460" class="sans" font-size="12" fill="#475569">• 模板写错会让模型答非所问或停不下来</text>
+  <text x="54" y="482" class="sans" font-size="12" fill="#475569">• 控制符在词表里是整串专号，绝非散标点</text>
+  <text x="54" y="504" class="sans" font-size="12" fill="#475569">• 聊得多轮时历史消息也一并包入此处</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="336" y1="286" x2="372" y2="286" stroke="#D97706" stroke-width="2.6" marker-end="url(#arr-amber)"/>
+
+  <!-- ==================== STEP 2: Subword Tokenization ==================== -->
+  <rect x="378" y="96" width="302" height="428" rx="14" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="390" y="108" width="278" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="404" y="129" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">2. 子词分词（Tokenizer）</text>
+  <text x="656" y="129" text-anchor="end" class="sans" font-size="11.5" font-weight="600" fill="#1F6FEB">切积木编号</text>
+
+  <!-- Visual metaphor: string sliced into variable-width blocks -> ID tape -->
+  <rect x="398" y="156" width="262" height="230" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="412" y="178" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">查词表切出长短不一的“积木块”</text>
+
+  <!-- Continuous raw strip -->
+  <rect x="412" y="190" width="234" height="24" rx="5" fill="#E2E8F0"/>
+  <text x="529" y="206" text-anchor="middle" class="sans" font-size="11" fill="#475569">连续原始字符流（中 / 英 / 符号 / 控制符）</text>
+
+  <!-- Slice guide dashed lines -->
+  <line x1="466" y1="214" x2="466" y2="240" stroke="#94A3B8" stroke-dasharray="3 2"/>
+  <line x1="538" y1="214" x2="538" y2="240" stroke="#94A3B8" stroke-dasharray="3 2"/>
+  <line x1="586" y1="214" x2="586" y2="240" stroke="#94A3B8" stroke-dasharray="3 2"/>
+  <line x1="616" y1="214" x2="616" y2="240" stroke="#94A3B8" stroke-dasharray="3 2"/>
+
+  <!-- Variable width token blocks -->
+  <rect x="412" y="240" width="52" height="30" rx="6" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="438" y="259" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#92400E">控制符</text>
+
+  <rect x="468" y="240" width="68" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB"/>
+  <text x="502" y="259" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#1E3A8A">高频宽块</text>
+
+  <rect x="540" y="240" width="44" height="30" rx="6" fill="#EFF6FF" stroke="#60A5FA"/>
+  <text x="562" y="259" text-anchor="middle" class="sans" font-size="10.5" font-weight="600" fill="#1E3A8A">子词</text>
+
+  <rect x="588" y="240" width="26" height="30" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-dasharray="3 2"/>
+  <text x="601" y="259" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#991B1B">B1</text>
+  <rect x="618" y="240" width="28" height="30" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-dasharray="3 2"/>
+  <text x="632" y="259" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#991B1B">B2…</text>
+
+  <!-- Down arrow to IDs -->
+  <line x1="529" y1="274" x2="529" y2="298" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <!-- 1D integer ID tape -->
+  <rect x="412" y="302" width="44" height="34" rx="6" fill="#1F6FEB"/><text x="434" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">id₀</text>
+  <rect x="461" y="302" width="44" height="34" rx="6" fill="#1F6FEB"/><text x="483" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">id₁</text>
+  <rect x="510" y="302" width="44" height="34" rx="6" fill="#1F6FEB"/><text x="532" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">id₂</text>
+  <text x="572" y="324" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#64748B">…</text>
+  <rect x="590" y="302" width="56" height="34" rx="6" fill="#1F6FEB"/><text x="618" y="324" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#FFFFFF">id_L-1</text>
+
+  <!-- Red warning badge inside card -->
+  <rect x="412" y="348" width="234" height="26" rx="6" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="529" y="365" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#991B1B">⚠ 此时只是词表“页码”，还不能做算术</text>
+
+  <!-- Step 2 output chip & note -->
+  <rect x="398" y="402" width="262" height="34" rx="8" fill="#EFF6FF"/>
+  <text x="529" y="424" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">产物：1D 整数序列 · Shape (L,)</text>
+  <text x="400" y="460" class="sans" font-size="12" fill="#475569">• 高频片段整块占 1 号，冷门生僻字拆字节</text>
+  <text x="400" y="482" class="sans" font-size="12" fill="#475569">• 切出的个数 L 直接决定后面的计算长度</text>
+  <text x="400" y="504" class="sans" font-size="12" fill="#475569">• 模型回答吐出的也是整数 ID，再查表拼字</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="682" y1="286" x2="718" y2="286" stroke="#1F6FEB" stroke-width="2.6" marker-end="url(#arr-blue)"/>
+
+  <!-- ==================== STEP 3: Embedding Lookup ==================== -->
+  <rect x="724" y="96" width="302" height="428" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="736" y="108" width="278" height="32" rx="8" fill="#ECFDF5"/>
+  <text x="750" y="129" class="sans" font-size="14" font-weight="700" fill="#065F46">3. 向量化查表（Embedding）</text>
+  <text x="1002" y="129" text-anchor="end" class="sans" font-size="11.5" font-weight="600" fill="#0FA968">换特征档案</text>
+
+  <!-- Visual metaphor: thick read-only dictionary -> heatmap rows stacked into 2D grid -->
+  <rect x="744" y="156" width="262" height="230" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="758" y="178" class="sans" font-size="11.5" font-weight="700" fill="#065F46">按 ID 行号从只读大表抽出一排特征</text>
+
+  <!-- Dictionary table visual (striped rows with color bars) -->
+  <rect x="758" y="188" width="234" height="82" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+  <text x="770" y="205" class="sans" font-size="10.5" font-weight="700" fill="#065F46">只读词向量表（V 行 × D 列 · 静态写死）</text>
+  <!-- Fake rows with heat blocks -->
+  <rect x="770" y="213" width="210" height="10" rx="3" fill="#F1F5F9"/>
+  <rect x="770" y="227" width="210" height="14" rx="3" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1"/>
+  <rect x="814" y="229" width="24" height="10" rx="2" fill="#1F6FEB"/><rect x="842" y="229" width="24" height="10" rx="2" fill="#60A5FA"/><rect x="870" y="229" width="24" height="10" rx="2" fill="#93C5FD"/><rect x="898" y="229" width="24" height="10" rx="2" fill="#2563EB"/><rect x="926" y="229" width="24" height="10" rx="2" fill="#BFDBFE"/>
+  <text x="776" y="238" class="mono" font-size="9" font-weight="700" fill="#1E3A8A">id₀</text>
+
+  <rect x="770" y="246" width="210" height="14" rx="3" fill="#D1FAE5" stroke="#0FA968" stroke-width="1"/>
+  <rect x="814" y="248" width="24" height="10" rx="2" fill="#34D399"/><rect x="842" y="248" width="24" height="10" rx="2" fill="#059669"/><rect x="870" y="248" width="24" height="10" rx="2" fill="#A7F3D0"/><rect x="898" y="248" width="24" height="10" rx="2" fill="#10B981"/><rect x="926" y="248" width="24" height="10" rx="2" fill="#047857"/>
+  <text x="776" y="257" class="mono" font-size="9" font-weight="700" fill="#065F46">id₁</text>
+
+  <!-- Arrow down -->
+  <line x1="875" y1="272" x2="875" y2="296" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- Stacked 2D Matrix visual -->
+  <rect x="782" y="300" width="194" height="74" rx="8" fill="#FFFFFF" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="774" y="340" text-anchor="end" class="mono" font-size="10.5" font-weight="700" fill="#1F6FEB">L 行</text>
+  <text x="879" y="314" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#065F46">← 特征维 D 列 →</text>
+  <!-- Heatmap 3 rows x 5 cols -->
+  <g transform="translate(792, 320)">
+    <rect x="0" y="0" width="32" height="13" rx="2" fill="#1F6FEB"/><rect x="36" y="0" width="32" height="13" rx="2" fill="#60A5FA"/><rect x="72" y="0" width="32" height="13" rx="2" fill="#93C5FD"/><rect x="108" y="0" width="32" height="13" rx="2" fill="#2563EB"/><rect x="144" y="0" width="32" height="13" rx="2" fill="#BFDBFE"/>
+    <rect x="0" y="17" width="32" height="13" rx="2" fill="#34D399"/><rect x="36" y="17" width="32" height="13" rx="2" fill="#059669"/><rect x="72" y="17" width="32" height="13" rx="2" fill="#A7F3D0"/><rect x="108" y="17" width="32" height="13" rx="2" fill="#10B981"/><rect x="144" y="17" width="32" height="13" rx="2" fill="#047857"/>
+    <rect x="0" y="34" width="32" height="13" rx="2" fill="#CBD5E1"/><rect x="36" y="34" width="32" height="13" rx="2" fill="#94A3B8"/><rect x="72" y="34" width="32" height="13" rx="2" fill="#CBD5E1"/><rect x="108" y="34" width="32" height="13" rx="2" fill="#E2E8F0"/><rect x="144" y="34" width="32" height="13" rx="2" fill="#94A3B8"/>
+  </g>
+
+  <!-- Step 3 output chip & note -->
+  <rect x="744" y="402" width="262" height="34" rx="8" fill="#ECFDF5"/>
+  <text x="875" y="424" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#065F46">产物：2D 特征矩阵 · Shape (L, D)</text>
+  <text x="746" y="460" class="sans" font-size="12" fill="#475569">• 编号仅作行号，纯查表不做复杂乘加</text>
+  <text x="746" y="482" class="sans" font-size="12" fill="#475569">• 语义相近的词，查出的特征向量彼此靠近</text>
+  <text x="746" y="504" class="sans" font-size="12" fill="#475569">• 向量化也是图像、声音与检索的通用入口</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="1028" y1="286" x2="1064" y2="286" stroke="#0FA968" stroke-width="2.6" marker-end="url(#arr-green)"/>
+
+  <!-- ==================== STEP 4: First Layer Matrix Multiply ==================== -->
+  <rect x="1070" y="96" width="298" height="428" rx="14" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="1082" y="108" width="274" height="32" rx="8" fill="#F1F5F9"/>
+  <text x="1096" y="129" class="sans" font-size="14" font-weight="700" fill="#0F172A">4. 进入首层矩阵计算</text>
+  <text x="1344" y="129" text-anchor="end" class="sans" font-size="11.5" font-weight="600" fill="#475569">动态 × 静态</text>
+
+  <!-- Visual metaphor: elastic blue grid * locked green block = output grid -->
+  <rect x="1090" y="156" width="258" height="230" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="1104" y="178" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">动态草稿纸 × 固定权重块 → 新特征</text>
+
+  <!-- Elastic X(L, D) -->
+  <rect x="1104" y="210" width="66" height="96" rx="7" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.5"/>
+  <line x1="1104" y1="234" x2="1170" y2="234" stroke="#93C5FD"/><line x1="1104" y1="258" x2="1170" y2="258" stroke="#93C5FD"/><line x1="1104" y1="282" x2="1170" y2="282" stroke="#93C5FD"/>
+  <text x="1137" y="202" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#1E3A8A">X (L, D)</text>
+  <text x="1137" y="324" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#1F6FEB">随 L 伸缩</text>
+
+  <text x="1181" y="264" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#64748B">×</text>
+
+  <!-- Locked W(D, D') -->
+  <rect x="1192" y="220" width="60" height="76" rx="7" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.6"/>
+  <!-- Tiny padlock icon -->
+  <rect x="1215" y="253" width="14" height="11" rx="2" fill="#0FA968"/>
+  <path d="M 1218 253 V 249 A 4 4 0 0 1 1226 249 V 253" fill="none" stroke="#0FA968" stroke-width="1.8"/>
+  <text x="1222" y="212" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">W (D, D')</text>
+  <text x="1222" y="314" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0FA968">出厂写死</text>
+
+  <text x="1263" y="264" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#64748B">=</text>
+
+  <!-- Output Y(L, D') -->
+  <rect x="1274" y="210" width="60" height="96" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <line x1="1274" y1="234" x2="1334" y2="234" stroke="#FCD34D"/><line x1="1274" y1="258" x2="1334" y2="258" stroke="#FCD34D"/><line x1="1274" y1="282" x2="1334" y2="282" stroke="#FCD34D"/>
+  <text x="1304" y="202" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#92400E">Y (L, D')</text>
+  <text x="1304" y="324" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#D97706">传给下层</text>
+
+  <rect x="1104" y="346" width="230" height="28" rx="6" fill="#F1F5F9"/>
+  <text x="1219" y="364" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#334155">内维 D 必须相等；每行暂独立计算</text>
+
+  <!-- Step 4 output chip & note -->
+  <rect x="1090" y="402" width="258" height="34" rx="8" fill="#F1F5F9"/>
+  <text x="1219" y="424" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#0F172A">产物：首层输出 · Shape (L, D')</text>
+  <text x="1092" y="460" class="sans" font-size="12" fill="#475569">• 权重大小不变，激活行数紧跟 L 放大</text>
+  <text x="1092" y="482" class="sans" font-size="12" fill="#475569">• 此步各词仍独立，尚无前后文交互</text>
+  <text x="1092" y="504" class="sans" font-size="12" fill="#475569">• 下一篇由此切入注意力与深层网络</text>
+
+  <!-- ==================== Bottom Dark Core Loop Banner ==================== -->
+  <rect x="32" y="544" width="1336" height="48" rx="11" fill="#0F172A"/>
+  <text x="700" y="573" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">核心闭环：文字套壳封装 → 分词器切出 L 个整数 ID → 按行查表升维为 (L, D) 特征矩阵 → 按内维对齐乘以静态权重，正式进入多层神经网络</text>
+</svg>

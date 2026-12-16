@@ -1,0 +1,54 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">交互实验</span>
+    <span class="widget-title">分词与对话模板透视镜</span>
+  </div>
+  <span class="tk-mode-pill" id="tkModePill">子词积木 · 含对话模板</span>
+</div>
+
+<div class="tk-controls">
+  <div class="tk-presets" role="group" aria-label="选择测试语句">
+    <button type="button" data-sample="haifeng" aria-pressed="true">海风（2 字符）</button>
+    <button type="button" data-sample="hello" aria-pressed="false">hello world（11 字符）</button>
+    <button type="button" data-sample="json" aria-pressed="false">{"id": 1024}（12 字符）</button>
+    <button type="button" data-sample="rare" aria-pressed="false">海风礁2026（含生僻字）</button>
+  </div>
+  <div class="tk-switches">
+    <label class="tk-check">
+      <input type="checkbox" id="tkTplToggle" checked>
+      <span>套上对话模板（系统指令 + 角色控制符）</span>
+    </label>
+    <div class="tk-seg" role="group" aria-label="切换切分方式">
+      <button type="button" data-gran="subword" aria-pressed="true">子词积木</button>
+      <button type="button" data-gran="char" aria-pressed="false">按单字切对照</button>
+    </div>
+  </div>
+</div>
+
+<div class="tk-raw-bar">
+  <span class="tk-raw-label">你输入的原始文本</span>
+  <code class="tk-raw-text" id="tkRawText">海风</code>
+  <span class="tk-raw-meta" id="tkRawMeta">2 字符 · UTF-8 占 6 字节</span>
+</div>
+
+<div class="tk-stage">
+  <div class="tk-legend" aria-label="色块图例">
+    <span><i class="dot ctrl"></i>特殊控制标记（整串 1 号）</span>
+    <span><i class="dot tpl"></i>角色、换行与系统指令</span>
+    <span><i class="dot usr"></i>你输入的普通 Token</span>
+    <span><i class="dot byte"></i>生僻字 UTF-8 字节兜底</span>
+  </div>
+  <div class="tk-chips" id="tkChips" role="list" aria-label="切分后的 Token 序列"></div>
+</div>
+
+<div class="tk-inspector" id="tkInspector" aria-live="polite"></div>
+
+<div class="tk-readouts" aria-live="polite">
+  <div class="tk-metric"><span>你看到的字符数</span><b id="tkCharCount">2 字符</b></div>
+  <div class="tk-metric"><span>裸文本切出位置</span><b id="tkBareCount">2 个</b></div>
+  <div class="tk-metric tk-metric-hl" id="tkTotalBox"><span>实际送入模型的总数</span><b id="tkTotalCount">18 个</b></div>
+</div>
+
+<div class="tk-note" id="tkNote" aria-live="polite"></div>
+
+<p class="widget-cap">教学构造示例：基于正文同一套 32 项迷你词表与常见 ChatML 风格对话模板演示。真实开源模型词表通常为 3 万–25 万项，不同模型切分细节不同，但隐形模板开销与 UTF-8 字节兜底规律一致。点击任意色块可查看详情。</p>

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 656" width="1400" height="656" role="img" aria-labelledby="t-tc d-tc">
+  <title id="t-tc">为什么字符数不能当预算？子词伸缩效应与上下文水位对照</title>
+  <desc id="d-tc">左半区在等长字符刻度尺下用积木块宽度形象对比英文、大词表中文、小词表未收录汉字字节拆碎和代码 JSON 的切分密度差异，并给出通用对话模板构成条；右半区用水箱水位线对比累计堆叠流量柱，直观区分当前上下文窗口占用与多轮累计消耗 Token。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="654" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">为什么字符数不能当预算？子词伸缩效应与“上下文水位 vs 累计消耗”</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">同样长度的文字切出的积木数相差数倍；多轮对话里，“此刻窗口摆着几格”和“累计处理过几格”更是两笔不同的账</text>
+
+  <!-- ==================== LEFT HALF: Proportional Ruler of Token Scaling ==================== -->
+  <rect x="32" y="94" width="664" height="466" rx="14" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <rect x="46" y="106" width="636" height="30" rx="8" fill="#EFF6FF"/>
+  <text x="60" y="126" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">一、等长字符尺下的伸缩效应（同样宽的文字，切出几块积木？）</text>
+
+  <!-- Shared 12-char reference ruler -->
+  <text x="60" y="158" class="sans" font-size="11.5" font-weight="700" fill="#475569">等长字符参考尺</text>
+  <g transform="translate(182, 146)">
+    <rect x="0" y="0" width="336" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <line x1="28" y1="0" x2="28" y2="16" stroke="#CBD5E1"/><line x1="56" y1="0" x2="56" y2="16" stroke="#CBD5E1"/>
+    <line x1="84" y1="0" x2="84" y2="16" stroke="#CBD5E1"/><line x1="112" y1="0" x2="112" y2="16" stroke="#CBD5E1"/>
+    <line x1="140" y1="0" x2="140" y2="16" stroke="#CBD5E1"/><line x1="168" y1="0" x2="168" y2="16" stroke="#CBD5E1"/>
+    <line x1="196" y1="0" x2="196" y2="16" stroke="#CBD5E1"/><line x1="224" y1="0" x2="224" y2="16" stroke="#CBD5E1"/>
+    <line x1="252" y1="0" x2="252" y2="16" stroke="#CBD5E1"/><line x1="280" y1="0" x2="280" y2="16" stroke="#CBD5E1"/>
+    <line x1="308" y1="0" x2="308" y2="16" stroke="#CBD5E1"/>
+    <text x="168" y="12" text-anchor="middle" class="mono" font-size="9.5" fill="#64748B">← 等长原始字符串（每格 1 字符） →</text>
+  </g>
+  <text x="532" y="158" class="sans" font-size="11.5" font-weight="700" fill="#475569">Token 密度结论</text>
+
+  <!-- Track 1: English -->
+  <rect x="46" y="174" width="636" height="58" rx="9" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="60" y="198" class="sans" font-size="12.5" font-weight="700" fill="#065F46">常见英文短语</text>
+  <text x="60" y="217" class="sans" font-size="11" fill="#047857">高频整词合并</text>
+  <g transform="translate(182, 187)">
+    <rect x="0" y="0" width="154" height="32" rx="6" fill="#0FA968"/>
+    <text x="77" y="20" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">完整高频词 #A</text>
+    <rect x="160" y="0" width="176" height="32" rx="6" fill="#0FA968"/>
+    <text x="248" y="20" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">带空格整词 #B</text>
+  </g>
+  <text x="532" y="199" class="sans" font-size="12" font-weight="700" fill="#065F46">极省位置</text>
+  <text x="532" y="217" class="sans" font-size="11" fill="#047857">3–4 字母 ≈ 1 块</text>
+
+  <!-- Track 2: Chinese (Large vs Small vocab UTF-8 fallback) -->
+  <rect x="46" y="242" width="636" height="106" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="60" y="266" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">中文（大词表）</text>
+  <text x="60" y="284" class="sans" font-size="11" fill="#475569">常用词/字已收录</text>
+  <g transform="translate(182, 252)">
+    <rect x="0" y="0" width="108" height="30" rx="6" fill="#1F6FEB"/><text x="54" y="19" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">常用双字词</text>
+    <rect x="114" y="0" width="108" height="30" rx="6" fill="#1F6FEB"/><text x="168" y="19" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">常用双字词</text>
+    <rect x="228" y="0" width="108" height="30" rx="6" fill="#60A5FA"/><text x="282" y="19" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">常用字/词</text>
+  </g>
+  <text x="532" y="272" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">每字 ≤ 1 块</text>
+
+  <line x1="58" y1="293" x2="670" y2="293" stroke="#E2E8F0" stroke-dasharray="4 3"/>
+
+  <text x="60" y="317" class="sans" font-size="12.5" font-weight="700" fill="#92400E">未收录汉字兜底</text>
+  <text x="60" y="335" class="sans" font-size="11" fill="#B45309">小词表/生僻字</text>
+  <g transform="translate(182, 303)">
+    <rect x="0" y="0" width="76" height="30" rx="6" fill="#93C5FD"/><text x="38" y="19" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#1E3A8A">已收录字</text>
+    <rect x="82" y="0" width="52" height="30" rx="5" fill="#FFFBEB" stroke="#F59E0B" stroke-dasharray="3 2"/><text x="108" y="19" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#92400E">字节1</text>
+    <rect x="138" y="0" width="52" height="30" rx="5" fill="#FFFBEB" stroke="#F59E0B" stroke-dasharray="3 2"/><text x="164" y="19" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#92400E">字节2</text>
+    <rect x="194" y="0" width="52" height="30" rx="5" fill="#FFFBEB" stroke="#F59E0B" stroke-dasharray="3 2"/><text x="220" y="19" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#92400E">字节3</text>
+    <rect x="252" y="0" width="84" height="30" rx="6" fill="#93C5FD"/><text x="294" y="19" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#1E3A8A">已收录字</text>
+  </g>
+  <text x="532" y="317" class="sans" font-size="11.5" font-weight="700" fill="#92400E">1 字拆 3 字节</text>
+  <text x="532" y="335" class="sans" font-size="10.5" fill="#B45309">不报错但暴涨 3×</text>
+
+  <!-- Track 3: Code / JSON -->
+  <rect x="46" y="358" width="636" height="58" rx="9" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="60" y="382" class="sans" font-size="12.5" font-weight="700" fill="#991B1B">代码 / JSON / 数字</text>
+  <text x="60" y="401" class="sans" font-size="11" fill="#B91C1C">标点与数字难合并</text>
+  <g transform="translate(182, 371)">
+    <rect x="0" y="0" width="44" height="32" rx="5" fill="#DC2626"/><text x="22" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">{"</text>
+    <rect x="48" y="0" width="44" height="32" rx="5" fill="#EF4444"/><text x="70" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">key</text>
+    <rect x="96" y="0" width="44" height="32" rx="5" fill="#DC2626"/><text x="118" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">":</text>
+    <rect x="144" y="0" width="38" height="32" rx="5" fill="#F87171"/><text x="163" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">␣</text>
+    <rect x="186" y="0" width="48" height="32" rx="5" fill="#EF4444"/><text x="210" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">数字1</text>
+    <rect x="238" y="0" width="48" height="32" rx="5" fill="#EF4444"/><text x="262" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">数字2</text>
+    <rect x="290" y="0" width="46" height="32" rx="5" fill="#DC2626"/><text x="313" y="20" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">}</text>
+  </g>
+  <text x="532" y="383" class="sans" font-size="12" font-weight="700" fill="#991B1B">碎片极多</text>
+  <text x="532" y="401" class="sans" font-size="11" fill="#B91C1C">同字长多出 3×+</text>
+
+  <!-- Generic Chat Template structure strip -->
+  <rect x="46" y="430" width="636" height="114" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+  <text x="60" y="452" class="sans" font-size="12.5" font-weight="700" fill="#92400E">再加上每轮对话隐藏的“模板固定开销”（实际送入结构示意）</text>
+  <g transform="translate(60, 464)">
+    <rect x="0" y="0" width="76" height="34" rx="6" fill="#F59E0B"/><text x="38" y="21" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">起始控制符</text>
+    <rect x="82" y="0" width="176" height="34" rx="6" fill="#FFFFFF" stroke="#F59E0B"/><text x="170" y="21" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#92400E">系统指令 + 工具说明（常占大头）</text>
+    <rect x="264" y="0" width="66" height="34" rx="6" fill="#F59E0B"/><text x="297" y="21" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">角色分隔</text>
+    <rect x="336" y="0" width="128" height="34" rx="6" fill="#1F6FEB"/><text x="400" y="21" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">用户真实提问</text>
+    <rect x="470" y="0" width="138" height="34" rx="6" fill="#ECFDF5" stroke="#0FA968"/><text x="539" y="21" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#065F46">结束符 + 助手开口符</text>
+  </g>
+  <text x="60" y="522" class="sans" font-size="11.5" fill="#92400E">注意：控制符（如起始/结束标记）整串只占 1 个专用 ID，不同模型家族写法不同，绝非按普通标点拆开。</text>
+
+  <!-- ==================== RIGHT HALF: Water Tank vs Cumulative Traffic Meter ==================== -->
+  <rect x="712" y="94" width="656" height="466" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="726" y="106" width="628" height="30" rx="8" fill="#ECFDF5"/>
+  <text x="740" y="126" class="sans" font-size="13.5" font-weight="700" fill="#065F46">二、水位箱 vs 账单柱：分清“占用的上下文”与“消耗的 Token”</text>
+
+  <!-- Column headers -->
+  <text x="866" y="155" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">第 1 轮对话</text>
+  <text x="1056" y="155" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">第 2 轮追问</text>
+  <text x="1250" y="155" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">第 N 轮裁剪后</text>
+
+  <!-- Row A: Context Window Water Tanks (Space / Water Level) -->
+  <text x="740" y="204" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">上下文占用</text>
+  <text x="740" y="222" class="sans" font-size="11" fill="#475569">此刻窗口水位</text>
+  <text x="740" y="240" class="sans" font-size="10.5" fill="#64748B">（空间上限）</text>
+
+  <!-- Red ceiling line across all 3 tanks -->
+  <line x1="816" y1="190" x2="1334" y2="190" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="1334" y="182" text-anchor="end" class="sans" font-size="10.5" font-weight="700" fill="#DC2626">窗口上限线（如 4K）</text>
+
+  <!-- Tank 1 (y=190..298, height 108; water height = 32) -->
+  <rect x="822" y="190" width="88" height="108" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <rect x="824" y="264" width="84" height="32" rx="4" fill="#60A5FA"/>
+  <text x="866" y="284" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">60 格</text>
+
+  <!-- Tank 2 (water height = 59 -> proportional to 110 vs 60) -->
+  <rect x="1012" y="190" width="88" height="108" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <rect x="1014" y="264" width="84" height="32" rx="2" fill="#93C5FD"/>
+  <rect x="1014" y="236" width="84" height="27" rx="4" fill="#1F6FEB"/>
+  <text x="1056" y="254" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#FFFFFF">+ 新问答</text>
+  <text x="1056" y="284" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">共 110 格</text>
+
+  <!-- Tank 3 (trimmed, stays safely below red line) -->
+  <rect x="1206" y="190" width="88" height="108" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <rect x="1208" y="212" width="84" height="84" rx="4" fill="#1F6FEB"/>
+  <text x="1250" y="248" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">裁剪旧文</text>
+  <text x="1250" y="268" text-anchor="middle" class="sans" font-size="10.5" fill="#DBEAFE">水位压在</text>
+  <text x="1250" y="284" text-anchor="middle" class="sans" font-size="10.5" fill="#DBEAFE">上限以内</text>
+
+  <!-- Divider between Tank and Traffic -->
+  <line x1="736" y1="316" x2="1344" y2="316" stroke="#E2E8F0"/>
+
+  <!-- Row B: Cumulative Token Consumption Bars (Traffic / Billing) -->
+  <text x="740" y="356" class="sans" font-size="12" font-weight="700" fill="#92400E">累计消耗</text>
+  <text x="740" y="374" class="sans" font-size="11" fill="#475569">总处理流量</text>
+  <text x="740" y="392" class="sans" font-size="10.5" fill="#64748B">（无上限累加）</text>
+
+  <!-- Baseline y=476 -->
+  <line x1="816" y1="476" x2="1334" y2="476" stroke="#94A3B8" stroke-width="1.4"/>
+
+  <!-- Bar 1: exact same height 32px as Tank 1 water! -->
+  <rect x="830" y="444" width="72" height="32" rx="5" fill="#F59E0B"/>
+  <text x="866" y="464" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">60</text>
+  <rect x="814" y="400" width="104" height="36" rx="6" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="866" y="416" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#92400E">首轮碰巧相等</text>
+  <text x="866" y="430" text-anchor="middle" class="sans" font-size="9.5" fill="#B45309">最易误当一回事</text>
+
+  <!-- Bar 2: 170 vs 60 -> strictly proportional: 32 * (170/60) = 91px -->
+  <rect x="1020" y="444" width="72" height="32" rx="3" fill="#FCD34D"/>
+  <rect x="1020" y="385" width="72" height="58" rx="5" fill="#D97706"/>
+  <text x="1056" y="410" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#FFFFFF">带历史重算</text>
+  <text x="1056" y="427" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">+110</text>
+  <text x="1056" y="464" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#92400E">60</text>
+  <text x="1056" y="376" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#D97706">累计 170（反超水位）</text>
+
+  <!-- Bar 3: soaring past ceiling -->
+  <rect x="1214" y="336" width="72" height="140" rx="5" fill="#DC2626"/>
+  <text x="1250" y="392" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">持续滚雪球</text>
+  <text x="1250" y="412" text-anchor="middle" class="sans" font-size="10.5" fill="#FEE2E2">远超单次</text>
+  <text x="1250" y="428" text-anchor="middle" class="sans" font-size="10.5" fill="#FEE2E2">窗口上限</text>
+  <text x="1250" y="328" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#DC2626">上万 Token ↑</text>
+
+  <!-- Right bottom takeaway card -->
+  <rect x="736" y="492" width="608" height="52" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="750" y="513" class="sans" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#1E3A8A">上下文占用</tspan> 管空间（内存记忆多大、会不会截断）；<tspan font-weight="700" fill="#92400E">累计消耗</tspan> 管总流量（耗电与云端计费）。</text>
+  <text x="750" y="533" class="sans" font-size="11" fill="#64748B">开启缓存复用省掉的是重算前文的时间/费用，不会减少此刻水箱里仍占着的窗口格数。</text>
+
+  <!-- ==================== Bottom Dark Core Loop Banner ==================== -->
+  <rect x="32" y="580" width="1336" height="48" rx="11" fill="#0F172A"/>
+  <text x="700" y="609" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">核心边界：字符长度 ≠ 切出的 Token 数 ≠ 当前上下文水位 ≠ 多轮累计消耗；手机端侧预算必须盯紧含模板与回复在内的真实水位</text>
+</svg>

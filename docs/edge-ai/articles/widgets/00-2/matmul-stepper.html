@@ -1,0 +1,58 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">步进实验</span>
+    <span class="widget-title">逐格手算矩阵乘法 X × W = Y，并对比静态权重与动态激活</span>
+  </div>
+  <span class="mm-phase" id="mmPhase">第 1 步 · 尺寸对齐概览</span>
+</div>
+
+<div class="mm-modes" role="group" aria-label="切换反事实维度场景">
+  <button type="button" data-mode="m2" aria-pressed="true">默认：海风 (2×3 × 3×2)</button>
+  <button type="button" data-mode="m4" aria-pressed="false">拉长到 4 词：海风吹过 (4×3 × 3×2)</button>
+  <button type="button" data-mode="bad" aria-pressed="false">反例：内维不匹配 (2×3 × 4×2)</button>
+</div>
+
+<div class="mm-stage" id="mmStage">
+  <div class="mm-card mm-card-x">
+    <div class="mm-card-h"><span>输入激活 X（动态）</span><small id="mmShapeX">(2, 3)</small></div>
+    <div class="mm-grid-wrap" id="mmGridX"></div>
+  </div>
+  <div class="mm-op" aria-hidden="true">×</div>
+  <div class="mm-card mm-card-w">
+    <div class="mm-card-h"><span>权重矩阵 W（静态）</span><small id="mmShapeW">(3, 2)</small></div>
+    <div class="mm-grid-wrap" id="mmGridW"></div>
+  </div>
+  <div class="mm-op" aria-hidden="true">=</div>
+  <div class="mm-card mm-card-y">
+    <div class="mm-card-h"><span>输出激活 Y（可点格子）</span><small id="mmShapeY">(2, 2)</small></div>
+    <div class="mm-grid-wrap" id="mmGridY"></div>
+  </div>
+</div>
+
+<div class="mm-formula" id="mmFormula" aria-live="polite"></div>
+
+<div class="mm-readouts" aria-live="polite">
+  <div class="mm-metric"><span>静态权重 W 元素数</span><b id="mmStatW">6 个（固定）</b></div>
+  <div class="mm-metric"><span>动态激活 X+Y 元素数</span><b id="mmStatAct">10 个</b></div>
+  <div class="mm-metric"><span>乘法进度（本层）</span><b id="mmStatMul">0 / 12 次</b></div>
+  <div class="mm-metric mm-metric-status" id="mmStatusBox"><span>尺寸合法性</span><b id="mmStatOk">✓ 合法 · (2, 2)</b></div>
+</div>
+
+<div class="mm-note" id="mmNote" aria-live="polite"></div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="5" value="1" data-step-range aria-label="计算步骤">
+  <output data-step-no>1 / 5</output>
+  <select data-speed aria-label="播放速度">
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="1.5">1.5×</option>
+    <option value="2">2×</option>
+  </select>
+</div>
+
+<p class="widget-cap">教学构造示例（与正文第 3–4 节完全同源数据）。除使用播放条外，可直接点击输出矩阵 Y 中的任意格子立刻复算该格；再切换到“拉长到 4 词”观察静态权重 W 与动态激活 X、Y 的不同变化。</p>
