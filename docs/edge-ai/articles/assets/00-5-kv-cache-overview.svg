@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t0 d0">
+  <title id="t0">KV-Cache 全生命周期全景：建账、写一读全与整机内存落位</title>
+  <desc id="d0">三阶段全景图：左侧展示 Prefill 阶段并行填充各层 K/V 槽位且旧 Q 用完即弃；中间展示 Decode 阶段每步仅新写 1 对 K/V 但新 Q 仍需扫读整段历史并叠加上模型权重带宽；右侧展示手机物理内存四本账与两条工程红线。</desc>
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#64748b"/>
+    </marker>
+    <pattern id="ov-diag" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#eef4fb"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b9d0ee" stroke-width="3.2"/>
+    </pattern>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-w{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+    .slot-b{fill:#dbeafe;stroke:#3b82f6;stroke-width:1.2}
+    .slot-t{fill:#ccfbf1;stroke:#006d64;stroke-width:1.6}
+    .slot-e{fill:#f1f5f9;stroke:#cbd5e1;stroke-width:1;stroke-dasharray:3 2}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="618" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">KV-Cache 全生命周期全景：Prefill 建账 → Decode 写一读全 → 手机内存落位</text>
+  <text x="36" y="66" class="sub">复用前文省下的是「重复计算 K/V 的算力」，但换来了「随对话长度线性膨胀的内存与读取带宽」</text>
+
+  <!-- === STAGE 1: PREFILL BUILD === -->
+  <rect x="34" y="90" width="400" height="428" rx="14" class="card"/>
+  <rect x="34" y="90" width="400" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="52" y="110" width="76" height="24" rx="12" class="pill-b"/>
+  <text x="90" y="126" text-anchor="middle" class="mono" fill="#2c5aa0">阶段 1</text>
+  <text x="140" y="127" class="h2-b">Prefill 并行建账（填初始槽）</text>
+
+  <!-- Prompt tokens bar -->
+  <text x="54" y="160" class="lbl">整段输入前缀一次性送入（P1 … Pm）</text>
+  <rect x="54" y="170" width="58" height="28" rx="6" class="pill-b"/><text x="83" y="189" text-anchor="middle" class="mono" fill="#1e3a8a">P1</text>
+  <rect x="118" y="170" width="58" height="28" rx="6" class="pill-b"/><text x="147" y="189" text-anchor="middle" class="mono" fill="#1e3a8a">P2</text>
+  <rect x="182" y="170" width="58" height="28" rx="6" class="pill-b"/><text x="211" y="189" text-anchor="middle" class="mono" fill="#1e3a8a">P3</text>
+  <rect x="246" y="170" width="46" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/><text x="269" y="189" text-anchor="middle" class="mono" fill="#64748b">…</text>
+  <rect x="298" y="170" width="58" height="28" rx="6" class="pill-b"/><text x="327" y="189" text-anchor="middle" class="mono" fill="#1e3a8a">Pm</text>
+
+  <!-- Down arrows into Layer Stack -->
+  <line x1="204" y1="200" x2="204" y2="230" stroke="#2c5aa0" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="216" y="220" class="soft">并行通过 L 层网络</text>
+
+  <!-- L-Layer KV Table Visual -->
+  <rect x="54" y="236" width="360" height="176" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="258" class="lbl">每层各自留下一行历史 K / V 账本</text>
+
+  <!-- Layer 1 row -->
+  <text x="68" y="288" class="mono" fill="#475569">第 1 层</text>
+  <rect x="124" y="270" width="48" height="26" rx="5" class="slot-b"/><text x="148" y="287" text-anchor="middle" class="mono" fill="#1e3a8a">K1 V1</text>
+  <rect x="178" y="270" width="48" height="26" rx="5" class="slot-b"/><text x="202" y="287" text-anchor="middle" class="mono" fill="#1e3a8a">K2 V2</text>
+  <rect x="232" y="270" width="48" height="26" rx="5" class="slot-b"/><text x="256" y="287" text-anchor="middle" class="mono" fill="#1e3a8a">K3 V3</text>
+  <rect x="286" y="270" width="48" height="26" rx="5" class="slot-b"/><text x="310" y="287" text-anchor="middle" class="mono" fill="#1e3a8a">Km Vm</text>
+  <rect x="342" y="270" width="56" height="26" rx="5" class="slot-e"/><text x="370" y="287" text-anchor="middle" class="soft">空槽</text>
+
+  <!-- Layer middle dots -->
+  <text x="234" y="316" text-anchor="middle" class="mono" fill="#94a3b8">⋮   （第 2 … L-1 层结构相同）   ⋮</text>
+
+  <!-- Layer L row -->
+  <text x="68" y="346" class="mono" fill="#475569">第 L 层</text>
+  <rect x="124" y="328" width="48" height="26" rx="5" class="slot-b"/><text x="148" y="345" text-anchor="middle" class="mono" fill="#1e3a8a">K1 V1</text>
+  <rect x="178" y="328" width="48" height="26" rx="5" class="slot-b"/><text x="202" y="345" text-anchor="middle" class="mono" fill="#1e3a8a">K2 V2</text>
+  <rect x="232" y="328" width="48" height="26" rx="5" class="slot-b"/><text x="256" y="345" text-anchor="middle" class="mono" fill="#1e3a8a">K3 V3</text>
+  <rect x="286" y="328" width="48" height="26" rx="5" class="slot-b"/><text x="310" y="345" text-anchor="middle" class="mono" fill="#1e3a8a">Km Vm</text>
+  <rect x="342" y="328" width="56" height="26" rx="5" class="slot-e"/><text x="370" y="345" text-anchor="middle" class="soft">空槽</text>
+
+  <!-- Discard Q badge -->
+  <rect x="64" y="370" width="340" height="28" rx="7" fill="#eef2f6" stroke="#cbd5e1"/>
+  <text x="234" y="388" text-anchor="middle" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" fill="#334155">旧 Q 用完即弃；每层仅留存 <tspan font-weight="700" fill="#1e3a8a">K（线索）+ V（载荷）</tspan></text>
+
+  <!-- Bottom note S1 -->
+  <rect x="54" y="428" width="360" height="72" rx="10" fill="#f0f6ff" stroke="#c3d9f7"/>
+  <text x="70" y="452" class="lbl" fill="#1e3a8a">建账要点：</text>
+  <text x="70" y="473" class="body">• 只建一次账：后续追加新字时，左侧已填的蓝色</text>
+  <text x="80" y="491" class="body">槽位直接沿用，不再重复乘权重矩阵</text>
+
+  <!-- Arrow Stage 1 -> Stage 2 -->
+  <line x1="436" y1="304" x2="474" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-slate)"/>
+
+  <!-- === STAGE 2: DECODE WRITE 1 READ ALL === -->
+  <rect x="480" y="90" width="464" height="428" rx="14" class="card"/>
+  <rect x="480" y="90" width="464" height="8" rx="4" fill="#006d64"/>
+  <rect x="498" y="110" width="76" height="24" rx="12" class="pill-t"/>
+  <text x="536" y="126" text-anchor="middle" class="mono" fill="#006d64">阶段 2</text>
+  <text x="586" y="127" class="h2-t">Decode 逐字吐字（写 1 槽，读全史）</text>
+
+  <!-- 1 new token input -->
+  <rect x="498" y="152" width="142" height="36" rx="8" class="pill-t"/>
+  <text x="569" y="175" text-anchor="middle" class="mono" fill="#006d64">仅送入 1 个新 Token</text>
+  <line x1="642" y1="170" x2="682" y2="170" stroke="#006d64" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <rect x="688" y="152" width="238" height="36" rx="8" fill="#f8fafc" stroke="#006d64" stroke-width="1.2"/>
+  <text x="807" y="174" text-anchor="middle" font-weight="600" font-size="12" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" fill="#006d64">只新算 1 组 Q_new / K_new / V_new</text>
+
+  <!-- KV Cache Row Diagram -->
+  <rect x="500" y="206" width="424" height="196" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="518" y="230" class="lbl">单层 KV 缓存槽位（动作 1：右侧追加 1 槽）</text>
+
+  <!-- Slots -->
+  <rect x="518" y="244" width="60" height="38" rx="6" class="slot-b"/>
+  <text x="548" y="261" text-anchor="middle" class="mono" fill="#1e3a8a">槽 1</text>
+  <text x="548" y="276" text-anchor="middle" class="soft">旧 KV</text>
+
+  <rect x="586" y="244" width="60" height="38" rx="6" class="slot-b"/>
+  <text x="616" y="261" text-anchor="middle" class="mono" fill="#1e3a8a">槽 2</text>
+  <text x="616" y="276" text-anchor="middle" class="soft">旧 KV</text>
+
+  <rect x="654" y="244" width="54" height="38" rx="6" class="slot-b"/>
+  <text x="681" y="268" text-anchor="middle" class="mono" fill="#1e3a8a">…</text>
+
+  <rect x="716" y="244" width="60" height="38" rx="6" class="slot-b"/>
+  <text x="746" y="261" text-anchor="middle" class="mono" fill="#1e3a8a">槽 t-1</text>
+  <text x="746" y="276" text-anchor="middle" class="soft">旧 KV</text>
+
+  <rect x="784" y="244" width="68" height="38" rx="6" class="slot-t"/>
+  <text x="818" y="261" text-anchor="middle" class="mono" fill="#006d64">+ 新槽 t</text>
+  <text x="818" y="276" text-anchor="middle" class="mono" fill="#006d64">新写 1 对</text>
+
+  <rect x="860" y="244" width="48" height="38" rx="6" class="slot-e"/>
+  <text x="884" y="267" text-anchor="middle" class="soft">空槽</text>
+
+  <!-- Read-All Sweep Bracket -->
+  <path d="M518 292 L518 304 L852 304 L852 292" fill="none" stroke="#006d64" stroke-width="2"/>
+  <line x1="685" y1="304" x2="685" y2="328" stroke="#006d64" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Attention Box -->
+  <rect x="518" y="334" width="390" height="52" rx="8" fill="#ddf3ed" stroke="#006d64" stroke-width="1.3"/>
+  <text x="713" y="356" text-anchor="middle" class="lbl" fill="#006d64">动作 2：Q_new 仍须完整扫读 1 … t 全部历史 K 与 V</text>
+  <text x="713" y="375" text-anchor="middle" class="body">省掉的是重算旧 KV 的算力，读取内存的字节数一格没少</text>
+
+  <!-- Bandwidth equation box -->
+  <rect x="500" y="420" width="424" height="80" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <text x="518" y="444" class="lbl" fill="#9a4e1c">每吐 1 个字的真实内存搬运账单：</text>
+  <rect x="518" y="456" width="388" height="30" rx="6" fill="#ffffff" stroke="#e9cfa0"/>
+  <text x="712" y="476" text-anchor="middle" class="mono" fill="#9a4e1c">总搬运量 = 模型权重体积 + 当前已写有效 KV 体积</text>
+
+  <!-- Arrow Stage 2 -> Stage 3 -->
+  <line x1="946" y1="304" x2="984" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-slate)"/>
+
+  <!-- === STAGE 3: PHONE MEMORY & RED LINES === -->
+  <rect x="990" y="90" width="376" height="428" rx="14" class="card"/>
+  <rect x="990" y="90" width="376" height="8" rx="4" fill="#d97706"/>
+  <rect x="1008" y="110" width="76" height="24" rx="12" class="pill-w"/>
+  <text x="1046" y="126" text-anchor="middle" class="mono" fill="#9a4e1c">阶段 3</text>
+  <text x="1096" y="127" class="h2-w">手机进程物理内存落位</text>
+
+  <!-- Phone RAM Container -->
+  <rect x="1014" y="152" width="328" height="242" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="1030" y="176" class="lbl">单 App 进程叠加的四本账</text>
+
+  <!-- Stacked vertical blocks inside phone -->
+  <!-- Block 4: Host -->
+  <rect x="1030" y="190" width="166" height="32" rx="5" fill="#64748b"/>
+  <text x="1113" y="211" text-anchor="middle" class="mono" fill="#ffffff">④ App 宿主与界面</text>
+  <!-- Block 3: Scratch -->
+  <rect x="1030" y="226" width="166" height="34" rx="5" fill="#d97706"/>
+  <text x="1113" y="248" text-anchor="middle" class="mono" fill="#ffffff">③ 临时计算工作区</text>
+  <!-- Block 2b: Hollow KV -->
+  <rect x="1030" y="264" width="166" height="44" rx="5" fill="url(#ov-diag)" stroke="#7aa7e8" stroke-width="1.2"/>
+  <text x="1113" y="290" text-anchor="middle" class="mono" fill="#1e3a8a">②b 静态预留空洞</text>
+  <!-- Block 2a: Active KV -->
+  <rect x="1030" y="311" width="166" height="24" rx="4" fill="#006d64"/>
+  <text x="1113" y="328" text-anchor="middle" class="mono" fill="#ffffff">②a 有效 KV（公式算这）</text>
+  <!-- Block 1: Weights -->
+  <rect x="1030" y="339" width="166" height="44" rx="5" fill="#2c5aa0"/>
+  <text x="1113" y="366" text-anchor="middle" class="mono" fill="#ffffff">① 模型权重（大头）</text>
+
+  <!-- LMK Red Line on right side of container (stops cleanly at badge edge) -->
+  <line x1="1024" y1="224" x2="1206" y2="224" stroke="#c23342" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="1206" y="196" width="124" height="52" rx="7" class="pill-r"/>
+  <text x="1268" y="217" text-anchor="middle" class="mono" fill="#c23342">单 App 安全线</text>
+  <text x="1268" y="236" text-anchor="middle" class="soft" fill="#c23342">越线易触发强杀</text>
+
+  <!-- Side bracket pointing to KV pair -->
+  <path d="M1202 266 L1212 266 L1212 334 L1202 334" fill="none" stroke="#006d64" stroke-width="1.6"/>
+  <text x="1220" y="295" class="body" font-weight="600" fill="#006d64">KV 总槽池</text>
+  <text x="1220" y="314" class="soft">上限设太高</text>
+  <text x="1220" y="329" class="soft">空槽也吃内存</text>
+
+  <!-- Two danger pills -->
+  <rect x="1014" y="410" width="328" height="40" rx="8" class="pill-w"/>
+  <text x="1030" y="435" class="body"><tspan font-weight="700" fill="#9a4e1c">长对话双杀：</tspan>内存水位爬升 + 每步多搬 KV 变慢</text>
+
+  <rect x="1014" y="458" width="328" height="42" rx="8" class="pill-r"/>
+  <text x="1030" y="484" class="body"><tspan font-weight="700" fill="#c23342">前缀击穿：</tspan>左侧改 1 字 → 后段作废重跑 Prefill</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="542" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="574" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="574" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">KV-Cache 用「随长度线性增长的物理内存与读取带宽」，换掉「无缓存时随长度平方爆炸的重复算力」；管住左侧前缀、上下文上限与 KV 位宽，就管住了端侧长对话命门。</text>
+</svg>

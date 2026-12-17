@@ -3,26 +3,29 @@
     <span class="widget-badge">交互动画</span>
     <span class="widget-title">本步处理「<span id="kvWord">京</span>」</span>
   </div>
-  <div class="segment" role="group" aria-label="缓存模式切换">
-    <button type="button" id="kvCached" aria-pressed="true">有缓存</button>
-    <button type="button" id="kvPlain" aria-pressed="false">无缓存</button>
+  <div class="segment kv-seg" role="group" aria-label="缓存与前缀模式切换">
+    <button type="button" id="kvCached" aria-pressed="true">有缓存 · 追加</button>
+    <button type="button" id="kvPlain" aria-pressed="false">无缓存 · 全算</button>
+    <button type="button" id="kvBroken" aria-pressed="false">改第 2 字 · 击穿</button>
   </div>
 </div>
 
-<div class="kv-grid" id="kvGrid" role="img" aria-label="有缓存与无缓存逐步对照网格"></div>
+<div class="kv-grid" id="kvGrid" role="img" aria-label="有缓存追加、无缓存全算与前缀击穿逐步对照网格"></div>
 
 <div class="kv-legend">
   <span><i class="swatch-saved"></i>沿用旧 KV</span>
   <span><i class="swatch-fresh"></i>本步新算 KV</span>
+  <span><i class="swatch-broken"></i>前缀击穿重算</span>
   <output id="kvQvec" class="kv-qvec"></output>
 </div>
 
 <div class="kv-narration" id="kvNote" aria-live="polite"></div>
 
-<div class="readouts" aria-live="polite">
-  <div><b id="kvWrites">1</b>本步新算的 KV 对</div>
-  <div><b id="kvReads">4</b>参与注意力的位置</div>
-  <div><b id="kvTotal">4</b>累计计算的 KV 对</div>
+<div class="readouts kv-readouts" aria-live="polite">
+  <div><b id="kvReused">3</b>命中复用旧槽</div>
+  <div><b id="kvWrites">1</b>本次新算 / 重算</div>
+  <div><b id="kvReads">4</b>仍需读取位置</div>
+  <div><b id="kvTotal">4</b>累计计算 KV 对</div>
 </div>
 
 <div class="playbar">
@@ -34,4 +37,4 @@
   <output data-step-no>4 / 7</output>
 </div>
 
-<p class="widget-cap">每列代表一个位置，每格为构造的 2 维向量（单层单头教学示例，真实分词可能合并多字）。切换有/无缓存时，请对比上方箭头数量、累计计算数以及底部始终完全一致的注意力权重。</p>
+<p class="widget-cap">教学构造示例（1 层、1 头、2 维向量，单字即一位置，非真机耗时实测）。停在第 4 步来回切换三种模式：对照「有/无缓存」完全一致的底部权重、始终等于 4 的读取位置，以及「改第 2 字」如何令右侧 2..4 槽连锁作废重算。</p>

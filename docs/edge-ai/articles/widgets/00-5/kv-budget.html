@@ -1,36 +1,37 @@
 <div class="widget-head">
   <div class="flex">
     <span class="widget-badge">参数沙盒</span>
-    <span class="widget-title">手机 KV-Cache 与整机内存账本</span>
+    <span class="widget-title">手机 KV-Cache、带宽占比与四本内存账</span>
   </div>
   <button type="button" class="zoom-btn" id="bReset">恢复默认 (3B 主力)</button>
 </div>
 
-<div class="preset-row" role="group" aria-label="快速切换手机常见模型预设">
+<div class="preset-row" role="group" aria-label="快速切换手机常见模型预设与反事实对照">
   <button type="button" class="preset-btn" data-preset="1.5b">1.5B 轻量（2 KV 头）</button>
-  <button type="button" class="preset-btn" data-preset="3b" aria-pressed="true">3B 主力（8 KV 头）</button>
+  <button type="button" class="preset-btn" data-preset="3b" aria-pressed="true">3B 主力（8 KV 头 · 2K）</button>
+  <button type="button" class="preset-btn" data-preset="half">反事实：4 KV 头 × 4K 长度</button>
   <button type="button" class="preset-btn" data-preset="7b">7B 旗舰（4 KV 头）</button>
-  <button type="button" class="preset-btn" data-preset="mha">3B 对比：传统 MHA（24 头）</button>
+  <button type="button" class="preset-btn" data-preset="mha">3B 传统 MHA（24 头）</button>
 </div>
 
 <div class="budget-grid">
   <label>总层数 L
     <select id="bLayers"><option value="16">16 层</option><option value="24">24 层</option><option value="28" selected>28 层</option><option value="32">32 层</option><option value="40">40 层</option></select>
   </label>
-  <label>每层 KV 头数 n_kv_head
-    <select id="bHeads"><option value="1">1 头 (MQA)</option><option value="2">2 头 (激进 GQA)</option><option value="4">4 头 (GQA)</option><option value="8" selected>8 头 (GQA)</option><option value="16">16 头</option><option value="24">24 头 (MHA)</option></select>
+  <label>每层 KV 头数
+    <select id="bHeads"><option value="1">1 头 (MQA)</option><option value="2">2 头 (激进 GQA)</option><option value="4">4 头 (紧缩 GQA)</option><option value="8" selected>8 头 (均衡 GQA)</option><option value="16">16 头</option><option value="24">24 头 (MHA)</option></select>
   </label>
   <label>每头维度 d_head
     <select id="bDim"><option value="64">64</option><option value="128" selected>128</option><option value="256">256</option></select>
   </label>
-  <label>KV 缓存精度
-    <select id="bPrec"><option value="2" selected>FP16 · 2 字节（默认）</option><option value="1">Q8_0 · 1 字节（近似）</option><option value="0.5">Q4_0 · 0.5 字节（近似）</option></select>
+  <label>KV 存储位宽
+    <select id="bPrec"><option value="2" selected>FP16 · 2 字节（常见默认）</option><option value="1">8-bit 缓存 · 1 字节（省一半）</option><option value="0.5">4-bit 缓存 · 0.5 字节（省 3/4）</option></select>
   </label>
-  <label>静态预留上限 n_ctx
+  <label>上下文预留上限
     <select id="bCtx"><option value="2048">2,048 Tokens</option><option value="4096">4,096 Tokens</option><option value="8192" selected>8,192 Tokens</option><option value="16384">16,384 Tokens</option></select>
   </label>
-  <label>模型权重估算 (Q4_K_M)
-    <select id="bWeight"><option value="1050">1.5B ≈ 1.05 GiB</option><option value="1900" selected>3B ≈ 1.90 GiB</option><option value="4400">7B ≈ 4.40 GiB</option></select>
+  <label>4-bit 模型权重体积
+    <select id="bWeight"><option value="1075">1.5B ≈ 1.05 GiB</option><option value="1946" selected>3B ≈ 1.90 GiB</option><option value="4506">7B ≈ 4.40 GiB</option></select>
   </label>
 </div>
 
@@ -46,10 +47,10 @@
 
 <div class="stack-box">
   <div class="flex between stack-head">
-    <strong>估算整机推理进程物理内存（含约 450 MiB 工作区与宿主开销）</strong>
+    <strong>估算单 App 进程四本物理内存账（含约 480 MiB 工作区与宿主）</strong>
     <output id="bTotalOut" class="stack-total"></output>
   </div>
-  <div class="stack-bar" role="img" aria-label="整机内存构成条">
+  <div class="stack-bar" role="img" aria-label="整机四本内存构成条">
     <div class="sb-w" id="sbW" title="模型权重"></div>
     <div class="sb-u" id="sbU" title="有效 KV 写入"></div>
     <div class="sb-r" id="sbR" title="静态预留空洞"></div>
@@ -59,9 +60,9 @@
     <span><i class="sw-w"></i>权重 <b id="lgW"></b></span>
     <span><i class="sw-u"></i>有效 KV <b id="lgU"></b></span>
     <span><i class="sw-r"></i>预留空洞 <b id="lgR"></b></span>
-    <span><i class="sw-o"></i>工作区/宿主 <b>450 MiB</b></span>
+    <span><i class="sw-o"></i>工作区/宿主 <b>480 MiB</b></span>
   </div>
   <div class="phone-tiers" id="bTiers" aria-live="polite"></div>
 </div>
 
-<p class="widget-cap">教学估算（1 MiB = 1,048,576 字节，1 GiB = 1,024 MiB）。Q8_0/Q4_0 按简化等效字节估算，未计入块缩放因子元数据、内存对齐碎片与多模型共存开销；最终以 Android 真机 PSS 实测为准。</p>
+<p class="widget-cap">教学估算模型（统一二进制口径：1 KiB = 1,024 B，1 MiB = 1,024 KiB，1 GiB = 1,024 MiB；Decode 理论速度按 40 GiB/s 手机有效带宽估算）。8-bit / 4-bit 缓存按等效字节简化，未计入分组缩放元数据、内存对齐碎片与多模型共存开销，非真机实测。</p>

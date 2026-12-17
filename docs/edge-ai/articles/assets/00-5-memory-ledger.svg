@@ -1,138 +1,144 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 640" width="1360" height="640" role="img" aria-labelledby="t2 d2">
-  <title id="t2">手机端侧推理进程物理内存 PSS 四本账</title>
-  <desc id="d2">拆解 Android 端侧推理进程物理内存由模型权重 mmap 驻留页、KV-Cache 静态预留与有效写入、计算图工作区和宿主运行时开销四部分组成，对比 8GB 手机安全预算与 LMK 杀进程红线。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 640" width="1400" height="640" role="img" aria-labelledby="t2 d2">
+  <title id="t2">手机推理进程物理内存四本账与严格比例刻度</title>
+  <desc id="d2">严格按比例（1 GiB = 360 px）拆解典型 3B 端侧模型在 8K 上限、当前已聊 512 字时的四本物理内存账：模型权重 1.90 GiB、有效 KV 仅 56 MiB、静态预留空洞 840 MiB、长输入工作区尖峰 256 MiB 与 App 宿主 224 MiB，合计 3.24 GiB 越过 8 GB 手机 3.0 GiB 安全水位线。</desc>
   <defs>
-    <pattern id="diag" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <pattern id="diag2" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="10" height="10" fill="#eef4fb"/>
       <line x1="0" y1="0" x2="0" y2="10" stroke="#bfd4f0" stroke-width="3.5"/>
     </pattern>
+    <marker id="arr-teal2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
   </defs>
   <style>
     .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
     .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
-    .title{font:700 20px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
     .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
     .h3{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
-    .h3-white{font:700 14.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#ffffff}
-    .h3-blue{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
-    .h3-teal{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
-    .h3-warn{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
-    .h3-slate{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#475569}
+    .h3-w{font:700 14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#ffffff}
+    .h3-b{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h3-t{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h3-a{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .h3-s{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#475569}
     .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2c3b47}
-    .body-light{font:400 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#e2ecf4}
     .soft{font:400 12px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
-    .mono{font:700 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-    .num{font:700 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#16242f}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .num{font:700 16.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#16242f}
   </style>
 
   <!-- Canvas -->
-  <rect x="1" y="1" width="1358" height="638" rx="18" class="bg"/>
+  <rect x="1" y="1" width="1398" height="638" rx="18" class="bg"/>
 
   <!-- Header -->
-  <text x="34" y="42" class="title">为什么 1.8 GB 模型 + 55 MB 有效 KV，在手机上却吃掉 3.2 GB 物理内存（PSS）？</text>
-  <text x="34" y="66" class="sub">示意图以典型 3B Q4_K_M 模型（n_ctx 静态预留 8,192，FP16 KV，实际聊了 500 字）为例，拆分手机端侧进程的真实四本账</text>
+  <text x="36" y="42" class="title">为什么模型不到 2 GiB、有效 KV 才 56 MiB，手机进程却冲破 3.2 GiB？</text>
+  <text x="36" y="66" class="sub">严格等比例刻度（1 GiB = 360 px）：典型 3B 4-bit 模型、8K 上限 FP16 KV、当前只聊 512 字时的手机四本物理内存账</text>
 
-  <!-- TOP VISUAL: Stacked Memory Bar with LMK threshold -->
-  <rect x="32" y="88" width="1296" height="178" rx="14" class="card"/>
-  <text x="54" y="118" class="h3">Android 进程实际物理内存账单（示意，单位 GB）</text>
-  <text x="980" y="118" class="soft">对比 8 GB 手机单 App 常见安全线 ≈ 2.6–3.0 GB</text>
+  <!-- === TOP STRICT PROPORTIONAL BAR === -->
+  <rect x="34" y="88" width="1332" height="202" rx="14" class="card"/>
+  <text x="70" y="116" class="h3">单 App 进程物理内存构成（严格等比例，满格 3.50 GiB）</text>
+  <text x="978" y="116" class="soft">对比 8 GB 手机单前台 App 安全线 ≈ 2.6–3.0 GiB</text>
 
-  <!-- Scale bar background -->
-  <rect x="54" y="140" width="1252" height="58" rx="10" fill="#f1f5f9" stroke="#dfe5ea"/>
+  <!-- Track background: x=70..1330 (width=1260 = 3.50 GiB) -->
+  <rect x="70" y="142" width="1260" height="58" rx="8" fill="#f1f5f9" stroke="#dfe5ea"/>
 
-  <!-- Segment 1: Weights 1.85 GB (width = 580) -->
-  <rect x="54" y="140" width="580" height="58" rx="10" fill="#2c5aa0"/>
-  <text x="344" y="166" text-anchor="middle" class="h3-white">① 权重 mmap 驻留页</text>
-  <text x="344" y="186" text-anchor="middle" class="mono" fill="#dce9fc">≈ 1.85 GB（Decode 首轮后基本全驻留）</text>
+  <!-- 1. Weights: 1.90 GiB = 684 px (x=70..754) -->
+  <rect x="70" y="142" width="684" height="58" rx="8" fill="#2c5aa0"/>
+  <text x="412" y="167" text-anchor="middle" class="h3-w">① 模型权重（4-bit 压缩后大头）</text>
+  <text x="412" y="187" text-anchor="middle" class="mono" fill="#dce9fc">1.90 GiB（1,946 MiB）</text>
 
-  <!-- Segment 2a: Effective KV 0.055 GB (width = 36) -->
-  <rect x="636" y="140" width="38" height="58" fill="#006d64"/>
-  <!-- Segment 2b: Static Reserved KV hollow 0.84 GB (width = 246) -->
-  <rect x="674" y="140" width="246" height="58" fill="url(#diag)" stroke="#7aa7e8" stroke-width="1.2"/>
-  <text x="797" y="165" text-anchor="middle" class="h3-blue">② KV 静态预留空洞</text>
-  <text x="797" y="185" text-anchor="middle" class="mono" fill="#2c5aa0">已写 55 MB + 空洞 841 MB</text>
+  <!-- 2a. Effective KV: 56 MiB = 0.055 GiB = 20 px (x=754..774) STRICTLY PROPORTIONAL -->
+  <rect x="754" y="142" width="20" height="58" fill="#006d64"/>
 
-  <!-- Segment 3: Compute Scratch 0.25 GB (width = 136) -->
-  <rect x="922" y="140" width="136" height="58" fill="#d97706"/>
-  <text x="990" y="165" text-anchor="middle" class="h3-white">③ 工作区</text>
-  <text x="990" y="185" text-anchor="middle" class="mono" fill="#fff7e6">≈ 250 MB</text>
+  <!-- 2b. Reserved KV Hollow: 840 MiB = 0.820 GiB = 295 px (x=774..1069) -->
+  <rect x="774" y="142" width="295" height="58" fill="url(#diag2)" stroke="#7aa7e8" stroke-width="1.2"/>
+  <text x="922" y="167" text-anchor="middle" class="h3-b">②b 静态预留空洞</text>
+  <text x="922" y="187" text-anchor="middle" class="mono" fill="#2c5aa0">840 MiB（7,680 个空槽）</text>
 
-  <!-- Segment 4: ART/Native/UI 0.22 GB (width = 118) -->
-  <rect x="1060" y="140" width="118" height="58" rx="8" fill="#64748b"/>
-  <text x="1119" y="165" text-anchor="middle" class="h3-white">④ 宿主</text>
-  <text x="1119" y="185" text-anchor="middle" class="mono" fill="#e2e8f0">≈ 220 MB</text>
+  <!-- 3. Scratch workspace: 256 MiB = 0.250 GiB = 90 px (x=1069..1159) -->
+  <rect x="1069" y="142" width="90" height="58" fill="#d97706"/>
+  <text x="1114" y="167" text-anchor="middle" class="h3-w">③ 工作区</text>
+  <text x="1114" y="187" text-anchor="middle" class="mono" fill="#fff7e6">256 MiB</text>
 
-  <!-- LMK Danger Line cleanly above and below bar (never crossing orange text) -->
-  <line x1="1059" y1="124" x2="1059" y2="140" stroke="#c23342" stroke-width="2.4"/>
-  <line x1="1059" y1="198" x2="1059" y2="212" stroke="#c23342" stroke-width="2.4" stroke-dasharray="4 3"/>
-  <rect x="854" y="212" width="452" height="36" rx="8" fill="#fdecef" stroke="#f2a6b0"/>
-  <text x="1080" y="235" text-anchor="middle" class="mono" fill="#c23342">▲ 越过安全水位：切后台或长 Prefill 极易触发 Android LMK 强杀</text>
+  <!-- 4. Host runtime: 224 MiB = 0.219 GiB = 79 px (x=1159..1238) -->
+  <rect x="1159" y="142" width="79" height="58" rx="6" fill="#64748b"/>
+  <text x="1198" y="167" text-anchor="middle" class="h3-w">④ 宿主</text>
+  <text x="1198" y="187" text-anchor="middle" class="mono" fill="#e2e8f0">224 MiB</text>
 
-  <!-- Legend for tiny effective KV slice -->
-  <rect x="54" y="216" width="14" height="14" rx="3" fill="#006d64"/>
-  <text x="76" y="228" class="body">实色深绿 = 公式算出的有效 KV（55 MB，仅占整条极小一段）</text>
-  <rect x="468" y="216" width="14" height="14" rx="3" fill="url(#diag)" stroke="#7aa7e8"/>
-  <text x="490" y="228" class="body">斜纹 = 按 n_ctx=8,192 提前分配但尚未写入的静态预留容量</text>
+  <!-- Total badge cleanly centered inside remaining track (x=1238..1330) -->
+  <text x="1284" y="167" text-anchor="middle" class="mono" fill="#c23342">合计</text>
+  <text x="1284" y="185" text-anchor="middle" class="mono" fill="#c23342">3.24 GiB</text>
 
-  <!-- FOUR EQUAL-WIDTH DETAIL CARDS -->
+  <!-- Proportional Ruler Ticks: 0, 1.0, 2.0, 3.0, 3.5 GiB -->
+  <line x1="70" y1="204" x2="1330" y2="204" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="70" y1="200" x2="70" y2="210" stroke="#64748b" stroke-width="1.4"/><text x="70" y="224" text-anchor="middle" class="mono" fill="#64748b">0</text>
+  <line x1="430" y1="200" x2="430" y2="210" stroke="#64748b" stroke-width="1.4"/><text x="430" y="224" text-anchor="middle" class="mono" fill="#64748b">1.0 GiB</text>
+  <line x1="790" y1="200" x2="790" y2="210" stroke="#64748b" stroke-width="1.4"/><text x="790" y="224" text-anchor="middle" class="mono" fill="#64748b">2.0 GiB</text>
+  <line x1="1150" y1="200" x2="1150" y2="210" stroke="#c23342" stroke-width="2"/><text x="1150" y="224" text-anchor="middle" class="mono" fill="#c23342">3.0 GiB</text>
+  <line x1="1330" y1="200" x2="1330" y2="210" stroke="#64748b" stroke-width="1.4"/><text x="1316" y="224" text-anchor="middle" class="mono" fill="#64748b">3.5 GiB</text>
+
+  <!-- Leader callout pointing cleanly to the exact 20px teal effective KV sliver -->
+  <line x1="764" y1="234" x2="764" y2="204" stroke="#006d64" stroke-width="2" marker-end="url(#arr-teal2)"/>
+  <rect x="70" y="240" width="714" height="36" rx="8" fill="#ddf3ed" stroke="#006d64" stroke-width="1.2"/>
+  <text x="86" y="263" class="body"><tspan font-weight="700" fill="#006d64">▲ ②a 有效写入 KV（56 MiB）：</tspan>真实比例下只有最窄的那一条深绿！公式算出的仅仅是这一截，不含右侧 840 MiB 空槽</text>
+
+  <!-- Red LMK threshold line cleanly above and below bar at 3.00 GiB (x=1150) -->
+  <line x1="1150" y1="124" x2="1150" y2="142" stroke="#c23342" stroke-width="2.4"/>
+  <line x1="1150" y1="228" x2="1150" y2="240" stroke="#c23342" stroke-width="2.4" stroke-dasharray="4 3"/>
+  <rect x="812" y="240" width="518" height="36" rx="8" fill="#fdecef" stroke="#f2a6b0"/>
+  <text x="1071" y="263" text-anchor="middle" class="mono" fill="#c23342">▲ 越过 3.0 GiB 安全线：贴长文本或切后台极易触发系统强杀</text>
+
+  <!-- === FOUR EQUAL-WIDTH DETAIL CARDS === -->
   <!-- Card 1 -->
-  <rect x="32" y="288" width="306" height="260" rx="14" class="card"/>
-  <rect x="32" y="288" width="306" height="8" rx="4" fill="#2c5aa0"/>
-  <text x="52" y="324" class="h3-blue">① 权重 mmap 驻留页</text>
-  <text x="52" y="348" class="num">≈ 1.85 GB</text>
-  <text x="52" y="378" class="body">• 由参数量 × 量化位宽决定，</text>
-  <text x="64" y="398" class="body">3B Q4_K_M 约 1.8–2.0 GB</text>
-  <text x="52" y="424" class="body">• 加载瞬间用 mmap 只占虚拟</text>
-  <text x="64" y="444" class="body">地址，首次推理后缺页全驻留</text>
-  <text x="52" y="470" class="body">• 系统吃紧时可换出文件页，</text>
-  <text x="64" y="490" class="body">但会导致吐字速度断崖暴跌</text>
-  <rect x="48" y="506" width="274" height="28" rx="7" fill="#eaf1fc"/>
-  <text x="185" y="525" text-anchor="middle" class="mono" fill="#2c5aa0">优化抓手：模型体量与量化档位</text>
+  <rect x="34" y="310" width="315" height="238" rx="14" class="card"/>
+  <rect x="34" y="310" width="315" height="8" rx="4" fill="#2c5aa0"/>
+  <text x="54" y="344" class="h3-b">① 模型权重（静态大头）</text>
+  <text x="54" y="368" class="num">1.90 GiB（3B 4-bit）</text>
+  <text x="54" y="396" class="body">• 由参数量 × 压缩位宽决定，</text>
+  <text x="66" y="415" class="body">跑完首轮后基本常驻内存</text>
+  <text x="54" y="440" class="body">• 常见误区：权重量化到 4-bit，</text>
+  <text x="66" y="459" class="body">KV 默认仍是 2 字节，不会同压</text>
+  <rect x="52" y="498" width="279" height="30" rx="7" fill="#eaf1fc"/>
+  <text x="191" y="518" text-anchor="middle" class="mono" fill="#2c5aa0">可控杠杆：模型尺寸与压缩档位</text>
 
   <!-- Card 2 -->
-  <rect x="362" y="288" width="306" height="260" rx="14" class="card"/>
-  <rect x="362" y="288" width="306" height="8" rx="4" fill="#006d64"/>
-  <text x="382" y="324" class="h3-teal">② KV-Cache（有效 + 预留）</text>
-  <text x="382" y="348" class="num">≈ 896 MiB（8K FP16）</text>
-  <text x="382" y="378" class="body">• 有效值随对话长度线性增长，</text>
-  <text x="394" y="398" class="body">只聊 500 字实际只写了 55 MiB</text>
-  <text x="382" y="424" class="body">• 但静态分配按 n_ctx 一把锁死</text>
-  <text x="394" y="444" class="body">8,192 槽，空槽仍吃掉大块内存</text>
-  <text x="382" y="470" class="body">• 权重量化 Q4 不自动压缩 KV，</text>
-  <text x="394" y="490" class="body">引擎默认仍多为 FP16 存储</text>
-  <rect x="378" y="506" width="274" height="28" rx="7" fill="#ddf3ed"/>
-  <text x="515" y="525" text-anchor="middle" class="mono" fill="#006d64">优化抓手：控 n_ctx + KV Q8_0</text>
+  <rect x="373" y="310" width="315" height="238" rx="14" class="card"/>
+  <rect x="373" y="310" width="315" height="8" rx="4" fill="#006d64"/>
+  <text x="393" y="344" class="h3-t">② KV-Cache（有效 + 预留）</text>
+  <text x="393" y="368" class="num">896 MiB（8K 上限 FP16）</text>
+  <text x="393" y="396" class="body">• 有效值随字数线性上涨，</text>
+  <text x="405" y="415" class="body">512 字实际只写了 56 MiB</text>
+  <text x="393" y="440" class="body">• 但按上限一次性划出连续槽池，</text>
+  <text x="405" y="459" class="body">未写字的 840 MiB 空槽也占内存</text>
+  <rect x="391" y="498" width="279" height="30" rx="7" fill="#ddf3ed"/>
+  <text x="530" y="518" text-anchor="middle" class="mono" fill="#006d64">可控杠杆：收紧上限 + 压低 KV 位宽</text>
 
   <!-- Card 3 -->
-  <rect x="692" y="288" width="306" height="260" rx="14" class="card"/>
-  <rect x="692" y="288" width="306" height="8" rx="4" fill="#d97706"/>
-  <text x="712" y="324" class="h3-warn">③ 计算图临时工作区</text>
-  <text x="712" y="348" class="num">≈ 150–400 MB（峰值）</text>
-  <text x="712" y="378" class="body">• 存放计算图中间激活值、临时</text>
-  <text x="724" y="398" class="body">反量化块与注意力打分矩阵</text>
-  <text x="712" y="424" class="body">• Decode 阶段很小，但在长文本</text>
-  <text x="724" y="444" class="body">Prefill 批处理时瞬间拉高尖峰</text>
-  <text x="712" y="470" class="body">• 常见“贴一篇长文章就闪退”，</text>
-  <text x="724" y="490" class="body">根因往往是这笔瞬时尖峰</text>
-  <rect x="708" y="506" width="274" height="28" rx="7" fill="#fff4df"/>
-  <text x="845" y="525" text-anchor="middle" class="mono" fill="#9a4e1c">优化抓手：限制 n_batch 分块 Prefill</text>
+  <rect x="712" y="310" width="315" height="238" rx="14" class="card"/>
+  <rect x="712" y="310" width="315" height="8" rx="4" fill="#d97706"/>
+  <text x="732" y="344" class="h3-a">③ 临时计算工作区</text>
+  <text x="732" y="368" class="num">150–400 MiB（长输入尖峰）</text>
+  <text x="732" y="396" class="body">• 存放中间层计算草稿纸、</text>
+  <text x="744" y="415" class="body">注意力打分矩阵与临时缓冲</text>
+  <text x="732" y="440" class="body">• 逐字吐字时很小，贴进长文档</text>
+  <text x="744" y="459" class="body">批量 Prefill 瞬间拉起尖峰</text>
+  <rect x="730" y="498" width="279" height="30" rx="7" fill="#fff4df"/>
+  <text x="869" y="518" text-anchor="middle" class="mono" fill="#9a4e1c">可控杠杆：分块处理长输入 Prefill</text>
 
   <!-- Card 4 -->
-  <rect x="1022" y="288" width="306" height="260" rx="14" class="card"/>
-  <rect x="1022" y="288" width="306" height="8" rx="4" fill="#64748b"/>
-  <text x="1042" y="324" class="h3-slate">④ 宿主与多模型共存开销</text>
-  <text x="1042" y="348" class="num">≈ 200–600 MB+</text>
-  <text x="1042" y="378" class="body">• Android ART 托管堆、Compose</text>
-  <text x="1054" y="398" class="body">渲染缓冲、分词表与分配碎片</text>
-  <text x="1042" y="424" class="body">• 若同时常驻语音 ASR、OCR 或</text>
-  <text x="1054" y="444" class="body">Embedding 模型，物理页直接叠加</text>
-  <text x="1042" y="470" class="body">• 须监听 onTrimMemory 主动释</text>
-  <text x="1054" y="490" class="body">放非活跃模型，避免整进程被杀</text>
-  <rect x="1038" y="506" width="274" height="28" rx="7" fill="#eef2f6"/>
-  <text x="1175" y="525" text-anchor="middle" class="mono" fill="#475569">优化抓手：ModelLease 单重模型互斥</text>
+  <rect x="1051" y="310" width="315" height="238" rx="14" class="card"/>
+  <rect x="1051" y="310" width="315" height="8" rx="4" fill="#64748b"/>
+  <text x="1071" y="344" class="h3-s">④ App 宿主与多模型共存</text>
+  <text x="1071" y="368" class="num">200–600 MiB+</text>
+  <text x="1071" y="396" class="body">• 界面纹理、应用代码堆、</text>
+  <text x="1083" y="415" class="body">分词词表与内存分配器碎片</text>
+  <text x="1071" y="440" class="body">• 若同时常驻语音或向量模型，</text>
+  <text x="1083" y="459" class="body">多个模型物理内存直接叠加</text>
+  <rect x="1069" y="498" width="279" height="30" rx="7" fill="#eef2f6"/>
+  <text x="1208" y="518" text-anchor="middle" class="mono" fill="#475569">可控杠杆：重模型互斥、用完即卸</text>
 
-  <!-- Bottom takeaway -->
-  <rect x="32" y="568" width="1296" height="48" rx="11" fill="#16242f"/>
-  <text x="54" y="597" class="mono" fill="#ffffff">对账原则：</text>
-  <text x="136" y="597" class="body-light">手算公式只覆盖「有效 KV」；上机评估必须以「权重 + 静态预留 KV + Prefill 峰值工作区 + 宿主堆」四本账总和对比目标机型可用 RAM。</text>
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="568" width="1332" height="52" rx="12" fill="#16242f"/>
+  <text x="58" y="599" class="mono" fill="#5eead4">对账铁律：</text>
+  <text x="142" y="599" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">手算公式只覆盖那条最窄的「有效 KV」；上机规划必须拿「权重 + 静态预留 KV + 长输入工作区 + 宿主堆」四本账总和去对照手机安全水位。</text>
 </svg>
