@@ -1,0 +1,88 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">步进实验</span>
+    <span class="widget-title">3 位置 × 1 头因果自注意力手算与修改 V 反事实检验</span>
+  </div>
+  <span class="at-phase" id="atPhase">第 1 步 · 读入 Q / K / V</span>
+</div>
+
+<div class="at-toolbar">
+  <div class="at-group" role="group" aria-label="选择反事实场景">
+    <span class="at-grp-lbl">反事实：</span>
+    <button type="button" data-cf="base" aria-pressed="true">基准（正文原例）</button>
+    <button type="button" data-cf="cf_v0" aria-pressed="false">反事实 A：改可见 V[0]→[8,4]</button>
+    <button type="button" data-cf="cf_v2" aria-pressed="false">反事实 B：未来 V[2]×10→[20,60]</button>
+  </div>
+  <div class="at-group" role="group" aria-label="选择观测行">
+    <span class="at-grp-lbl">观测行：</span>
+    <button type="button" data-row="0" aria-pressed="false">Pos 0（买）</button>
+    <button type="button" data-row="1" aria-pressed="true">Pos 1（苹果 · 手算行）</button>
+    <button type="button" data-row="2" aria-pressed="false">Pos 2（手机）</button>
+  </div>
+</div>
+
+<div class="at-stage">
+  <div class="at-card at-qkv-card">
+    <div class="at-card-h">
+      <span>输入角色表（L=3, d_k=2）</span>
+      <small>点击左侧行可切观测词</small>
+    </div>
+    <div class="at-qkv-wrap">
+      <table class="at-qkv-tbl" aria-label="QKV 小整数表">
+        <thead>
+          <tr>
+            <th>位置</th>
+            <th>Q 查询单</th>
+            <th>K 索引标签</th>
+            <th>V 干货内容</th>
+          </tr>
+        </thead>
+        <tbody id="atQkvBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="at-card at-pipe-card">
+    <div class="at-card-h">
+      <span id="atPipeTitle">Pos 1（苹果）对全部 3 个位置的逐格追踪</span>
+      <small>÷√2 ≈ 1.414</small>
+    </div>
+    <div class="at-slots" id="atSlots"></div>
+  </div>
+</div>
+
+<div class="at-formula" id="atFormula" aria-live="polite"></div>
+
+<div class="at-readouts" aria-live="polite">
+  <div class="at-metric">
+    <span>可见范围（因果约束）</span>
+    <b id="atStatVis">Pos 0 ~ Pos 1（遮罩 Pos 2）</b>
+  </div>
+  <div class="at-metric" id="atWeightBox">
+    <span>注意力权重 A 相对基准</span>
+    <b id="atStatWeight">80.4% / 19.6% / 0.0%</b>
+  </div>
+  <div class="at-metric" id="atOutBox">
+    <span>融合输出 O（对比基准）</span>
+    <b id="atStatOut">待算至第 5 步</b>
+  </div>
+</div>
+
+<div class="at-note" id="atNote" aria-live="polite"></div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="5" value="1" data-step-range aria-label="计算步骤">
+  <output data-step-no>1 / 5</output>
+  <select data-speed aria-label="播放速度">
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="1.5">1.5×</option>
+    <option value="2">2×</option>
+  </select>
+</div>
+
+<p class="widget-cap">教学构造示例（与正文第 2 节完全同源数据，前端按相同公式实时复算）。建议先完整走完 Pos 1 的 5 步，再分别切到“反事实 A / B”验证：改可见 V[0] 权重不变而输出变；改未来 V[2] 时 Pos 1 输出纹丝不动，但切到 Pos 2 会剧烈变化。</p>

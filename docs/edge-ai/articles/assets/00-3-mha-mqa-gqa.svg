@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img" aria-labelledby="t-gqa d-gqa">
+  <title id="t-gqa">多头维度切分直觉与 MHA、GQA、MQA 分组共享拓扑对照</title>
+  <desc id="d-gqa">顶部几何切条展示多头注意力将总隐藏维 D 横向切分为 H 个平行子空间再拼接汇合，总宽度守恒而非计算量翻倍。下方三栏平行对比固定 8 个 Q 头下的 MHA（8 组 KV，100% 账单）、GQA（2 组 KV，25% 账单，现代手机端主力）与 MQA（1 组 KV，12.5% 账单），并用严格等比例进度条呈现每 Token K/V 份额缩减。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">多头维度切分直觉与 MHA / GQA / MQA 分组共享对照</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">多头是把总维 D 横切出多组并行视角；端侧主力 GQA 保留完整 Q 视角，通过分组共享 K/V 大幅砍掉内存账单</text>
+
+  <!-- ==================== TOP BAND: Multi-Head Dimension Slicing Metaphor ==================== -->
+  <rect x="30" y="92" width="1340" height="106" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="44" y="104" width="236" height="26" rx="7" fill="#F1F5F9"/>
+  <text x="162" y="121" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">先纠偏：多头 ≠ 把计算量翻 H 倍</text>
+  <text x="294" y="121" class="sans" font-size="12" fill="#475569">而是把总维 D 均匀切成 H 个窄头（每头 d_head = D / H），各自并行算完再拼回 D 经 W_O 汇合</text>
+
+  <!-- Left full bar D -->
+  <g transform="translate(54,142)">
+    <rect x="0" y="4" width="220" height="32" rx="7" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.6"/>
+    <text x="110" y="25" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A">完整总隐藏维 D</text>
+
+    <!-- Arrow cut -->
+    <line x1="232" y1="20" x2="296" y2="20" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+    <text x="264" y="12" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#475569">横向切分</text>
+
+    <!-- H parallel narrow slices -->
+    <rect x="308" y="4" width="66" height="32" rx="6" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.5"/>
+    <text x="341" y="24" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">H0 (d_h)</text>
+
+    <rect x="382" y="4" width="66" height="32" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+    <text x="415" y="24" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#065F46">H1 (d_h)</text>
+
+    <rect x="456" y="4" width="66" height="32" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="489" y="24" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#92400E">H2 (d_h)</text>
+
+    <text x="546" y="25" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#64748B">···</text>
+
+    <rect x="570" y="4" width="80" height="32" rx="6" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.5"/>
+    <text x="610" y="24" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">H-1 (d_h)</text>
+
+    <!-- Arrow concat -->
+    <line x1="662" y1="20" x2="736" y2="20" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+    <text x="699" y="12" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#475569">并行算完拼接</text>
+
+    <!-- Concatenated bar -->
+    <rect x="748" y="4" width="204" height="32" rx="7" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+    <rect x="752" y="8" width="44" height="24" rx="4" fill="#DBEAFE" opacity="0.7"/>
+    <rect x="800" y="8" width="44" height="24" rx="4" fill="#D1FAE5" opacity="0.7"/>
+    <rect x="848" y="8" width="44" height="24" rx="4" fill="#FEF3C7" opacity="0.7"/>
+    <rect x="896" y="8" width="52" height="24" rx="4" fill="#DBEAFE" opacity="0.7"/>
+    <rect x="806" y="10" width="88" height="20" rx="5" fill="#FFFFFF" opacity="0.92"/>
+    <text x="850" y="24" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#0F172A">拼回总维 D</text>
+
+    <!-- Arrow W_O -->
+    <line x1="964" y1="20" x2="1014" y2="20" stroke="#334155" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+    <!-- W_O fusion -->
+    <rect x="1022" y="4" width="272" height="32" rx="7" fill="#0F172A"/>
+    <text x="1158" y="24" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">过 W_O 汇合多视角 → 回残差主干</text>
+  </g>
+
+  <!-- ==================== THREE PARALLEL COLUMNS: MHA | GQA | MQA ==================== -->
+  <!-- Column width = 430, gap = 25 -> x = 30, 485, 940 -->
+
+  <!-- === COL 1: MHA (8 Q : 8 KV) === -->
+  <rect x="30" y="216" width="430" height="364" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="44" y="228" width="402" height="34" rx="8" fill="#EFF6FF"/>
+  <text x="58" y="250" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">MHA · 多头注意力</text>
+  <text x="434" y="250" text-anchor="end" class="mono" font-size="12" font-weight="700" fill="#1F6FEB">8 Q : 8 KV（1:1 独享）</text>
+
+  <!-- Q row (8 boxes: x=50 + i*49, w=42) -->
+  <text x="50" y="284" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">8 个查询头 Q（各自独立发问）</text>
+  <g transform="translate(50,294)">
+    <rect x="0"   y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="21"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q0</text>
+    <rect x="50"  y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="71"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q1</text>
+    <rect x="100" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="121" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q2</text>
+    <rect x="150" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="171" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q3</text>
+    <rect x="200" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="221" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q4</text>
+    <rect x="250" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="271" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q5</text>
+    <rect x="300" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="321" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q6</text>
+    <rect x="350" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="371" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q7</text>
+
+    <!-- 1:1 vertical lines -->
+    <line x1="21"  y1="30" x2="21"  y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="71"  y1="30" x2="71"  y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="121" y1="30" x2="121" y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="171" y1="30" x2="171" y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="221" y1="30" x2="221" y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="271" y1="30" x2="271" y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="321" y1="30" x2="321" y2="82" stroke="#64748B" stroke-width="1.8"/>
+    <line x1="371" y1="30" x2="371" y2="82" stroke="#64748B" stroke-width="1.8"/>
+
+    <!-- 8 KV boxes -->
+    <rect x="0"   y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="21"  y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV0</text>
+    <rect x="50"  y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="71"  y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV1</text>
+    <rect x="100" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="121" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV2</text>
+    <rect x="150" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="171" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV3</text>
+    <rect x="200" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="221" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV4</text>
+    <rect x="250" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="271" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV5</text>
+    <rect x="300" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="321" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV6</text>
+    <rect x="350" y="82" width="42" height="36" rx="6" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/><text x="371" y="104" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#065F46">KV7</text>
+  </g>
+  <text x="50" y="432" class="sans" font-size="11.5" font-weight="600" fill="#065F46">8 组独立 K/V 档案（每步都要全部产出与留存）</text>
+
+  <!-- Proportional KV Bill Ruler (max = 360px = 100%) -->
+  <rect x="50" y="452" width="390" height="112" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="64" y="474" class="sans" font-size="12" font-weight="700" fill="#0F172A">每 Token 历史 K/V 份额（严格比例尺）</text>
+  <rect x="64" y="486" width="360" height="22" rx="5" fill="#E2E8F0"/>
+  <!-- 100% = 360px -->
+  <rect x="64" y="486" width="360" height="22" rx="5" fill="#1F6FEB"/>
+  <text x="244" y="501" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#FFFFFF">100%（8 / 8 份 · 基准满载）</text>
+  <text x="64" y="532" class="sans" font-size="11.5" fill="#475569">• 表达自由度最高，但长上下文 K/V 内存与带宽负担最重</text>
+  <text x="64" y="551" class="sans" font-size="11.5" fill="#64748B">• 早期大模型标准设计，现代手机端已少见</text>
+
+  <!-- === COL 2: GQA (8 Q : 2 KV, Highlighted Mainstream) === -->
+  <rect x="485" y="216" width="430" height="364" rx="16" fill="#FFFFFF" stroke="#0FA968" stroke-width="2.2"/>
+  <rect x="499" y="228" width="402" height="34" rx="8" fill="#0FA968"/>
+  <text x="513" y="250" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">GQA · 分组查询（端侧主力）</text>
+  <text x="889" y="250" text-anchor="end" class="mono" font-size="12" font-weight="700" fill="#D1FAE5">8 Q : 2 KV（4:1 共享）</text>
+
+  <text x="505" y="284" class="sans" font-size="11.5" font-weight="700" fill="#065F46">8 个 Q 头均分 2 组：保留完整提问视角</text>
+  <g transform="translate(505,294)">
+    <!-- Group highlight backgrounds -->
+    <rect x="-5"  y="-5" width="202" height="40" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-dasharray="4 2"/>
+    <rect x="195" y="-5" width="202" height="40" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-dasharray="4 2"/>
+
+    <!-- Group 0 Q0..Q3 -->
+    <rect x="0"   y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="21"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q0</text>
+    <rect x="50"  y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="71"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q1</text>
+    <rect x="100" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="121" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q2</text>
+    <rect x="150" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="171" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q3</text>
+    <!-- Group 1 Q4..Q7 -->
+    <rect x="200" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="221" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q4</text>
+    <rect x="250" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="271" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q5</text>
+    <rect x="300" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="321" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q6</text>
+    <rect x="350" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="371" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q7</text>
+
+    <!-- Converging fan lines to KV0 (center 96) -->
+    <path d="M 21 30 C 21 56, 96 56, 96 82" fill="none" stroke="#0FA968" stroke-width="1.9"/>
+    <path d="M 71 30 C 71 56, 96 56, 96 82" fill="none" stroke="#0FA968" stroke-width="1.9"/>
+    <path d="M 121 30 C 121 56, 96 56, 96 82" fill="none" stroke="#0FA968" stroke-width="1.9"/>
+    <path d="M 171 30 C 171 56, 96 56, 96 82" fill="none" stroke="#0FA968" stroke-width="1.9"/>
+
+    <!-- Converging fan lines to KV1 (center 296) -->
+    <path d="M 221 30 C 221 56, 296 56, 296 82" fill="none" stroke="#D97706" stroke-width="1.9"/>
+    <path d="M 271 30 C 271 56, 296 56, 296 82" fill="none" stroke="#D97706" stroke-width="1.9"/>
+    <path d="M 321 30 C 321 56, 296 56, 296 82" fill="none" stroke="#D97706" stroke-width="1.9"/>
+    <path d="M 371 30 C 371 56, 296 56, 296 82" fill="none" stroke="#D97706" stroke-width="1.9"/>
+
+    <!-- 2 Shared KV boxes -->
+    <rect x="44"  y="82" width="104" height="36" rx="7" fill="#0FA968"/>
+    <text x="96"  y="104" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">共享 KV0</text>
+    <rect x="244" y="82" width="104" height="36" rx="7" fill="#D97706"/>
+    <text x="296" y="104" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">共享 KV1</text>
+  </g>
+  <text x="505" y="432" class="sans" font-size="11.5" font-weight="600" fill="#065F46">仅 2 组 K/V 档案，同组 4 个 Q 头共享查阅</text>
+
+  <!-- Proportional KV Bill Ruler (25% = 90px out of 360px!) -->
+  <rect x="505" y="452" width="390" height="112" rx="10" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="519" y="474" class="sans" font-size="12" font-weight="700" fill="#065F46">每 Token 历史 K/V 份额（严格比例尺）</text>
+  <rect x="519" y="486" width="360" height="22" rx="5" fill="#FFFFFF" stroke="#A7F3D0" stroke-dasharray="4 2"/>
+  <!-- Exact 25% = 90px -->
+  <rect x="519" y="486" width="90" height="22" rx="5" fill="#0FA968"/>
+  <text x="564" y="501" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FFFFFF">25%</text>
+  <text x="742" y="501" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#059669">← 直接省下 75% K/V 账单！</text>
+  <text x="519" y="532" class="sans" font-size="11.5" fill="#065F46">• 质量几乎追平 MHA，内存与带宽开销砍掉四分之三</text>
+  <text x="519" y="551" class="sans" font-size="11.5" fill="#047857">• Llama 3 / Qwen2.5 / Gemma 等主流 1B–8B 端侧标配</text>
+
+  <!-- === COL 3: MQA (8 Q : 1 KV) === -->
+  <rect x="940" y="216" width="430" height="364" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="954" y="228" width="402" height="34" rx="8" fill="#FFFBEB"/>
+  <text x="968" y="250" class="sans" font-size="14" font-weight="700" fill="#92400E">MQA · 多查询注意力</text>
+  <text x="1344" y="250" text-anchor="end" class="mono" font-size="12" font-weight="700" fill="#D97706">8 Q : 1 KV（全员共享）</text>
+
+  <text x="960" y="284" class="sans" font-size="11.5" font-weight="700" fill="#92400E">全部 8 个 Q 头挤在同一份 K/V 上</text>
+  <g transform="translate(960,294)">
+    <rect x="0"   y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="21"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q0</text>
+    <rect x="50"  y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="71"  y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q1</text>
+    <rect x="100" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="121" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q2</text>
+    <rect x="150" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="171" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q3</text>
+    <rect x="200" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="221" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q4</text>
+    <rect x="250" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="271" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q5</text>
+    <rect x="300" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="321" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q6</text>
+    <rect x="350" y="0" width="42" height="30" rx="6" fill="#DBEAFE" stroke="#1F6FEB" stroke-width="1.3"/><text x="371" y="19" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">Q7</text>
+
+    <!-- All 8 converging to single center 196 -->
+    <path d="M 21 30  C 21 62,  196 52, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 71 30  C 71 60,  196 54, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 121 30 C 121 58, 196 56, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 171 30 C 171 56, 196 58, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 221 30 C 221 56, 196 58, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 271 30 C 271 58, 196 56, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 321 30 C 321 60, 196 54, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+    <path d="M 371 30 C 371 62, 196 52, 196 82" fill="none" stroke="#D97706" stroke-width="1.6"/>
+
+    <!-- Single KV0 -->
+    <rect x="134" y="82" width="124" height="36" rx="7" fill="#D97706"/>
+    <text x="196" y="104" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#FFFFFF">唯一共享 KV0</text>
+  </g>
+  <text x="960" y="432" class="sans" font-size="11.5" font-weight="600" fill="#92400E">仅 1 组 K/V 档案，所有 Q 头被迫读同一份索引</text>
+
+  <!-- Proportional KV Bill Ruler (12.5% = 45px out of 360px!) -->
+  <rect x="960" y="452" width="390" height="112" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="974" y="474" class="sans" font-size="12" font-weight="700" fill="#0F172A">每 Token 历史 K/V 份额（严格比例尺）</text>
+  <rect x="974" y="486" width="360" height="22" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="4 2"/>
+  <!-- Exact 12.5% = 45px -->
+  <rect x="974" y="486" width="45" height="22" rx="5" fill="#D97706"/>
+  <text x="996" y="501" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">12.5%</text>
+  <text x="1178" y="501" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#B45309">← 极限省 87.5%，但细节易掉点</text>
+  <text x="974" y="532" class="sans" font-size="11.5" fill="#475569">• 压缩到极致，单份 K/V 难以兼顾多种不同语法/语义线索</text>
+  <text x="974" y="551" class="sans" font-size="11.5" fill="#64748B">• 多见于超极速或特定超小参数模型权衡</text>
+
+  <!-- ==================== BOTTOM DARK SUMMARY BANNER ==================== -->
+  <rect x="30" y="596" width="1340" height="48" rx="12" fill="#0F172A"/>
+  <text x="52" y="625" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">架构取舍：</text>
+  <text x="126" y="625" class="sans" font-size="13" fill="#CBD5E1">从 MHA 到 GQA，Q 头数与总维 D 不缩水、仅收缩 KV 头数，在不牺牲理解力的前提下把后续手机历史缓存账单直接打骨折</text>
+</svg>

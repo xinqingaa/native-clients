@@ -1,0 +1,53 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">参数沙盒</span>
+    <span class="widget-title">固定 8 个 Q 头，切换 MHA / GQA / MQA 观察映射与 K/V 账单</span>
+  </div>
+  <span class="gq-pill" id="gqPill">GQA · 4:1 分组共享</span>
+</div>
+
+<div class="gq-modes" role="group" aria-label="切换 KV 头数配置">
+  <button type="button" data-kv="8" aria-pressed="false">MHA · 8 Q : 8 KV（1:1）</button>
+  <button type="button" data-kv="4" aria-pressed="false">GQA · 8 Q : 4 KV（2:1）</button>
+  <button type="button" data-kv="2" aria-pressed="true">GQA · 8 Q : 2 KV（4:1 · 端侧主力）</button>
+  <button type="button" data-kv="1" aria-pressed="false">MQA · 8 Q : 1 KV（8:1）</button>
+</div>
+
+<div class="gq-stage">
+  <div class="gq-row-label">
+    <span>查询头 Q0–Q7（点击任意 Q 头查看它绑定的 KV 头与同组兄弟）</span>
+    <small>总维 D = 512 · 每头 d_head = 64</small>
+  </div>
+  <div class="gq-q-row" id="gqQRow"></div>
+  <svg class="gq-wires" id="gqWires" viewBox="0 0 680 78" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="gq-kv-row" id="gqKvRow"></div>
+</div>
+
+<div class="gq-bar-card">
+  <div class="gq-bar-head">
+    <span>每 Token 历史 K/V 份额（相对满血 MHA 基准）</span>
+    <b id="gqBarPct">25%（省下 75%）</b>
+  </div>
+  <div class="gq-track">
+    <div class="gq-fill" id="gqFill" style="width:25%"></div>
+  </div>
+</div>
+
+<div class="gq-readouts" aria-live="polite">
+  <div class="gq-metric gq-metric-hl">
+    <span>当前选中 Q 头归属</span>
+    <b id="gqStatMap">Q5 → KV1（同组 Q4–Q7）</b>
+  </div>
+  <div class="gq-metric">
+    <span>每 Token K/V 元素数</span>
+    <b id="gqStatElems">256 个</b>
+  </div>
+  <div class="gq-metric">
+    <span>单层 W_K + W_V 参数</span>
+    <b id="gqStatParams">131,072（W_Q 恒定 262,144）</b>
+  </div>
+</div>
+
+<div class="gq-note" id="gqNote" aria-live="polite"></div>
+
+<p class="widget-cap">教学模型规格（D = 512, H_q = 8, d_head = 64，与正文第 4 节对照表同源）。切换 KV 头数只收缩 K/V 投影宽度与每 Token 留存的 K/V 份额，8 个查询头视角与总维 D 始终不变。</p>

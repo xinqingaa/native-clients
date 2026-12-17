@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 680" width="1400" height="680" role="img" aria-labelledby="t-attn d-attn">
+  <title id="t-attn">缩放点积因果自注意力流向与 RoPE 相对位置旋转几何</title>
+  <desc id="d-attn">左半域展示通用因果自注意力计算流：输入经投影拆出 Q、K、V，仅 Q 和 K 施加 RoPE 旋转后做缩放点积生成 L×L 矩阵，经上三角负无穷因果遮罩封死未来位置、Softmax 变为行和百分之百权重，再加权混合未经旋转的 V 得到输出。右半域用双圆盘指针展示 RoPE 几何本质：绝对位置 (1,2) 与 (101,102) 旋转后的指针夹角严格同为 1θ，使点积天然感知相对位移。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <pattern id="mask-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#FEF2F2"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#FCA5A5" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="678" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">缩放点积因果自注意力流向与 RoPE 相对位置旋转几何</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">左侧：Q/K 算百分比权重并经因果墙锁死未来，再按权重融合内容 V；右侧：RoPE 通过旋转指针夹角注入相对距离</text>
+
+  <!-- ==================== LEFT PANEL: Causal Scaled Dot-Product Attention ==================== -->
+  <rect x="30" y="94" width="844" height="504" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="44" y="106" width="816" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="58" y="127" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">一、因果自注意力内部数据流（Q / K 管权重，V 管内容）</text>
+  <text x="846" y="127" text-anchor="end" class="mono" font-size="12" font-weight="700" fill="#1F6FEB">Softmax(Q·Kᵀ/√d_k + Mask) × V</text>
+
+  <!-- Input X on left -->
+  <rect x="48" y="256" width="88" height="100" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="92" y="286" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A">归一化</text>
+  <text x="92" y="306" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A">输入 X</text>
+  <text x="92" y="330" text-anchor="middle" class="mono" font-size="11" fill="#475569">(L, D)</text>
+
+  <!-- Fork to Q, K, V -->
+  <path d="M 136 286 L 154 286 L 154 196 L 176 196" fill="none" stroke="#1F6FEB" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <line x1="136" y1="306" x2="176" y2="306" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-a)"/>
+  <path d="M 136 326 L 154 326 L 154 452 L 176 452" fill="none" stroke="#0FA968" stroke-width="2.2" marker-end="url(#arr-g)"/>
+
+  <!-- Q Card -->
+  <rect x="182" y="156" width="142" height="80" rx="10" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.5"/>
+  <text x="253" y="179" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">Q · 查询单</text>
+  <text x="253" y="198" text-anchor="middle" class="sans" font-size="11" fill="#475569">我想找什么线索？</text>
+  <rect x="198" y="208" width="110" height="20" rx="10" fill="#1F6FEB"/>
+  <text x="253" y="222" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">↻ 施加 RoPE 旋转</text>
+
+  <!-- K Card -->
+  <rect x="182" y="266" width="142" height="80" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="253" y="289" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#92400E">K · 索引标签</text>
+  <text x="253" y="308" text-anchor="middle" class="sans" font-size="11" fill="#475569">我挂着什么标签？</text>
+  <rect x="198" y="318" width="110" height="20" rx="10" fill="#D97706"/>
+  <text x="253" y="332" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">↻ 施加 RoPE 旋转</text>
+
+  <!-- V Card -->
+  <rect x="182" y="412" width="142" height="80" rx="10" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="253" y="435" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#065F46">V · 干货内容</text>
+  <text x="253" y="454" text-anchor="middle" class="sans" font-size="11" fill="#475569">命中后递出什么？</text>
+  <rect x="198" y="464" width="110" height="20" rx="10" fill="#FFFFFF" stroke="#0FA968"/>
+  <text x="253" y="478" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#065F46">✕ 不施加 RoPE</text>
+
+  <!-- Arrows Q, K -> Masked Score Matrix -->
+  <path d="M 324 196 L 350 196 L 350 232 L 372 232" fill="none" stroke="#1F6FEB" stroke-width="2" marker-end="url(#arr-b)"/>
+  <path d="M 324 306 L 350 306 L 350 272 L 372 272" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- ===== L x L Causal Masked Score Grid ===== -->
+  <rect x="378" y="156" width="212" height="236" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="484" y="176" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">缩放打分 + 因果遮罩</text>
+  <text x="484" y="192" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">(Q · Kᵀ) / √d_k  [L × L]</text>
+
+  <!-- 4x4 Grid showing Lower Triangle Visible vs Upper Triangle -∞ Masked -->
+  <g transform="translate(414,214)">
+    <!-- Col headers (K) -->
+    <text x="19"  y="-4" text-anchor="middle" class="mono" font-size="10" fill="#64748B">K0</text>
+    <text x="57"  y="-4" text-anchor="middle" class="mono" font-size="10" fill="#64748B">K1</text>
+    <text x="95"  y="-4" text-anchor="middle" class="mono" font-size="10" fill="#64748B">K2</text>
+    <text x="133" y="-4" text-anchor="middle" class="mono" font-size="10" fill="#64748B">K3</text>
+    <!-- Row headers (Q) -->
+    <text x="-8" y="21"  text-anchor="end" class="mono" font-size="10" fill="#64748B">Q0</text>
+    <text x="-8" y="55"  text-anchor="end" class="mono" font-size="10" fill="#64748B">Q1</text>
+    <text x="-8" y="89"  text-anchor="end" class="mono" font-size="10" fill="#64748B">Q2</text>
+    <text x="-8" y="123" text-anchor="end" class="mono" font-size="10" fill="#64748B">Q3</text>
+
+    <!-- Row 0 -->
+    <rect x="2"   y="2"  width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="19"  y="21" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="40"  y="2"  width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="57"  y="21" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+    <rect x="78"  y="2"  width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="95"  y="21" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+    <rect x="116" y="2"  width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="133" y="21" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+
+    <!-- Row 1 -->
+    <rect x="2"   y="36" width="34" height="30" rx="4" fill="#BFDBFE" stroke="#2563EB"/>
+    <text x="19"  y="55" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="40"  y="36" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="57"  y="55" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="78"  y="36" width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="95"  y="55" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+    <rect x="116" y="36" width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="133" y="55" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+
+    <!-- Row 2 -->
+    <rect x="2"   y="70" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="19"  y="89" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="40"  y="70" width="34" height="30" rx="4" fill="#BFDBFE" stroke="#2563EB"/>
+    <text x="57"  y="89" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="78"  y="70" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="95"  y="89" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="116" y="70" width="34" height="30" rx="4" fill="url(#mask-hatch)" stroke="#F87171"/>
+    <text x="133" y="89" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">-∞</text>
+
+    <!-- Row 3 -->
+    <rect x="2"   y="104" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="19"  y="123" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="40"  y="104" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="57"  y="123" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="78"  y="104" width="34" height="30" rx="4" fill="#BFDBFE" stroke="#2563EB"/>
+    <text x="95"  y="123" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+    <rect x="116" y="104" width="34" height="30" rx="4" fill="#DBEAFE" stroke="#3B82F6"/>
+    <text x="133" y="123" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#1E3A8A">可见</text>
+  </g>
+  <text x="484" y="370" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#B91C1C">上三角 j &gt; i 全封死（禁看未来）</text>
+  <text x="484" y="385" text-anchor="middle" class="sans" font-size="10.5" fill="#475569">÷√d_k 防高维点积温差过大</text>
+
+  <!-- Arrow Score -> Softmax Weights -->
+  <line x1="590" y1="272" x2="626" y2="272" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-s)"/>
+  <text x="608" y="262" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#334155">Softmax</text>
+
+  <!-- ===== Softmax Weight Matrix A (Row-normalized 100%) ===== -->
+  <rect x="632" y="156" width="224" height="232" rx="12" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="744" y="177" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">注意力权重表 A [L × L]</text>
+  <text x="744" y="194" text-anchor="middle" class="sans" font-size="11" fill="#475569">每行之和严格 = 100%，未来 = 0%</text>
+
+  <!-- 4 rows of proportional stacked horizontal probability bars -->
+  <g transform="translate(650,214)">
+    <!-- Row 0: 100% on P0 -->
+    <text x="0" y="16" class="mono" font-size="10.5" fill="#475569">行0</text>
+    <rect x="28" y="4" width="152" height="18" rx="4" fill="#1F6FEB"/>
+    <text x="104" y="17" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#FFFFFF">100% 仅看自己</text>
+
+    <!-- Row 1: split across P0 + P1 -->
+    <text x="0" y="50" class="mono" font-size="10.5" fill="#475569">行1</text>
+    <rect x="28"  y="38" width="114" height="18" rx="3" fill="#1F6FEB"/>
+    <rect x="144" y="38" width="36"  height="18" rx="3" fill="#60A5FA"/>
+    <text x="85"  y="51" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">P0</text>
+    <text x="162" y="51" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">P1</text>
+
+    <!-- Row 2: split across P0 + P1 + P2 -->
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">行2</text>
+    <rect x="28"  y="72" width="54" height="18" rx="3" fill="#1F6FEB"/>
+    <rect x="84"  y="72" width="32" height="18" rx="3" fill="#60A5FA"/>
+    <rect x="118" y="72" width="62" height="18" rx="3" fill="#2563EB"/>
+    <text x="55"  y="85" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">P0</text>
+    <text x="100" y="85" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">P1</text>
+    <text x="149" y="85" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">P2</text>
+
+    <!-- Row 3: split across P0..P3 -->
+    <text x="0" y="118" class="mono" font-size="10.5" fill="#475569">行3</text>
+    <rect x="28"  y="106" width="44" height="18" rx="3" fill="#1F6FEB"/>
+    <rect x="74"  y="106" width="24" height="18" rx="3" fill="#60A5FA"/>
+    <rect x="100" y="106" width="44" height="18" rx="3" fill="#3B82F6"/>
+    <rect x="146" y="106" width="34" height="18" rx="3" fill="#2563EB"/>
+    <text x="50"  y="119" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#FFFFFF">P0</text>
+    <text x="86"  y="119" text-anchor="middle" class="mono" font-size="8.5" font-weight="700" fill="#FFFFFF">P1</text>
+    <text x="122" y="119" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#FFFFFF">P2</text>
+    <text x="163" y="119" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#FFFFFF">P3</text>
+  </g>
+  <text x="744" y="366" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#1E3A8A">仅由 Q 和 K 决定，与 V 无关</text>
+  <text x="744" y="381" text-anchor="middle" class="sans" font-size="10.5" fill="#475569">改 V 不会撼动这里任何一格百分比</text>
+
+  <!-- ===== Bottom row of Left Panel: Multiply A × V -> Output O ===== -->
+  <!-- Straight line from V rightwards to Multiply Circle -->
+  <line x1="324" y1="452" x2="528" y2="452" stroke="#0FA968" stroke-width="2.4" marker-end="url(#arr-g)"/>
+  <text x="426" y="443" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#065F46">原始干货 V 保持未旋转直达融合点</text>
+
+  <!-- Drop from A down to Multiply Circle -->
+  <path d="M 744 388 L 744 414 L 552 414 L 552 431" fill="none" stroke="#1F6FEB" stroke-width="2.2" marker-end="url(#arr-b)"/>
+
+  <!-- Multiply Circle -->
+  <circle cx="552" cy="452" r="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <text x="552" y="458" text-anchor="middle" class="sans" font-size="19" font-weight="700" fill="#0F172A">×</text>
+
+  <!-- Output O -->
+  <line x1="570" y1="452" x2="626" y2="452" stroke="#0F172A" stroke-width="2.4" marker-end="url(#arr-s)"/>
+  <rect x="632" y="418" width="224" height="68" rx="11" fill="#0F172A"/>
+  <text x="744" y="444" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">上下文融合输出 O = A × V</text>
+  <text x="744" y="466" text-anchor="middle" class="mono" font-size="11.5" fill="#93C5FD">Shape 回落为 (L, d_v)</text>
+
+  <!-- Key separation callout inside left panel bottom -->
+  <rect x="48" y="518" width="808" height="62" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="66" y="542" class="sans" font-size="12" font-weight="700" fill="#0F172A">两道关键因果边界：</text>
+  <text x="192" y="542" class="sans" font-size="12" fill="#334155">① 只改可见位置的 V → 权重 A 纹丝不动，输出 O 按比例变化；</text>
+  <text x="192" y="566" class="sans" font-size="12" fill="#334155">② 只改未来位置的 V → 因上三角权重严格为 0%，历史位置的输出绝对不受污染（奠定后续缓存复用基础）。</text>
+
+  <!-- ==================== RIGHT PANEL: RoPE Clock-Hand Geometry ==================== -->
+  <rect x="896" y="94" width="474" height="504" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="910" y="106" width="446" height="32" rx="8" fill="#FFFBEB"/>
+  <text x="924" y="127" class="sans" font-size="14" font-weight="700" fill="#92400E">二、RoPE 旋转位置编码：表盘指针直觉</text>
+
+  <!-- Dial 1: Near positions (m=1, n=2) -->
+  <rect x="914" y="152" width="438" height="174" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="932" y="176" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">场景甲：靠前相邻位置（m = 1 与 n = 2）</text>
+
+  <!-- Circle dial 1 centered at (998, 254), radius 46 with clean exterior labels -->
+  <g transform="translate(998,254)">
+    <circle cx="0" cy="0" r="46" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <line x1="-46" y1="0" x2="46" y2="0" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="0" y1="-46" x2="0" y2="46" stroke="#E2E8F0" stroke-width="1"/>
+    <!-- 30 deg & 60 deg clockwise from top (r=40 wedge, r=38 arrows) -->
+    <path d="M 0 0 L 20 -34.6 A 40 40 0 0 1 34.6 -20 Z" fill="#D1FAE5" opacity="0.9"/>
+    <path d="M 15 -26 A 30 30 0 0 1 26 -15" fill="none" stroke="#0FA968" stroke-width="2.2"/>
+    <line x1="0" y1="0" x2="20" y2="-35" stroke="#1F6FEB" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-b)"/>
+    <line x1="0" y1="0" x2="35" y2="-20" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-a)"/>
+    <circle cx="0" cy="0" r="3.8" fill="#0F172A"/>
+    <!-- Clean exterior labels outside radius 46 -->
+    <text x="26" y="-51" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#1F6FEB">Q(1θ)</text>
+    <text x="53" y="-17" text-anchor="start"  class="mono" font-size="10.5" font-weight="700" fill="#D97706">K(2θ)</text>
+    <text x="29" y="-33" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#059669">Δ</text>
+  </g>
+
+  <!-- Explanation right of Dial 1 -->
+  <g transform="translate(1100,200)">
+    <text x="0" y="16" class="sans" font-size="12" fill="#334155">• 位置 1 的 Q 顺时针转 <tspan class="mono" font-weight="700" fill="#1F6FEB">1θ</tspan></text>
+    <text x="0" y="40" class="sans" font-size="12" fill="#334155">• 位置 2 的 K 顺时针转 <tspan class="mono" font-weight="700" fill="#D97706">2θ</tspan></text>
+    <rect x="0" y="56" width="236" height="36" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/>
+    <text x="118" y="79" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">指针相对夹角 Δ = (2 − 1)θ = 1θ</text>
+  </g>
+
+  <!-- Dial 2: Far positions (m=101, n=102) -->
+  <rect x="914" y="338" width="438" height="174" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="932" y="362" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">场景乙：百格开外相邻位置（m = 101 与 n = 102）</text>
+
+  <!-- Circle dial 2 centered at (998, 434), radius 46, rotated to 195° and 225° clockwise from top -->
+  <g transform="translate(998,434)">
+    <circle cx="0" cy="0" r="46" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <line x1="-46" y1="0" x2="46" y2="0" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="0" y1="-46" x2="0" y2="46" stroke="#E2E8F0" stroke-width="1"/>
+    <!-- 195° clockwise: sin=-0.259, -cos=+0.966 -> r=40: (-10.4, 38.6) -->
+    <!-- 225° clockwise: sin=-0.707, -cos=+0.707 -> r=40: (-28.3, 28.3) -->
+    <path d="M 0 0 L -10.4 38.6 A 40 40 0 0 1 -28.3 28.3 Z" fill="#D1FAE5" opacity="0.9"/>
+    <path d="M -7.8 29.0 A 30 30 0 0 1 -21.2 21.2" fill="none" stroke="#0FA968" stroke-width="2.2"/>
+    <line x1="0" y1="0" x2="-10" y2="38" stroke="#1F6FEB" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-b)"/>
+    <line x1="0" y1="0" x2="-28" y2="28" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-a)"/>
+    <circle cx="0" cy="0" r="3.8" fill="#0F172A"/>
+    <!-- Clean exterior labels completely outside circle & arrows -->
+    <text x="-4"  y="62" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#1F6FEB">Q(101θ)</text>
+    <text x="-51" y="34" text-anchor="end"    class="mono" font-size="10" font-weight="700" fill="#D97706">K(102θ)</text>
+  </g>
+
+  <!-- Explanation right of Dial 2 -->
+  <g transform="translate(1100,386)">
+    <text x="0" y="16" class="sans" font-size="12" fill="#334155">• 绝对角度同步转过 <tspan class="mono" font-weight="700" fill="#0F172A">100θ</tspan></text>
+    <text x="0" y="40" class="sans" font-size="12" fill="#334155">• 向量点积只认长度与<tspan font-weight="700" fill="#065F46">两针夹角</tspan></text>
+    <rect x="0" y="56" width="236" height="36" rx="8" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.4"/>
+    <text x="118" y="79" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">夹角依然严格 Δ = 1θ（点积不变）</text>
+  </g>
+
+  <!-- Bottom note inside RoPE panel -->
+  <rect x="914" y="524" width="438" height="56" rx="10" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="930" y="546" class="sans" font-size="12" font-weight="700" fill="#92400E">多组快慢表盘协同：</text>
+  <text x="1044" y="546" class="sans" font-size="11.5" fill="#78350F">d_head 维拆成 d_head/2 对不同转速指针</text>
+  <text x="930" y="568" class="sans" font-size="11.5" fill="#78350F">高转速“秒针”捕捉近邻搭配 · 低转速“时针”追踪跨句远距关系</text>
+
+  <!-- ==================== BOTTOM DARK SUMMARY BANNER ==================== -->
+  <rect x="30" y="614" width="1340" height="48" rx="12" fill="#0F172A"/>
+  <text x="52" y="643" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">核心边界：</text>
+  <text x="126" y="643" class="sans" font-size="13" fill="#CBD5E1">RoPE 只旋 Q/K 让点积感知相对距离，不旋 V；因果遮罩把上三角压成 -∞，彻底阻断未来泄漏并锁定前文表示</text>
+</svg>
