@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t-loop d-loop">
+  <title id="t-loop">从输入到屏幕首字：Prefill、采样与 Decode 自回归生成总览</title>
+  <desc id="d-loop">端到端通用流程图展示大语言模型生成回答的双阶段闭环：用户输入经模板组装与分词进入阶段一 Prefill 并行计算全部 L 个位置（决定 TTFT，算力密集），在出口经温度缩放、截断与抽签采样出 1 个新 Token 并判断是否命中终止标记 EOS；未终止时一路向右推送输出（云端经 HTTP SSE，手机离线经本地回调与 UTF-8 拼字缓冲显示到屏幕），另一路沿底部绿色自回归回路拼回末尾进入阶段二 Decode 循环（每次仅算 1 个新 Token，决定 tok/s，带宽密集）。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0FA968"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="618" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">从输入到屏幕首字：Prefill、采样与 Decode 自回归生成总览</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">逐字蹦出源于底层自回归循环，而非 SSE 协议；Prefill（等首字）与 Decode（逐字吐）受制于完全不同的硬件瓶颈</text>
+
+  <!-- ==================== STAGE 0: Prompt & Tokenizer ==================== -->
+  <rect x="30" y="108" width="188" height="260" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="42" y="120" width="164" height="28" rx="7" fill="#F1F5F9"/>
+  <text x="124" y="139" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">1. 组装与分词</text>
+
+  <rect x="46" y="162" width="156" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="124" y="185" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#334155">对话模板 + 用户输入</text>
+  <text x="124" y="205" text-anchor="middle" class="sans" font-size="11" fill="#64748B">切分为 L 个 Token ID</text>
+
+  <!-- Token strip visual -->
+  <g transform="translate(46,236)">
+    <rect x="0"   y="0" width="28" height="24" rx="4" fill="#DBEAFE" stroke="#3B82F6"/><text x="14"  y="16" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#1E3A8A">t0</text>
+    <rect x="32"  y="0" width="28" height="24" rx="4" fill="#DBEAFE" stroke="#3B82F6"/><text x="46"  y="16" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#1E3A8A">t1</text>
+    <rect x="64"  y="0" width="28" height="24" rx="4" fill="#DBEAFE" stroke="#3B82F6"/><text x="78"  y="16" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#1E3A8A">t2</text>
+    <text x="108" y="16" text-anchor="middle" class="mono" font-size="11" fill="#64748B">···</text>
+    <rect x="122" y="0" width="34" height="24" rx="4" fill="#1F6FEB"/><text x="139" y="16" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">tL-1</text>
+  </g>
+  <text x="124" y="286" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">一次把整段历史</text>
+  <text x="124" y="305" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">打包送入阶段一</text>
+  <rect x="52" y="324" width="144" height="28" rx="7" fill="#EFF6FF"/>
+  <text x="124" y="342" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1F6FEB">批量长度 = L</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="218" y1="238" x2="254" y2="238" stroke="#1F6FEB" stroke-width="2.6" marker-end="url(#arr-b)"/>
+
+  <!-- ==================== STAGE 1: Prefill (Blue) ==================== -->
+  <rect x="260" y="108" width="280" height="260" rx="14" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.8"/>
+  <rect x="272" y="120" width="256" height="30" rx="8" fill="#1F6FEB"/>
+  <text x="400" y="140" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">2. 阶段一 · Prefill（预填充）</text>
+
+  <!-- Parallel L-row matrix visual -->
+  <rect x="276" y="162" width="248" height="122" rx="10" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="400" y="182" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">一次性并行算完所有 L 个输入</text>
+  <g transform="translate(292,194)">
+    <rect x="0" y="0"  width="216" height="15" rx="3" fill="#DBEAFE"/><text x="108" y="11" text-anchor="middle" class="mono" font-size="9.5" fill="#1E3A8A">Row 0 · 并行穿过 N 层 Transformer</text>
+    <rect x="0" y="19" width="216" height="15" rx="3" fill="#BFDBFE"/><text x="108" y="30" text-anchor="middle" class="mono" font-size="9.5" fill="#1E3A8A">Row 1 · 共享同一批权重矩阵 W</text>
+    <rect x="0" y="38" width="216" height="15" rx="3" fill="#93C5FD"/><text x="108" y="49" text-anchor="middle" class="mono" font-size="9.5" fill="#1E3A8A">··· 共 L 行并行矩阵乘 (GEMM) ···</text>
+    <rect x="0" y="57" width="216" height="15" rx="3" fill="#1F6FEB"/><text x="108" y="68" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#FFFFFF">Row L-1 → LM Head 导出首组 Logits</text>
+  </g>
+
+  <rect x="276" y="296" width="248" height="58" rx="9" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="400" y="318" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">决定指标：首字等待（TTFT）</text>
+  <text x="400" y="339" text-anchor="middle" class="sans" font-size="11.5" fill="#475569">物理瓶颈：芯片算力密集（随 L 猛涨）</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="540" y1="238" x2="582" y2="238" stroke="#D97706" stroke-width="2.6" marker-end="url(#arr-a)"/>
+
+  <!-- ==================== STAGE 2: Sampling Gate (Amber) ==================== -->
+  <rect x="588" y="108" width="322" height="260" rx="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+  <rect x="600" y="120" width="298" height="30" rx="8" fill="#D97706"/>
+  <text x="749" y="140" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">3. 采样出口与终止判定</text>
+
+  <!-- Funnel stages -->
+  <rect x="604" y="162" width="290" height="44" rx="8" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="749" y="181" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#92400E">Logits ÷ 温度 T → Softmax 转概率</text>
+  <text x="749" y="198" text-anchor="middle" class="sans" font-size="11" fill="#78350F">再经 Top-K / Top-P / Min-P 剪掉离谱长尾</text>
+
+  <line x1="749" y1="206" x2="749" y2="222" stroke="#D97706" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <rect x="604" y="226" width="290" height="38" rx="8" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="749" y="250" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#92400E">按随机种子抽签 → 选定 1 个新 Token ID</text>
+
+  <line x1="749" y1="264" x2="749" y2="282" stroke="#D97706" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- EOS Gate Box -->
+  <rect x="604" y="286" width="290" height="68" rx="9" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="749" y="309" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">闸门：采中 EOS 或撞长度上限？</text>
+  <rect x="618" y="320" width="120" height="24" rx="6" fill="#FEE2E2"/>
+  <text x="678" y="336" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#B91C1C">是 → 立即停嘴结束</text>
+  <rect x="752" y="320" width="128" height="24" rx="6" fill="#D1FAE5"/>
+  <text x="816" y="336" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#065F46">否 → 推送并回送循环</text>
+
+  <!-- ==================== STAGE 3: Autoregressive Decode Loop (Green Bottom Band) ==================== -->
+  <!-- Exit down from Sampling Gate into Decode Loop -->
+  <path d="M 816 368 L 816 456 L 780 456" fill="none" stroke="#0FA968" stroke-width="2.8" marker-end="url(#arr-g)"/>
+  <text x="830" y="420" class="sans" font-size="11" font-weight="700" fill="#065F46">拼回末尾</text>
+  <text x="830" y="436" class="sans" font-size="11" fill="#047857">循环喂入</text>
+
+  <!-- Decode Box -->
+  <rect x="260" y="400" width="514" height="136" rx="14" fill="#ECFDF5" stroke="#0FA968" stroke-width="2"/>
+  <rect x="274" y="412" width="486" height="30" rx="8" fill="#0FA968"/>
+  <text x="290" y="432" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">4. 阶段二 · Decode 自回归循环（每次只送 1 个新 Token）</text>
+  <text x="748" y="432" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#D1FAE5">Shape: (1, D)</text>
+
+  <g transform="translate(280,454)">
+    <rect x="0" y="0" width="142" height="68" rx="8" fill="#FFFFFF" stroke="#6EE7B7"/>
+    <text x="71" y="23" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#065F46">每次仅喂 1 个新字</text>
+    <text x="71" y="43" text-anchor="middle" class="sans" font-size="11" fill="#475569">复用前文历史状态</text>
+    <text x="71" y="59" text-anchor="middle" class="sans" font-size="10.5" fill="#059669">（下篇拆解 KV 缓存）</text>
+
+    <line x1="142" y1="34" x2="164" y2="34" stroke="#0FA968" stroke-width="2" marker-end="url(#arr-g)"/>
+
+    <rect x="170" y="0" width="304" height="68" rx="8" fill="#FFFFFF" stroke="#0FA968" stroke-width="1.4"/>
+    <text x="322" y="23" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#065F46">决定指标：后续吐字速度（tok/s）</text>
+    <text x="322" y="43" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">物理瓶颈：内存带宽密集（每吐 1 字重搬整套权重）</text>
+    <text x="322" y="60" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#059669">理论上限 ≈ 有效内存带宽 ÷ 模型权重体积</text>
+  </g>
+
+  <!-- Loop arrow from Decode back UP into Sampling Gate -->
+  <path d="M 556 400 L 556 382 L 664 382 L 664 372" fill="none" stroke="#0FA968" stroke-width="2.6" marker-end="url(#arr-g)"/>
+  <text x="546" y="388" text-anchor="end" class="sans" font-size="11" font-weight="700" fill="#065F46">产出下组 Logits ↻</text>
+
+  <!-- ==================== STAGE 4: Delivery & Streaming UI (Right Panel) ==================== -->
+  <!-- Arrow Sampling Gate -> Delivery -->
+  <line x1="910" y1="238" x2="958" y2="238" stroke="#334155" stroke-width="2.6" marker-end="url(#arr-s)"/>
+  <text x="934" y="226" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#334155">逐个推出</text>
+
+  <rect x="964" y="108" width="406" height="428" rx="14" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.6"/>
+  <rect x="976" y="120" width="382" height="30" rx="8" fill="#0F172A"/>
+  <text x="1167" y="140" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">5. 流式推送与屏幕显示（辨析 SSE）</text>
+
+  <!-- Delivery Channel Comparison: Cloud SSE vs On-Device Callback -->
+  <rect x="980" y="164" width="374" height="74" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="996" y="186" class="sans" font-size="12" font-weight="700" fill="#475569">云端 API 场景：经 HTTP SSE 跨网快递</text>
+  <text x="996" y="207" class="sans" font-size="11.5" fill="#64748B">SSE 只是传输协议；服务端把底层自回归循环每步</text>
+  <text x="996" y="225" class="sans" font-size="11.5" fill="#64748B">造出的 Token 包装成事件流推给前端</text>
+
+  <rect x="980" y="248" width="374" height="74" rx="10" fill="#ECFDF5" stroke="#0FA968" stroke-width="1.5"/>
+  <text x="996" y="270" class="sans" font-size="12" font-weight="700" fill="#065F46">手机端侧离线场景：无 HTTP、无 SSE！</text>
+  <text x="996" y="291" class="sans" font-size="11.5" fill="#047857">引擎在手机本机进程跑同一套自回归循环，每产 1 个</text>
+  <text x="996" y="309" class="sans" font-size="11.5" fill="#047857">Token 直接通过本地回调（如 Flow）推给 UI</text>
+
+  <line x1="1167" y1="322" x2="1167" y2="346" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- UTF-8 Streaming Buffer Box -->
+  <rect x="980" y="352" width="374" height="104" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="1167" y="374" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#92400E">词表反查 + UTF-8 多字节拼字缓冲</text>
+  <text x="996" y="397" class="sans" font-size="11.5" fill="#78350F">• 若首 Token 是隐藏控制符，屏幕暂时无字可画</text>
+  <text x="996" y="418" class="sans" font-size="11.5" fill="#78350F">• 若汉字被拆成 2–3 个字节 Token，必须攒齐再渲染</text>
+  <text x="996" y="439" class="sans" font-size="11.5" font-weight="700" fill="#B45309">→ 避免强行吐半截字节导致乱码，且“首 Token ≠ 首可见字”</text>
+
+  <line x1="1167" y1="456" x2="1167" y2="476" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- Screen bubble -->
+  <rect x="1014" y="482" width="306" height="40" rx="10" fill="#1F6FEB"/>
+  <text x="1167" y="507" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFF">屏幕上逐字浮现出可见回答</text>
+
+  <!-- ==================== BOTTOM DARK SUMMARY BANNER ==================== -->
+  <rect x="30" y="556" width="1340" height="46" rx="12" fill="#0F172A"/>
+  <text x="52" y="584" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">核心闭环：</text>
+  <text x="126" y="584" class="sans" font-size="13" fill="#CBD5E1">Prefill 并行吃进输入决首字（算力）→ 出口采样抽签定下字 → Decode 逐字回环决吐速（带宽）→ 本地回调经 UTF-8 缓冲刷屏</text>
+</svg>

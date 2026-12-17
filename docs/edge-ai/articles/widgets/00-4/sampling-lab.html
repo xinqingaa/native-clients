@@ -1,0 +1,73 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">调参沙盒</span>
+    <span class="widget-title">温度重塑与 Top-K / Top-P / Min-P 实时截断及模拟抽签</span>
+  </div>
+  <span class="sl-pill" id="slPill">T = 1.0 · 未截断</span>
+</div>
+
+<div class="sl-toolbar">
+  <div class="sl-row" role="group" aria-label="选择候选词分布预设">
+    <span class="sl-lbl">场景：</span>
+    <button type="button" data-preset="normal" aria-pressed="true">常规续写：海边吹来一阵___</button>
+    <button type="button" data-preset="peak" aria-pressed="false">极度自信尖峰：中国的首都是___</button>
+  </div>
+  <div class="sl-row" role="group" aria-label="选择截断剪刀">
+    <span class="sl-lbl">剪刀：</span>
+    <button type="button" data-filter="none" aria-pressed="true">无截断</button>
+    <button type="button" data-filter="topk" aria-pressed="false">Top-K（名额）</button>
+    <button type="button" data-filter="topp" aria-pressed="false">Top-P（累计面积）</button>
+    <button type="button" data-filter="minp" aria-pressed="false">Min-P（相对门槛）</button>
+  </div>
+</div>
+
+<div class="sl-sliders">
+  <div class="sl-ctrl">
+    <div class="sl-ctrl-h">
+      <label for="slTemp">温度 Temperature (T)</label>
+      <b id="slTempVal">1.0</b>
+    </div>
+    <input type="range" id="slTemp" min="0" max="2" step="0.1" value="1.0">
+  </div>
+  <div class="sl-ctrl">
+    <div class="sl-ctrl-h">
+      <label for="slParam" id="slParamLbl">截断参数（未启用）</label>
+      <b id="slParamVal">—</b>
+    </div>
+    <input type="range" id="slParam" min="1" max="6" step="1" value="3" disabled>
+  </div>
+</div>
+
+<div class="sl-stage">
+  <div class="sl-stage-h">
+    <span>6 个候选词（按 Logit 排序 · 实心=保留进抽签箱，虚灰=已斩掉）</span>
+    <small id="slThreshInfo">无截断：全部 6 词均可能被抽中</small>
+  </div>
+  <div class="sl-bars" id="slBars"></div>
+</div>
+
+<div class="sl-draw-bar">
+  <button type="button" class="sl-draw-btn is-primary" id="slDraw1">模拟抽签 1 次</button>
+  <button type="button" class="sl-draw-btn" id="slDraw20">连抽 20 次</button>
+  <button type="button" class="sl-draw-btn" id="slDrawClear">清空统计</button>
+  <div class="sl-draw-res" id="slDrawRes" aria-live="polite">点击左侧按钮模拟按当前转盘概率抽签</div>
+</div>
+
+<div class="sl-readouts" aria-live="polite">
+  <div class="sl-metric">
+    <span>保留候选词数</span>
+    <b id="slStatKept">6 / 6 个</b>
+  </div>
+  <div class="sl-metric" id="slNoiseBox">
+    <span>离谱/错误词合计概率</span>
+    <b id="slStatNoise">0.3%</b>
+  </div>
+  <div class="sl-metric sl-metric-hl">
+    <span>第 1 名抽中概率</span>
+    <b id="slStatTop1">微风 51.3%</b>
+  </div>
+</div>
+
+<div class="sl-note" id="slNote" aria-live="polite"></div>
+
+<p class="widget-cap">教学构造分布（与正文第 3 节与自检题 3 同源）。建议先切到“极度自信尖峰”并将温度拉到 1.8，再依次点击 Top-K、Top-P、Min-P，亲眼对比谁拦住了错误词。</p>

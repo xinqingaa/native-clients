@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 670" width="1400" height="670" role="img" aria-labelledby="t-samp d-samp">
+  <title id="t-samp">采样漏斗与 Top-K、Top-P、Min-P 三种截断几何对照</title>
+  <desc id="d-samp">上部展示从原始打分 Logits 经温度缩放重塑分布（低温尖峰、原样、高温拍平）再做截断过滤与概率转盘抽签的完整漏斗。下部三栏用几何切割线对比 Top-K（固定竖线切名额）、Top-P（按累计概率面积切刀）与 Min-P（按最高柱划相对水平门槛线，高温下依然干净斩断离谱长尾）。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="668" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">从原始打分到选出下一个字：温度重塑与三道截断剪刀</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">前向计算完全确定；随机性全部来自出口这三步：除以温度 T 重塑分布 → 截断剪掉长尾噪音 → 按面积转盘抽签</text>
+
+  <!-- ==================== TOP BAND: Sampling Funnel ==================== -->
+  <rect x="30" y="92" width="1340" height="186" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <!-- Step A: Raw Logits -->
+  <rect x="46" y="108" width="240" height="154" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="166" y="130" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A">1. 原始打分 Logits (z)</text>
+  <text x="166" y="148" text-anchor="middle" class="sans" font-size="11" fill="#64748B">可正可负，总和不为 100%</text>
+  <g transform="translate(66,162)">
+    <line x1="0" y1="62" x2="200" y2="62" stroke="#94A3B8" stroke-width="1.2"/>
+    <rect x="10"  y="12" width="22" height="50" rx="3" fill="#1F6FEB"/>
+    <rect x="40"  y="20" width="22" height="42" rx="3" fill="#3B82F6"/>
+    <rect x="70"  y="34" width="22" height="28" rx="3" fill="#60A5FA"/>
+    <rect x="100" y="46" width="22" height="16" rx="3" fill="#93C5FD"/>
+    <rect x="130" y="54" width="22" height="8"  rx="3" fill="#CBD5E1"/>
+    <!-- negative logit bar -->
+    <rect x="160" y="62" width="22" height="16" rx="3" fill="#F87171"/>
+    <text x="0" y="59" class="mono" font-size="9" fill="#64748B">0</text>
+    <text x="171" y="90" text-anchor="middle" class="sans" font-size="9.5" fill="#B91C1C">负分长尾</text>
+  </g>
+
+  <line x1="288" y1="185" x2="322" y2="185" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- Step B: Temperature Shaping (3 waveforms side-by-side) -->
+  <rect x="328" y="108" width="540" height="154" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4"/>
+  <text x="598" y="130" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#92400E">2. 除以温度 T 再过 Softmax（决定分布陡峭程度）</text>
+
+  <!-- T < 1 Steep -->
+  <rect x="344" y="142" width="160" height="108" rx="8" fill="#FFFFFF" stroke="#FDE68A"/>
+  <text x="424" y="160" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#1E3A8A">T &lt; 1（低温收紧）</text>
+  <g transform="translate(358,168)">
+    <line x1="0" y1="54" x2="132" y2="54" stroke="#E2E8F0"/>
+    <rect x="8"   y="4"  width="16" height="50" rx="2" fill="#1F6FEB"/>
+    <rect x="30"  y="34" width="16" height="20" rx="2" fill="#60A5FA"/>
+    <rect x="52"  y="48" width="16" height="6"  rx="2" fill="#BFDBFE"/>
+    <rect x="74"  y="52" width="16" height="2"  rx="2" fill="#E2E8F0"/>
+    <rect x="96"  y="53" width="16" height="1"  rx="2" fill="#E2E8F0"/>
+    <text x="66" y="72" text-anchor="middle" class="sans" font-size="10" fill="#475569">头部独大（T=0 贪心）</text>
+  </g>
+
+  <!-- T = 1 Original -->
+  <rect x="518" y="142" width="160" height="108" rx="8" fill="#FFFFFF" stroke="#FDE68A"/>
+  <text x="598" y="160" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#065F46">T = 1.0（原样分布）</text>
+  <g transform="translate(532,168)">
+    <line x1="0" y1="54" x2="132" y2="54" stroke="#E2E8F0"/>
+    <rect x="8"   y="14" width="16" height="40" rx="2" fill="#0FA968"/>
+    <rect x="30"  y="28" width="16" height="26" rx="2" fill="#34D399"/>
+    <rect x="52"  y="41" width="16" height="13" rx="2" fill="#6EE7B7"/>
+    <rect x="74"  y="48" width="16" height="6"  rx="2" fill="#A7F3D0"/>
+    <rect x="96"  y="51" width="16" height="3"  rx="2" fill="#D1FAE5"/>
+    <text x="66" y="72" text-anchor="middle" class="sans" font-size="10" fill="#475569">保持模型原始置信度</text>
+  </g>
+
+  <!-- T > 1 Flat -->
+  <rect x="692" y="142" width="160" height="108" rx="8" fill="#FFFFFF" stroke="#FCA5A5"/>
+  <text x="772" y="160" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#B91C1C">T &gt; 1（高温拍平）</text>
+  <g transform="translate(706,168)">
+    <line x1="0" y1="54" x2="132" y2="54" stroke="#E2E8F0"/>
+    <rect x="8"   y="26" width="16" height="28" rx="2" fill="#F59E0B"/>
+    <rect x="30"  y="31" width="16" height="23" rx="2" fill="#FBBF24"/>
+    <rect x="52"  y="37" width="16" height="17" rx="2" fill="#FCD34D"/>
+    <rect x="74"  y="42" width="16" height="12" rx="2" fill="#FDE68A"/>
+    <rect x="96"  y="45" width="16" height="9"  rx="2" fill="#EF4444"/>
+    <text x="66" y="72" text-anchor="middle" class="sans" font-size="10" font-weight="600" fill="#B91C1C">长尾抬高，易混入噪音</text>
+  </g>
+
+  <line x1="870" y1="185" x2="904" y2="185" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- Step C: Truncate + Roulette Wheel -->
+  <rect x="910" y="108" width="444" height="154" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+  <text x="1132" y="130" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#065F46">3. 截断剪尾 + 概率转盘抽签（受 Seed 控制）</text>
+
+  <!-- Roulette wheel visual metaphor -->
+  <g transform="translate(996,198)">
+    <circle cx="0" cy="0" r="46" fill="#FFFFFF" stroke="#0FA968" stroke-width="1.8"/>
+    <!-- 3 sectors: ~55%, ~33%, ~12% -->
+    <path d="M 0 0 L 0 -46 A 46 46 0 1 1 -14.2 43.7 Z" fill="#1F6FEB"/>
+    <path d="M 0 0 L -14.2 43.7 A 46 46 0 0 1 -31.5 -33.5 Z" fill="#0FA968"/>
+    <path d="M 0 0 L -31.5 -33.5 A 46 46 0 0 1 0 -46 Z" fill="#F59E0B"/>
+    <circle cx="0" cy="0" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <!-- Pointer needle at top -->
+    <polygon points="0,-54 -5,-44 5,-44" fill="#0F172A"/>
+  </g>
+
+  <g transform="translate(1062,156)">
+    <text x="0" y="18" class="sans" font-size="12" fill="#065F46">• 先用下方剪刀把不及格长尾清零</text>
+    <text x="0" y="42" class="sans" font-size="12" fill="#065F46">• 留下的词按比例重新凑满 <tspan class="mono" font-weight="700">100%</tspan></text>
+    <text x="0" y="66" class="sans" font-size="12" fill="#065F46">• 随机数落进哪块扇区就选哪个 ID</text>
+    <rect x="0" y="76" width="272" height="24" rx="6" fill="#FFFFFF" stroke="#6EE7B7"/>
+    <text x="136" y="92" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#047857">评测对比必须锁定 T = 0 或固定 Seed</text>
+  </g>
+
+  <!-- ==================== BOTTOM THREE COLUMNS: Top-K | Top-P | Min-P ==================== -->
+  <!-- Col width = 430, gap = 25 -> x = 30, 485, 940 -->
+
+  <!-- === COL 1: Top-K (Vertical Cut) === -->
+  <rect x="30" y="296" width="430" height="296" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="44" y="308" width="402" height="32" rx="8" fill="#EFF6FF"/>
+  <text x="58" y="329" class="sans" font-size="14" font-weight="700" fill="#1E3A8A">剪刀一：Top-K（固定名额竖线）</text>
+  <text x="434" y="329" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#1F6FEB">硬切前 K 名</text>
+
+  <!-- Chart with vertical cut line -->
+  <g transform="translate(64,362)">
+    <line x1="0" y1="126" x2="362" y2="126" stroke="#94A3B8" stroke-width="1.4"/>
+    <!-- 6 sorted bars (steep case where #1 is huge, #2-#6 are tiny!) -->
+    <rect x="14"  y="16"  width="42" height="110" rx="4" fill="#1F6FEB"/>
+    <rect x="70"  y="112" width="42" height="14"  rx="4" fill="#FCA5A5" stroke="#EF4444" stroke-dasharray="3 2"/>
+    <rect x="126" y="113" width="42" height="13"  rx="4" fill="#FCA5A5" stroke="#EF4444" stroke-dasharray="3 2"/>
+    <rect x="182" y="114" width="42" height="12"  rx="4" fill="#FCA5A5" stroke="#EF4444" stroke-dasharray="3 2"/>
+    <rect x="248" y="115" width="42" height="11"  rx="4" fill="#E2E8F0"/>
+    <rect x="304" y="116" width="42" height="10"  rx="4" fill="#E2E8F0"/>
+
+    <!-- Vertical red cut line after K=4 -->
+    <line x1="236" y1="6" x2="236" y2="136" stroke="#DC2626" stroke-width="2.4" stroke-dasharray="6 3"/>
+    <rect x="196" y="-4" width="80" height="20" rx="5" fill="#DC2626"/>
+    <text x="236" y="10" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">竖线 K = 4</text>
+
+    <text x="35"  y="142" text-anchor="middle" class="mono" font-size="10" fill="#1E3A8A">#1</text>
+    <text x="91"  y="142" text-anchor="middle" class="mono" font-size="10" fill="#B91C1C">#2</text>
+    <text x="147" y="142" text-anchor="middle" class="mono" font-size="10" fill="#B91C1C">#3</text>
+    <text x="203" y="142" text-anchor="middle" class="mono" font-size="10" fill="#B91C1C">#4</text>
+    <text x="269" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#5 弃</text>
+    <text x="325" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#6 弃</text>
+    <text x="147" y="98"  text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#B91C1C">尖峰时仍硬塞进噪音</text>
+  </g>
+
+  <text x="52" y="538" class="sans" font-size="12" fill="#334155">• 规则最死板：无论分布宽窄，一律只留前 K 根柱</text>
+  <text x="52" y="560" class="sans" font-size="12" fill="#64748B">• 缺点：模型极自信时放进错词；创意发散时又切太窄</text>
+
+  <!-- === COL 2: Top-P (Cumulative Area Cut) === -->
+  <rect x="485" y="296" width="430" height="296" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="499" y="308" width="402" height="32" rx="8" fill="#FFFBEB"/>
+  <text x="513" y="329" class="sans" font-size="14" font-weight="700" fill="#92400E">剪刀二：Top-P（累计概率面积）</text>
+  <text x="889" y="329" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#D97706">凑满 P% 落刀</text>
+
+  <g transform="translate(519,362)">
+    <!-- Shaded cumulative area region -->
+    <rect x="6" y="10" width="224" height="116" rx="8" fill="#FEF3C7" opacity="0.65"/>
+    <line x1="0" y1="126" x2="362" y2="126" stroke="#94A3B8" stroke-width="1.4"/>
+    <!-- Flattened high-T bars where #1 is ~68% so must pull in #2,#3,#4 to reach 90% -->
+    <rect x="14"  y="42"  width="42" height="84" rx="4" fill="#D97706"/>
+    <rect x="70"  y="102" width="42" height="24" rx="4" fill="#F59E0B"/>
+    <rect x="126" y="104" width="42" height="22" rx="4" fill="#F59E0B"/>
+    <rect x="182" y="106" width="42" height="20" rx="4" fill="#FCA5A5" stroke="#EF4444" stroke-dasharray="3 2"/>
+    <rect x="248" y="108" width="42" height="18" rx="4" fill="#E2E8F0"/>
+    <rect x="304" y="110" width="42" height="16" rx="4" fill="#E2E8F0"/>
+
+    <!-- Area bracket -->
+    <line x1="234" y1="6" x2="234" y2="136" stroke="#D97706" stroke-width="2.4" stroke-dasharray="6 3"/>
+    <rect x="70" y="-4" width="132" height="20" rx="5" fill="#D97706"/>
+    <text x="136" y="10" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">累计面积凑够 P%</text>
+
+    <text x="35"  y="142" text-anchor="middle" class="mono" font-size="10" fill="#92400E">#1</text>
+    <text x="91"  y="142" text-anchor="middle" class="mono" font-size="10" fill="#92400E">#2</text>
+    <text x="147" y="142" text-anchor="middle" class="mono" font-size="10" fill="#92400E">#3</text>
+    <text x="203" y="142" text-anchor="middle" class="mono" font-size="10" fill="#B91C1C">#4</text>
+    <text x="269" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#5 弃</text>
+    <text x="325" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#6 弃</text>
+    <text x="150" y="90"  text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#B45309">高温凑面积时易拖进长尾</text>
+  </g>
+
+  <text x="507" y="538" class="sans" font-size="12" fill="#334155">• 相比 Top-K 能自适应分布宽窄（核采样 Nucleus）</text>
+  <text x="507" y="560" class="sans" font-size="12" fill="#64748B">• 软肋：高温拍平时为凑够 90%，仍会拖进大批低分词</text>
+
+  <!-- === COL 3: Min-P (Horizontal Relative Threshold, Highlighted) === -->
+  <rect x="940" y="296" width="430" height="296" rx="16" fill="#FFFFFF" stroke="#0FA968" stroke-width="2.2"/>
+  <rect x="954" y="308" width="402" height="32" rx="8" fill="#0FA968"/>
+  <text x="968" y="329" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">剪刀三：Min-P（水平相对门槛线）</text>
+  <text x="1344" y="329" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#D1FAE5">端侧推荐</text>
+
+  <g transform="translate(974,362)">
+    <line x1="0" y1="126" x2="362" y2="126" stroke="#94A3B8" stroke-width="1.4"/>
+    <!-- Bars: #1 & #2 cleanly above horizontal threshold; #3-#6 cleanly below and cut! -->
+    <rect x="14"  y="24"  width="42" height="102" rx="4" fill="#0FA968"/>
+    <rect x="70"  y="62"  width="42" height="64"  rx="4" fill="#34D399"/>
+    <rect x="126" y="106" width="42" height="20"  rx="4" fill="#E2E8F0"/>
+    <rect x="182" y="110" width="42" height="16"  rx="4" fill="#E2E8F0"/>
+    <rect x="238" y="112" width="42" height="14"  rx="4" fill="#E2E8F0"/>
+    <rect x="294" y="115" width="42" height="11"  rx="4" fill="#E2E8F0"/>
+
+    <!-- Horizontal Green Threshold Line = min_p * p_max -->
+    <line x1="0" y1="96" x2="362" y2="96" stroke="#059669" stroke-width="2.6" stroke-dasharray="6 3"/>
+    <rect x="148" y="72" width="196" height="20" rx="5" fill="#059669"/>
+    <text x="246" y="86" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">门槛线 = Min-P × p_max</text>
+
+    <!-- Peak indicator -->
+    <text x="35"  y="16"  text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#065F46">p_max</text>
+    <text x="35"  y="142" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#065F46">#1 留</text>
+    <text x="91"  y="142" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#065F46">#2 留</text>
+    <text x="147" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#3 斩</text>
+    <text x="203" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#4 斩</text>
+    <text x="259" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#5 斩</text>
+    <text x="315" y="142" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">#6 斩</text>
+  </g>
+
+  <text x="962" y="538" class="sans" font-size="12" font-weight="600" fill="#065F46">• 门槛随最高概率动态升降，天然抗高温长尾污染</text>
+  <text x="962" y="560" class="sans" font-size="12" fill="#047857">• 自信时精准锁死好词，发散时自动放行多个强备选</text>
+
+  <!-- ==================== BOTTOM DARK SUMMARY BANNER ==================== -->
+  <rect x="30" y="608" width="1340" height="46" rx="12" fill="#0F172A"/>
+  <text x="52" y="636" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">调参直觉：</text>
+  <text x="126" y="636" class="sans" font-size="13" fill="#CBD5E1">信息提取/工具调用优先低温或贪心（T→0）；日常对话与创作搭配适度温度 + Min-P，兼顾表达流畅与防胡言乱语</text>
+</svg>

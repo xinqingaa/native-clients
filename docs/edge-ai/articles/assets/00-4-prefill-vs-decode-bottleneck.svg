@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 660" width="1400" height="660" role="img" aria-labelledby="t-bot d-bot">
+  <title id="t-bot">Prefill 算力密集 vs Decode 内存带宽密集的物理瓶颈对照</title>
+  <desc id="d-bot">左右双域对照同一套模型权重在 Prefill 与 Decode 两阶段的截然不同物理瓶颈。左侧 Prefill 仅搬运 1 次权重即可服务整队 L 个并行输入 Token（矩阵乘矩阵 GEMM），芯片算力满载，受制于算力（决定 TTFT）；右侧 Decode 每吐出 1 个新 Token 就必须重搬整套 GB 级权重（向量乘矩阵 GEMV），芯片大部分时间空等数据，受制于内存带宽（理论吐字上限约等于有效内存带宽除以权重体积）。</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1F6FEB"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="658" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" class="sans" font-size="21" font-weight="700" fill="#0F172A">为什么等首字慢和吐字慢是两码事？Prefill vs Decode 物理瓶颈对照</text>
+  <text x="32" y="70" class="sans" font-size="13.5" fill="#475569">跑的是同一套模型权重，但输入行数从 L 缩成 1 后，瓶颈立刻从“芯片算不过来”反转成“内存搬不过来”</text>
+
+  <!-- ==================== LEFT DOMAIN: Prefill (Compute-bound) ==================== -->
+  <rect x="30" y="94" width="656" height="494" rx="16" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.8"/>
+  <rect x="44" y="106" width="628" height="36" rx="9" fill="#1F6FEB"/>
+  <text x="60" y="129" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">阶段一 · Prefill（一口气读完整段输入）</text>
+  <text x="658" y="129" text-anchor="end" class="sans" font-size="12" font-weight="700" fill="#DBEAFE">计算密集 · 决定 TTFT</text>
+
+  <!-- Visual Metaphor: 1 Weight Haul -> Full Parallel Compute Workshop -->
+  <rect x="46" y="156" width="624" height="222" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+
+  <!-- Memory Tank on left -->
+  <rect x="64" y="182" width="124" height="168" rx="10" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.5"/>
+  <text x="126" y="208" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#1E3A8A">手机内存 LPDDR</text>
+  <rect x="78" y="224" width="96" height="72" rx="7" fill="#1F6FEB"/>
+  <text x="126" y="256" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">整套静态权重</text>
+  <text x="126" y="276" text-anchor="middle" class="mono" font-size="11" fill="#DBEAFE">W (GB 级)</text>
+  <text x="126" y="324" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">只需搬运 1 次</text>
+  <text x="126" y="341" text-anchor="middle" class="sans" font-size="10.5" fill="#475569">分摊给 L 个词复用</text>
+
+  <!-- Bandwidth Lane -->
+  <line x1="190" y1="260" x2="274" y2="260" stroke="#1F6FEB" stroke-width="4" marker-end="url(#arr-b)"/>
+  <rect x="196" y="228" width="74" height="22" rx="5" fill="#DBEAFE"/>
+  <text x="233" y="243" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#1E3A8A">搬 1 趟</text>
+  <text x="233" y="280" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">带宽车道</text>
+
+  <!-- Compute Workshop (Fully Lit!) -->
+  <rect x="282" y="172" width="372" height="190" rx="11" fill="#EFF6FF" stroke="#1F6FEB" stroke-width="1.8"/>
+  <text x="468" y="196" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#1E3A8A">芯片计算车间：矩阵 × 矩阵（GEMM）</text>
+  <text x="468" y="214" text-anchor="middle" class="mono" font-size="11" fill="#1F6FEB">输入 (L, D) × 权重 (D, D)  →  高算术强度</text>
+
+  <!-- 8 Active Cores all glowing blue -->
+  <g transform="translate(302,226)">
+    <rect x="0"   y="0"  width="76" height="32" rx="6" fill="#1F6FEB"/><text x="38"  y="20" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 1 满载</text>
+    <rect x="85"  y="0"  width="76" height="32" rx="6" fill="#1F6FEB"/><text x="123" y="20" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 2 满载</text>
+    <rect x="170" y="0"  width="76" height="32" rx="6" fill="#1F6FEB"/><text x="208" y="20" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 3 满载</text>
+    <rect x="255" y="0"  width="76" height="32" rx="6" fill="#1F6FEB"/><text x="293" y="20" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 4 满载</text>
+
+    <rect x="0"   y="40" width="76" height="32" rx="6" fill="#2563EB"/><text x="38"  y="60" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 5 满载</text>
+    <rect x="85"  y="40" width="76" height="32" rx="6" fill="#2563EB"/><text x="123" y="60" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 6 满载</text>
+    <rect x="170" y="40" width="76" height="32" rx="6" fill="#2563EB"/><text x="208" y="60" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 7 满载</text>
+    <rect x="255" y="40" width="76" height="32" rx="6" fill="#2563EB"/><text x="293" y="60" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">核心 8 满载</text>
+  </g>
+  <text x="468" y="324" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">整队 L 个输入位置并行复用同一批权重</text>
+  <text x="468" y="344" text-anchor="middle" class="sans" font-size="11" fill="#475569">每搬 1 字节权重能做几十到上千次乘加，算力彻底吃满</text>
+
+  <!-- Time Breakdown Bars (Proportional to L=64 benchmark: 50ms haul vs 640ms compute -> ~1:12.8; cap 400px -> 31px vs 400px!) -->
+  <rect x="46" y="392" width="624" height="178" rx="12" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="64" y="416" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">单次耗时拆解（以短输入量级示意，严格比例）</text>
+
+  <g transform="translate(64,432)">
+    <!-- Row 1: Memory Haul (31px out of 400px) -->
+    <text x="0" y="16" class="sans" font-size="11.5" font-weight="600" fill="#475569">权重搬运耗时</text>
+    <rect x="104" y="2" width="400" height="20" rx="5" fill="#F1F5F9"/>
+    <rect x="104" y="2" width="31"  height="20" rx="5" fill="#93C5FD"/>
+    <text x="145" y="16" class="sans" font-size="11" font-weight="600" fill="#64748B">仅搬 1 趟（很快被计算遮盖）</text>
+
+    <!-- Row 2: Compute Time (400px = 100% dominant) -->
+    <text x="0" y="50" class="sans" font-size="11.5" font-weight="700" fill="#1E3A8A">芯片计算耗时</text>
+    <rect x="104" y="36" width="400" height="20" rx="5" fill="#1F6FEB"/>
+    <text x="304" y="50" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">占绝对大头（输入 L 越长，耗时猛涨）</text>
+  </g>
+
+  <rect x="64" y="506" width="588" height="48" rx="8" fill="#EFF6FF"/>
+  <text x="80" y="527" class="sans" font-size="12" font-weight="700" fill="#1E3A8A">优化杠杆：输入越长 TTFT 越慢</text>
+  <text x="80" y="546" class="sans" font-size="11.5" fill="#334155">精简系统提示/上下文长度 L、复用历史前缀缓存，或切更强并行算力后端最立竿见影</text>
+
+  <!-- ==================== RIGHT DOMAIN: Decode (Memory-Bandwidth-bound) ==================== -->
+  <rect x="714" y="94" width="656" height="494" rx="16" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.8"/>
+  <rect x="728" y="106" width="628" height="36" rx="9" fill="#D97706"/>
+  <text x="744" y="129" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">阶段二 · Decode（每次只吐 1 个新字）</text>
+  <text x="1342" y="129" text-anchor="end" class="sans" font-size="12" font-weight="700" fill="#FEF3C7">内存带宽密集 · 决定 tok/s</text>
+
+  <!-- Visual Metaphor: Huge Full Weight Haul -> Almost Empty Compute Workshop -->
+  <rect x="730" y="156" width="624" height="222" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+
+  <!-- Memory Tank on left -->
+  <rect x="748" y="182" width="124" height="168" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="810" y="208" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#92400E">手机内存 LPDDR</text>
+  <rect x="762" y="224" width="96" height="72" rx="7" fill="#D97706"/>
+  <text x="810" y="256" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">整套静态权重</text>
+  <text x="810" y="276" text-anchor="middle" class="mono" font-size="11" fill="#FEF3C7">W (GB 级)</text>
+  <text x="810" y="324" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#B45309">每吐 1 字重搬 1 遍</text>
+  <text x="810" y="341" text-anchor="middle" class="sans" font-size="10.5" fill="#78350F">乘完 1 次就扔掉</text>
+
+  <!-- Bottlenecked Bandwidth Lane -->
+  <line x1="874" y1="260" x2="958" y2="260" stroke="#D97706" stroke-width="6" stroke-dasharray="10 4" marker-end="url(#arr-a)"/>
+  <rect x="878" y="226" width="78" height="22" rx="5" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="917" y="241" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#B45309">堵死车道!</text>
+  <text x="917" y="282" text-anchor="middle" class="sans" font-size="10.5" fill="#92400E">反复全量搬</text>
+
+  <!-- Compute Workshop (Mostly Idle!) -->
+  <rect x="966" y="172" width="372" height="190" rx="11" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+  <text x="1152" y="196" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#0F172A">芯片计算车间：向量 × 矩阵（GEMV）</text>
+  <text x="1152" y="214" text-anchor="middle" class="mono" font-size="11" fill="#D97706">输入 (1, D) × 权重 (D, D)  →  极低算术强度</text>
+
+  <!-- 1 Lit Core + 7 Idle Grey Cores! -->
+  <g transform="translate(986,226)">
+    <rect x="0"   y="0"  width="76" height="32" rx="6" fill="#D97706"/><text x="38"  y="20" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">仅 1 行活</text>
+    <rect x="85"  y="0"  width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="123" y="20" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+    <rect x="170" y="0"  width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="208" y="20" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+    <rect x="255" y="0"  width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="293" y="20" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+
+    <rect x="0"   y="40" width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="38"  y="60" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+    <rect x="85"  y="40" width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="123" y="60" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+    <rect x="170" y="40" width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="208" y="60" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+    <rect x="255" y="40" width="76" height="32" rx="6" fill="#E2E8F0" stroke="#CBD5E1" stroke-dasharray="3 2"/><text x="293" y="60" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">干等数据</text>
+  </g>
+  <text x="1152" y="324" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#B45309">车间的算力远超所需，绝大部分时间在空等搬运</text>
+  <text x="1152" y="344" text-anchor="middle" class="sans" font-size="11" fill="#475569">哪怕芯片算力再翻 10 倍，内存车道不加宽也吐不快</text>
+
+  <!-- Time Breakdown Bars (Strict 5:1 proportional: 50ms haul = 400px vs 10ms compute = 80px!) -->
+  <rect x="730" y="392" width="624" height="178" rx="12" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="748" y="416" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">单步耗时拆解（搬运占全程 vs 计算占 1/5，严格 5:1 比例）</text>
+
+  <g transform="translate(748,432)">
+    <!-- Row 1: Memory Haul (400px = 100% bottleneck) -->
+    <text x="0" y="16" class="sans" font-size="11.5" font-weight="700" fill="#92400E">权重搬运耗时</text>
+    <rect x="104" y="2" width="400" height="20" rx="5" fill="#D97706"/>
+    <text x="304" y="16" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">占满全程（锁死每步最低耗时）</text>
+
+    <!-- Row 2: Compute Time (exact 1/5 = 80px) + Idle Gap (320px = 80%) -->
+    <text x="0" y="50" class="sans" font-size="11.5" font-weight="600" fill="#475569">芯片计算耗时</text>
+    <rect x="104" y="36" width="400" height="20" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="4 2"/>
+    <rect x="104" y="36" width="80"  height="20" rx="5" fill="#64748B"/>
+    <text x="144" y="50" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#FFFFFF">20% 干活</text>
+    <text x="344" y="50" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#94A3B8">← 剩余 80% 时间算力单元空转干等</text>
+  </g>
+
+  <rect x="748" y="506" width="588" height="48" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="764" y="527" class="mono" font-size="12.5" font-weight="700" fill="#92400E">死上限公式：tok/s 上限 ≈ 手机有效内存带宽 ÷ 模型权重体积</text>
+  <text x="764" y="546" class="sans" font-size="11.5" fill="#78350F">缩小模型参数量或压低量化位宽（砍小搬运体积），是拉升吐字速度最直接的抓手</text>
+
+  <!-- ==================== BOTTOM DARK SUMMARY BANNER ==================== -->
+  <rect x="30" y="602" width="1340" height="46" rx="12" fill="#0F172A"/>
+  <text x="52" y="630" class="sans" font-size="13.5" font-weight="700" fill="#F8FAFC">排障口诀：</text>
+  <text x="126" y="630" class="sans" font-size="13" fill="#CBD5E1">长输入等首字慢 → 查 Prefill 与输入长度 L（算力）；短问首字快但吐字卡死 → 查 Decode 权重体积与内存带宽（搬运）</text>
+</svg>

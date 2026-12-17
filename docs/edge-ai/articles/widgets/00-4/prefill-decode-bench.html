@@ -1,0 +1,73 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">瓶颈沙盒</span>
+    <span class="widget-title">Prefill（算力）vs Decode（带宽）理论耗时与吞吐拐点估算</span>
+  </div>
+  <span class="pd-pill" id="pdPill">双瓶颈分家</span>
+</div>
+
+<div class="pd-presets" role="group" aria-label="选择典型对比场景">
+  <button type="button" data-scene="base" aria-pressed="true">短问基准 (L=64, 2GB)</button>
+  <button type="button" data-scene="long" aria-pressed="false">长文档 16× (L=1024)</button>
+  <button type="button" data-scene="big" aria-pressed="false">模型翻倍 (6B, 4GB)</button>
+  <button type="button" data-scene="old" aria-pressed="false">低带宽旧机 (20 GB/s)</button>
+</div>
+
+<div class="pd-sliders">
+  <div class="pd-ctrl">
+    <div class="pd-ctrl-h"><label for="pdLen">输入长度 L（Token 数）</label><b id="pdLenVal">64</b></div>
+    <input type="range" id="pdLen" min="16" max="2048" step="16" value="64">
+  </div>
+  <div class="pd-ctrl">
+    <div class="pd-ctrl-h"><label for="pdSize">模型权重体积（约 4 位）</label><b id="pdSizeVal">2.0 GB（~3.0B）</b></div>
+    <input type="range" id="pdSize" min="1.0" max="6.0" step="0.5" value="2.0">
+  </div>
+  <div class="pd-ctrl">
+    <div class="pd-ctrl-h"><label for="pdBw">手机有效内存带宽</label><b id="pdBwVal">40 GB/s</b></div>
+    <input type="range" id="pdBw" min="15" max="80" step="5" value="40">
+  </div>
+  <div class="pd-ctrl">
+    <div class="pd-ctrl-h"><label for="pdComp">芯片有效持续算力</label><b id="pdCompVal">600 GFLOP/s</b></div>
+    <input type="range" id="pdComp" min="150" max="1800" step="50" value="600">
+  </div>
+</div>
+
+<div class="pd-stage">
+  <div class="pd-card pd-card-pre">
+    <div class="pd-card-h">
+      <span>阶段一 · Prefill（并行吃进 L 词）</span>
+      <span class="pd-tag" id="pdPreTag">算力密集</span>
+    </div>
+    <div class="pd-big" id="pdTtft">640 ms</div>
+    <div class="pd-sub">理论首字计算下界（TTFT 估算）</div>
+    <div class="pd-bar-row">
+      <div class="pd-bar-lbl"><span>权重搬运（仅 1 趟）</span><b id="pdPreMemTxt">50 ms</b></div>
+      <div class="pd-track"><div class="pd-fill is-mem" id="pdPreMemBar" style="width:8%"></div></div>
+    </div>
+    <div class="pd-bar-row">
+      <div class="pd-bar-lbl"><span>芯片并行计算</span><b id="pdPreCmpTxt">640 ms</b></div>
+      <div class="pd-track"><div class="pd-fill is-cmp" id="pdPreCmpBar" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div class="pd-card pd-card-dec">
+    <div class="pd-card-h">
+      <span>阶段二 · Decode（每次仅吐 1 字）</span>
+      <span class="pd-tag is-warm" id="pdDecTag">带宽密集</span>
+    </div>
+    <div class="pd-big is-warm" id="pdTps">20.0 tok/s</div>
+    <div class="pd-sub" id="pdDecSub">单步约 50 ms · 算力空闲约 80%</div>
+    <div class="pd-bar-row">
+      <div class="pd-bar-lbl"><span>权重全量重搬（每步）</span><b id="pdDecMemTxt">50 ms</b></div>
+      <div class="pd-track"><div class="pd-fill is-warm" id="pdDecMemBar" style="width:100%"></div></div>
+    </div>
+    <div class="pd-bar-row">
+      <div class="pd-bar-lbl"><span>芯片单字计算</span><b id="pdDecCmpTxt">10 ms</b></div>
+      <div class="pd-track"><div class="pd-fill is-cmp" id="pdDecCmpBar" style="width:20%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="pd-note" id="pdNote" aria-live="polite"></div>
+
+<p class="widget-cap">理想屋顶线理论估算（与正文第 2 节公式同源：按每 GB 4 位权重对应约 1.5B 参数、主干线性层每 Token 约 2N 次运算计，暂未计入超长上下文 KV 读取、反量化及热降频开销，非真机实测）。试着把“芯片有效持续算力”拉满，观察两阶段截然不同的反应。</p>
