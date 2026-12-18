@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t0 d0">
+  <title id="t0">量化压缩全链路总览：离线分块压缩、端侧省带宽搬运与运行时反量化权衡</title>
+  <desc id="d0">三阶段全景图：左侧展示训练出厂的高精度浮点权重经分块定尺离线压缩为低位宽整数与块头元数据；中间展示压缩后的模型如何同时跨过手机内存门与 Decode 带宽门；右侧展示运行时芯片读取量化块后必须先拆包反量化或走整数点积指令，以及带宽收益与解包代价的拉锯边界。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-w{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="618" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">量化压缩全链路总览：离线分块落盘 → 手机省带宽搬运 → 运行时反量化算账</text>
+  <text x="36" y="66" class="sub">量化用「可控的有损近似 + 块头尺子」换取 70% 以上的体积与搬运减负，但最终速度取决于带宽红利与解包算力的博弈</text>
+
+  <!-- === STAGE 1: OFFLINE QUANTIZATION === -->
+  <rect x="34" y="90" width="404" height="428" rx="14" class="card"/>
+  <rect x="34" y="90" width="404" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="52" y="110" width="76" height="24" rx="12" class="pill-b"/>
+  <text x="90" y="126" text-anchor="middle" class="mono" fill="#2c5aa0">阶段 1</text>
+  <text x="140" y="127" class="h2-b">离线分块压缩（出厂前做一次）</text>
+
+  <!-- Original FP16 Weight Matrix -->
+  <rect x="54" y="152" width="364" height="74" rx="10" fill="#f0f6ff" stroke="#9ec0f0"/>
+  <text x="70" y="174" class="lbl" fill="#1e3a8a">高精度出厂浮点权重（FP16 / BF16）</text>
+  <!-- 4 continuous cells -->
+  <rect x="70" y="186" width="78" height="28" rx="5" fill="#ffffff" stroke="#8cb3ea"/>
+  <text x="109" y="204" text-anchor="middle" class="mono" fill="#1e3a8a">2 字节小数</text>
+  <rect x="154" y="186" width="78" height="28" rx="5" fill="#ffffff" stroke="#8cb3ea"/>
+  <text x="193" y="204" text-anchor="middle" class="mono" fill="#1e3a8a">2 字节小数</text>
+  <rect x="238" y="186" width="78" height="28" rx="5" fill="#ffffff" stroke="#8cb3ea"/>
+  <text x="277" y="204" text-anchor="middle" class="mono" fill="#1e3a8a">2 字节小数</text>
+  <rect x="322" y="186" width="80" height="28" rx="5" fill="#fdecef" stroke="#d64555"/>
+  <text x="362" y="204" text-anchor="middle" class="mono" fill="#c23342">少数离群值</text>
+
+  <!-- Down arrow -->
+  <line x1="236" y1="228" x2="236" y2="262" stroke="#2c5aa0" stroke-width="2" marker-end="url(#arr-b)"/>
+  <text x="250" y="249" class="soft">按组切块 → 各自定尺 → 取整落盘</text>
+
+  <!-- Quantized Blocks -->
+  <rect x="54" y="268" width="364" height="142" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="290" class="lbl">打包为「块头尺子 + 紧凑低位宽整数」</text>
+
+  <!-- Block 1 -->
+  <rect x="70" y="302" width="78" height="36" rx="6" class="pill-w"/>
+  <text x="109" y="319" text-anchor="middle" class="mono" fill="#9a4e1c">块头 Scale</text>
+  <text x="109" y="332" text-anchor="middle" class="soft">独立细刻度</text>
+  <rect x="152" y="302" width="250" height="36" rx="6" class="pill-t"/>
+  <text x="277" y="324" text-anchor="middle" class="mono" fill="#006d64">第 1 组紧凑整数（如 32 个 4-bit）</text>
+
+  <!-- Block 2 -->
+  <rect x="70" y="346" width="78" height="36" rx="6" class="pill-r"/>
+  <text x="109" y="363" text-anchor="middle" class="mono" fill="#c23342">块头 Scale</text>
+  <text x="109" y="376" text-anchor="middle" class="soft">隔离离群值</text>
+  <rect x="152" y="346" width="250" height="36" rx="6" fill="#eef4fb" stroke="#7aa7e8"/>
+  <text x="277" y="368" text-anchor="middle" class="mono" fill="#1e3a8a">第 2 组紧凑整数（不波及相邻块）</text>
+
+  <text x="236" y="402" text-anchor="middle" class="soft">真实平均位宽 = 纯整数位宽 + 块头分摊税（因此 4-bit 实占 &gt; 4.0 bit）</text>
+
+  <!-- Bottom note S1 -->
+  <rect x="54" y="424" width="364" height="76" rx="10" fill="#f0f6ff" stroke="#c3d9f7"/>
+  <text x="70" y="448" class="lbl" fill="#1e3a8a">有损但可控的秘密：</text>
+  <text x="70" y="469" class="body">• 小组各自配尺，把极少数离群值关进单间</text>
+  <text x="70" y="488" class="body">• 敏感层（词表/输出头）可保留更高位宽（混合精度）</text>
+
+  <!-- Arrow S1 -> S2 -->
+  <line x1="440" y1="304" x2="478" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- === STAGE 2: MOBILE MEMORY & BANDWIDTH GAIN === -->
+  <rect x="484" y="90" width="432" height="428" rx="14" class="card"/>
+  <rect x="484" y="90" width="432" height="8" rx="4" fill="#006d64"/>
+  <rect x="502" y="110" width="76" height="24" rx="12" class="pill-t"/>
+  <text x="540" y="126" text-anchor="middle" class="mono" fill="#006d64">阶段 2</text>
+  <text x="590" y="127" class="h2-t">端侧双重减负（内存门 + 带宽门）</text>
+
+  <!-- Proportional Volume Comparison Box -->
+  <rect x="504" y="152" width="392" height="160" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="520" y="176" class="lbl">同一模型体积与每步搬运量等比收缩（比例尺对齐）</text>
+
+  <!-- Bar 1: FP16 (100% = 280px) -->
+  <text x="520" y="205" class="mono" fill="#475569">FP16</text>
+  <rect x="580" y="191" width="280" height="22" rx="4" fill="#cbd5e1" stroke="#94a3b8"/>
+  <text x="720" y="206" text-anchor="middle" class="mono" fill="#1e293b">100%（手机装不下）</text>
+
+  <!-- Bar 2: Q8_0 (53% = 149px) -->
+  <text x="520" y="239" class="mono" fill="#1e3a8a">Q8_0</text>
+  <rect x="580" y="225" width="140" height="22" rx="4" fill="#2c5aa0"/>
+  <rect x="720" y="225" width="9" height="22" rx="2" fill="#d97706"/>
+  <text x="738" y="240" class="soft">~53%（近乎无损）</text>
+
+  <!-- Bar 3: Q4_K_M (30.3% = 85px: 75px + 10px) -->
+  <text x="520" y="273" class="mono" fill="#006d64">Q4_K_M</text>
+  <rect x="580" y="259" width="70" height="22" rx="4" fill="#006d64"/>
+  <rect x="650" y="259" width="15" height="22" rx="2" fill="#d97706"/>
+  <text x="674" y="274" class="lbl" fill="#006d64">~30%（端侧主力甜点）</text>
+
+  <!-- Legend for bar segments -->
+  <rect x="580" y="290" width="12" height="10" rx="2" fill="#006d64"/>
+  <text x="598" y="299" class="soft">纯低位宽权重</text>
+  <rect x="692" y="290" width="12" height="10" rx="2" fill="#d97706"/>
+  <text x="710" y="299" class="soft">块头尺子 + 敏感层提档开销</text>
+
+  <!-- Two Gate Cards -->
+  <rect x="504" y="328" width="392" height="78" rx="10" fill="#ddf3ed" stroke="#85cfc0"/>
+  <text x="520" y="352" class="lbl" fill="#006d64">收益 ① 跨过手机内存门（防系统 LMK 强杀）</text>
+  <text x="520" y="373" class="body">压缩态直接常驻手机内存，空出空间留给 KV-Cache、</text>
+  <text x="520" y="392" class="body">Prefill 临时计算工作区与 App 自身运行时</text>
+
+  <rect x="504" y="420" width="392" height="80" rx="10" fill="#eef6ff" stroke="#b3cef2"/>
+  <text x="520" y="444" class="lbl" fill="#1e3a8a">收益 ② 跨过 Decode 带宽门（逐字吐字翻倍提速）</text>
+  <text x="520" y="465" class="body">每吐 1 字仍须全扫权重，但内存条只运压缩后的小块，</text>
+  <text x="520" y="484" class="body">搬运数据量砍掉 ~70%，理论吐字上限提升约 3 倍</text>
+
+  <!-- Arrow S2 -> S3 -->
+  <line x1="918" y1="304" x2="956" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- === STAGE 3: RUNTIME DEQUANT & TRADEOFF === -->
+  <rect x="962" y="90" width="404" height="428" rx="14" class="card"/>
+  <rect x="962" y="90" width="404" height="8" rx="4" fill="#d97706"/>
+  <rect x="980" y="110" width="76" height="24" rx="12" class="pill-w"/>
+  <text x="1018" y="126" text-anchor="middle" class="mono" fill="#9a4e1c">阶段 3</text>
+  <text x="1068" y="127" class="h2-w">芯片内解包反量化与速度拐点</text>
+
+  <!-- Compute flow inside chip -->
+  <rect x="982" y="152" width="364" height="174" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <text x="998" y="176" class="lbl" fill="#9a4e1c">进入寄存器后：必须先拆包还原或走专用整数指令</text>
+
+  <rect x="998" y="190" width="150" height="48" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1073" y="211" text-anchor="middle" class="mono" fill="#334155">读入压缩块</text>
+  <text x="1073" y="228" text-anchor="middle" class="soft">位宽越低 搬运越省</text>
+
+  <line x1="1150" y1="214" x2="1186" y2="214" stroke="#b45309" stroke-width="2" marker-end="url(#arr-w)"/>
+
+  <rect x="1192" y="190" width="138" height="48" rx="7" class="pill-w"/>
+  <text x="1261" y="211" text-anchor="middle" class="mono" fill="#9a4e1c">拆包 / 乘 Scale</text>
+  <text x="1261" y="228" text-anchor="middle" class="soft">碎位越复杂 算力越重</text>
+
+  <line x1="1261" y1="240" x2="1261" y2="266" stroke="#b45309" stroke-width="2" marker-end="url(#arr-w)"/>
+
+  <rect x="998" y="272" width="332" height="40" rx="7" fill="#ffffff" stroke="#006d64" stroke-width="1.3"/>
+  <text x="1164" y="297" text-anchor="middle" class="lbl" fill="#006d64">与激活向量做乘加累加 → 输出近似结果</text>
+
+  <!-- Two Warning Boxes -->
+  <rect x="982" y="342" width="364" height="72" rx="10" class="pill-w"/>
+  <text x="998" y="366" class="lbl" fill="#9a4e1c">反直觉 ①：位宽更低 ≠ 一定更快</text>
+  <text x="998" y="387" class="body">跨字节 2/3-bit 拆包与查表耗掉大量算力，</text>
+  <text x="998" y="405" class="body">Prefill 易变慢，Decode 也可能反超带宽收益</text>
+
+  <rect x="982" y="426" width="364" height="74" rx="10" class="pill-r"/>
+  <text x="998" y="450" class="lbl" fill="#c23342">反直觉 ②：权重静态压 vs KV 在线压</text>
+  <text x="998" y="471" class="body">KV-Cache 每步边写边压、每字实时全扫反量化；</text>
+  <text x="998" y="489" class="body">q8_0 甜点极稳，q4_0 易在精确数字/检索上掉点</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="542" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="574" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="574" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">量化靠「分组定尺隔离离群值」保智商，靠「压缩态搬运」省内存与带宽；唯有把块头税、解包算力与硬件指令对齐一并算清，才选得出手机甜点档。</text>
+</svg>

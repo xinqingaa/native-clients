@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 630" width="1400" height="630" role="img" aria-labelledby="t1 d1">
+  <title id="t1">刻度尺几何直觉：对称 vs 非对称映射与离群值分组隔离对照</title>
+  <desc id="d1">左右分域几何图：左侧对比对称量化（零点居中，偏斜分布浪费半边刻度）与非对称量化（起点对齐最小值，铺满全部整数格）；右侧对比全局共尺量化被单颗离群值拉爆刻度导致普通权重集体坍缩到零点，与分组量化将离群值关进独立小块后普通块立刻恢复精细刻度的反差。</desc>
+  <defs>
+    <marker id="arr-t2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-r2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#c23342"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="628" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">刻度尺几何直觉：如何不浪费刻度，又不让单颗离群值毁掉整组精度？</text>
+  <text x="36" y="66" class="sub">左图解决「分布偏斜时浪费半把尺子」的问题；右图解决「少数极大离群值把整组刻度拉粗」的精度雪崩</text>
+
+  <!-- === LEFT PANEL: SYMMETRIC VS ASYMMETRIC === -->
+  <rect x="34" y="90" width="600" height="438" rx="14" class="card"/>
+  <rect x="34" y="90" width="600" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="54" y="112" width="84" height="24" rx="12" class="pill-b"/>
+  <text x="96" y="128" text-anchor="middle" class="mono" fill="#2c5aa0">尺度利用</text>
+  <text x="150" y="129" class="h2-b">对称量化 vs 非对称量化（面对偏斜数据）</text>
+
+  <!-- Sub-card A: Symmetric -->
+  <rect x="54" y="152" width="560" height="162" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="72" y="176" class="lbl" fill="#1e3a8a">对称量化（0 必须居中，仅存 1 个 Scale）</text>
+  <rect x="432" y="160" width="164" height="22" rx="11" class="pill-w"/>
+  <text x="514" y="175" text-anchor="middle" class="mono" fill="#9a4e1c">单侧分布浪费 50% 格</text>
+
+  <!-- Axis Symmetric: x=94 to x=574 (width 480, center 334 = 0) -->
+  <!-- Wasted negative zone -->
+  <rect x="94" y="206" width="240" height="30" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+  <text x="214" y="225" text-anchor="middle" class="soft">负数刻度全部闲置浪费</text>
+  <!-- Active positive zone -->
+  <rect x="334" y="206" width="240" height="30" rx="5" fill="#eaf1fc" stroke="#8cb3ea"/>
+  <!-- Axis line -->
+  <line x1="94" y1="248" x2="574" y2="248" stroke="#475569" stroke-width="2"/>
+  <!-- Ticks -7..+7 (15 ticks across 480px -> step 34.28px) -->
+  <g stroke="#64748b" stroke-width="1.5">
+    <line x1="94" y1="242" x2="94" y2="254"/>
+    <line x1="128" y1="244" x2="128" y2="252"/>
+    <line x1="163" y1="244" x2="163" y2="252"/>
+    <line x1="197" y1="244" x2="197" y2="252"/>
+    <line x1="231" y1="244" x2="231" y2="252"/>
+    <line x1="266" y1="244" x2="266" y2="252"/>
+    <line x1="300" y1="244" x2="300" y2="252"/>
+    <line x1="334" y1="238" x2="334" y2="258" stroke="#16242f" stroke-width="2.2"/>
+    <line x1="368" y1="244" x2="368" y2="252"/>
+    <line x1="403" y1="244" x2="403" y2="252"/>
+    <line x1="437" y1="244" x2="437" y2="252"/>
+    <line x1="471" y1="244" x2="471" y2="252"/>
+    <line x1="506" y1="244" x2="506" y2="252"/>
+    <line x1="540" y1="244" x2="540" y2="252"/>
+    <line x1="574" y1="242" x2="574" y2="254"/>
+  </g>
+  <text x="94" y="272" text-anchor="middle" class="mono" fill="#94a3b8">-qmax</text>
+  <text x="334" y="272" text-anchor="middle" class="mono" fill="#16242f">0</text>
+  <text x="574" y="272" text-anchor="middle" class="mono" fill="#1e3a8a">+qmax</text>
+  <!-- Sample dots in positive range -->
+  <circle cx="386" cy="248" r="5.5" fill="#2c5aa0"/>
+  <circle cx="430" cy="248" r="5.5" fill="#2c5aa0"/>
+  <circle cx="484" cy="248" r="5.5" fill="#2c5aa0"/>
+  <circle cx="566" cy="248" r="5.5" fill="#2c5aa0"/>
+  <text x="72" y="298" class="body">还原只需 1 次乘法：<tspan class="mono" fill="#1e3a8a">w' = q × Scale</tspan>（最简单快，但偏斜数据时刻度稀疏）</text>
+
+  <!-- Sub-card B: Asymmetric -->
+  <rect x="54" y="330" width="560" height="178" rx="10" fill="#f0faf7" stroke="#85cfc0"/>
+  <text x="72" y="354" class="lbl" fill="#006d64">非对称量化（把全部整数格精准铺满 [min, max]）</text>
+  <rect x="444" y="338" width="152" height="22" rx="11" class="pill-t"/>
+  <text x="520" y="353" text-anchor="middle" class="mono" fill="#006d64">100% 刻度全吃满</text>
+
+  <!-- Active full range band -->
+  <rect x="94" y="384" width="480" height="30" rx="5" fill="#ddf3ed" stroke="#006d64" stroke-width="1.2"/>
+  <text x="334" y="403" text-anchor="middle" class="mono" fill="#006d64">同样 4-bit，刻度密度翻倍，半格舍入误差直接砍半以上</text>
+
+  <!-- Axis Asymmetric: 16 dense ticks across 480px (step 32px) -->
+  <line x1="94" y1="428" x2="574" y2="428" stroke="#006d64" stroke-width="2"/>
+  <g stroke="#006d64" stroke-width="1.5">
+    <line x1="94" y1="420" x2="94" y2="436" stroke-width="2.2"/>
+    <line x1="126" y1="423" x2="126" y2="433"/>
+    <line x1="158" y1="423" x2="158" y2="433"/>
+    <line x1="190" y1="423" x2="190" y2="433"/>
+    <line x1="222" y1="423" x2="222" y2="433"/>
+    <line x1="254" y1="423" x2="254" y2="433"/>
+    <line x1="286" y1="423" x2="286" y2="433"/>
+    <line x1="318" y1="423" x2="318" y2="433"/>
+    <line x1="350" y1="423" x2="350" y2="433"/>
+    <line x1="382" y1="423" x2="382" y2="433"/>
+    <line x1="414" y1="423" x2="414" y2="433"/>
+    <line x1="446" y1="423" x2="446" y2="433"/>
+    <line x1="478" y1="423" x2="478" y2="433"/>
+    <line x1="510" y1="423" x2="510" y2="433"/>
+    <line x1="542" y1="423" x2="542" y2="433"/>
+    <line x1="574" y1="420" x2="574" y2="436" stroke-width="2.2"/>
+  </g>
+  <text x="94" y="452" text-anchor="middle" class="mono" fill="#006d64">min (q=0)</text>
+  <text x="574" y="452" text-anchor="middle" class="mono" fill="#006d64">max (q=15)</text>
+  <!-- Spread sample dots -->
+  <circle cx="102" cy="428" r="5.5" fill="#006d64"/>
+  <circle cx="222" cy="428" r="5.5" fill="#006d64"/>
+  <circle cx="382" cy="428" r="5.5" fill="#006d64"/>
+  <circle cx="566" cy="428" r="5.5" fill="#006d64"/>
+
+  <text x="72" y="479" class="body">还原：<tspan class="mono" fill="#006d64">w' = min + q × Scale</tspan>（或零点形式 <tspan class="mono" fill="#006d64">(q - z) × Scale</tspan>）</text>
+  <text x="72" y="498" class="soft">代价：每组除了 Scale 多存一个偏移量，还原多 1 次加法</text>
+
+  <!-- === RIGHT PANEL: OUTLIER CATASTROPHE VS GROUP-WISE === -->
+  <rect x="656" y="90" width="710" height="438" rx="14" class="card"/>
+  <rect x="656" y="90" width="710" height="8" rx="4" fill="#006d64"/>
+  <rect x="676" y="112" width="84" height="24" rx="12" class="pill-r"/>
+  <text x="718" y="128" text-anchor="middle" class="mono" fill="#c23342">精度破局</text>
+  <text x="772" y="129" class="h2-t">全局共尺被离群值拉爆 vs 分组量化隔离救场</text>
+
+  <!-- Top box: Global quantization disaster -->
+  <rect x="676" y="152" width="670" height="162" rx="10" fill="#fff7f8" stroke="#f0b6be"/>
+  <text x="694" y="176" class="lbl" fill="#c23342">× 全张量共用 1 把大尺子：单颗离群值逼迫刻度暴涨 10 倍</text>
+
+  <!-- Number line spanning -huge to +huge, ordinary cluster squashed around 0 -->
+  <line x1="704" y1="234" x2="1316" y2="234" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Coarse ticks -->
+  <g stroke="#cbd5e1" stroke-width="1.5">
+    <line x1="704" y1="226" x2="704" y2="242"/>
+    <line x1="791" y1="228" x2="791" y2="240"/>
+    <line x1="879" y1="228" x2="879" y2="240"/>
+    <line x1="966" y1="228" x2="966" y2="240"/>
+    <line x1="1010" y1="222" x2="1010" y2="246" stroke="#16242f" stroke-width="2.2"/>
+    <line x1="1054" y1="228" x2="1054" y2="240"/>
+    <line x1="1141" y1="228" x2="1141" y2="240"/>
+    <line x1="1229" y1="228" x2="1229" y2="240"/>
+    <line x1="1316" y1="226" x2="1316" y2="242"/>
+  </g>
+  <!-- Squashed ordinary cluster at 0 -->
+  <rect x="980" y="216" width="60" height="36" rx="8" fill="#fdecef" stroke="#c23342" stroke-width="1.6"/>
+  <circle cx="994" cy="234" r="4" fill="#2c5aa0"/>
+  <circle cx="1002" cy="234" r="4" fill="#2c5aa0"/>
+  <circle cx="1009" cy="234" r="4" fill="#2c5aa0"/>
+  <circle cx="1017" cy="234" r="4" fill="#2c5aa0"/>
+  <circle cx="1025" cy="234" r="4" fill="#2c5aa0"/>
+  <!-- Outlier far right -->
+  <circle cx="1310" cy="234" r="7.5" fill="#c23342"/>
+
+  <!-- Annotations -->
+  <line x1="1010" y1="214" x2="968" y2="198" stroke="#c23342" stroke-width="1.5"/>
+  <text x="962" y="195" text-anchor="middle" class="mono" fill="#c23342">99% 普通权重全挤在 0 附近 → 集体抹零！</text>
+  <line x1="1310" y1="224" x2="1288" y2="202" stroke="#c23342" stroke-width="1.5"/>
+  <text x="1332" y="195" text-anchor="end" class="mono" fill="#c23342">1 颗离群值拉爆全局 Scale</text>
+
+  <text x="694" y="274" class="body">刻度粗到极点：离群值自身还原零误差，但所有精细波动全部丢失，模型立刻“变傻”</text>
+  <text x="694" y="296" class="soft">（整张矩阵 99% 的正常权重被迫给 1% 离群值陪葬）</text>
+
+  <!-- Down arrow -->
+  <line x1="1011" y1="316" x2="1011" y2="338" stroke="#006d64" stroke-width="2.2" marker-end="url(#arr-t2)"/>
+
+  <!-- Bottom box: Group-wise block isolation -->
+  <rect x="676" y="344" width="670" height="164" rx="10" fill="#f0faf7" stroke="#85cfc0"/>
+  <text x="694" y="368" class="lbl" fill="#006d64">✓ 分组块量化（Group-wise）：每 32 个权重切一格，各自配独立小尺子</text>
+
+  <!-- Group 1 (Rescued) -->
+  <rect x="694" y="384" width="194" height="82" rx="9" fill="#ffffff" stroke="#006d64" stroke-width="1.5"/>
+  <rect x="704" y="394" width="174" height="22" rx="5" class="pill-t"/>
+  <text x="791" y="409" text-anchor="middle" class="mono" fill="#006d64">普通块 A · 精细 Scale</text>
+  <!-- Fine ruler inside Block A -->
+  <line x1="712" y1="438" x2="870" y2="438" stroke="#006d64" stroke-width="1.8"/>
+  <circle cx="724" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="764" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="814" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="858" cy="438" r="4.2" fill="#006d64"/>
+  <text x="791" y="458" text-anchor="middle" class="soft" fill="#006d64">细节 100% 满血保留</text>
+
+  <!-- Group 2 (Rescued) -->
+  <rect x="904" y="384" width="194" height="82" rx="9" fill="#ffffff" stroke="#006d64" stroke-width="1.5"/>
+  <rect x="914" y="394" width="174" height="22" rx="5" class="pill-t"/>
+  <text x="1001" y="409" text-anchor="middle" class="mono" fill="#006d64">普通块 B · 精细 Scale</text>
+  <line x1="922" y1="438" x2="1080" y2="438" stroke="#006d64" stroke-width="1.8"/>
+  <circle cx="936" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="980" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="1024" cy="438" r="4.2" fill="#006d64"/>
+  <circle cx="1066" cy="438" r="4.2" fill="#006d64"/>
+  <text x="1001" y="458" text-anchor="middle" class="soft" fill="#006d64">完全不受邻块波及</text>
+
+  <!-- Group 3 (Quarantined Outlier) -->
+  <rect x="1114" y="384" width="214" height="82" rx="9" fill="#fff7f8" stroke="#d64555" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <rect x="1124" y="394" width="194" height="22" rx="5" class="pill-r"/>
+  <text x="1221" y="409" text-anchor="middle" class="mono" fill="#c23342">含离群块 C · 单间关押</text>
+  <line x1="1132" y1="438" x2="1310" y2="438" stroke="#c23342" stroke-width="1.8"/>
+  <circle cx="1172" cy="438" r="3.8" fill="#64748b"/>
+  <circle cx="1182" cy="438" r="3.8" fill="#64748b"/>
+  <circle cx="1302" cy="438" r="6.5" fill="#c23342"/>
+  <text x="1221" y="458" text-anchor="middle" class="soft" fill="#c23342">影响被锁死在本组小块内</text>
+
+  <text x="694" y="494" class="body">权衡：切块越细抗离群越强，但每块多存 1 把块头 Scale → 块头分摊税越高（32 格 4-bit 实占 4.50 bpw）</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="552" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="584" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="584" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">现代 4-bit 量化不靠魔法，靠两件几何手艺——「非对称对齐」不浪费半边刻度，「分组切块」把离群值关进单间救活 99% 的普通权重。</text>
+</svg>

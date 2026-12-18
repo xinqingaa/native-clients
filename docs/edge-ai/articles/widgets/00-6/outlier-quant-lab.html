@@ -1,0 +1,69 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">反例沙盒</span>
+    <span class="widget-title">离群值如何拉垮刻度，以及分组量化与非对称映射救场</span>
+  </div>
+  <button type="button" class="zoom-btn" id="qReset">恢复默认</button>
+</div>
+
+<div class="q-presets" role="group" aria-label="一键切换量化反例预设">
+  <button type="button" class="q-pbtn" data-qpreset="normal">1. 正常无离群 (+0.70)</button>
+  <button type="button" class="q-pbtn" data-qpreset="disaster" aria-pressed="true">2. 注入 10× 离群值 (+7.00 · 全局崩溃)</button>
+  <button type="button" class="q-pbtn" data-qpreset="grouped">3. 分组量化救场 (G=4 隔离)</button>
+  <button type="button" class="q-pbtn" data-qpreset="int8">4. 切到 INT8 细刻度</button>
+  <button type="button" class="q-pbtn" data-qpreset="skew">5. 偏斜全正数 · 非对称救场</button>
+</div>
+
+<div class="q-controls">
+  <div class="q-ctrl-group">
+    <span class="q-ctrl-lbl">量化位宽</span>
+    <div class="q-seg" role="group" aria-label="切换量化位宽">
+      <button type="button" id="qBit4" aria-pressed="true">INT4 (16 格)</button>
+      <button type="button" id="qBit8" aria-pressed="false">INT8 (256 格)</button>
+    </div>
+  </div>
+  <div class="q-ctrl-group">
+    <span class="q-ctrl-lbl">映射方式</span>
+    <div class="q-seg" role="group" aria-label="切换对称或非对称量化">
+      <button type="button" id="qSym" aria-pressed="true">对称 (仅 Scale)</button>
+      <button type="button" id="qAsym" aria-pressed="false">非对称 (Scale+偏移)</button>
+    </div>
+  </div>
+  <div class="q-ctrl-group">
+    <span class="q-ctrl-lbl">分组方式</span>
+    <div class="q-seg" role="group" aria-label="切换全组共尺或分组量化">
+      <button type="button" id="qGrp8" aria-pressed="true">全局共尺 (G=8)</button>
+      <button type="button" id="qGrp4" aria-pressed="false">分 2 组 (G=4)</button>
+    </div>
+  </div>
+</div>
+
+<div class="q-slider-row">
+  <div class="flex between">
+    <label for="qOutlier">拖动第 8 个权重（索引 7）模拟离群值放大</label>
+    <output id="qOutlierOut" for="qOutlier"></output>
+  </div>
+  <input type="range" id="qOutlier" min="0.7" max="12.0" step="0.1" value="7.0">
+</div>
+
+<div class="q-stage" id="qRulerStage" role="img" aria-label="量化数轴对比：原值、整数格点与还原值"></div>
+
+<div class="q-legend">
+  <span><i class="ql-orig"></i>实心点：原始浮点权重 w</span>
+  <span><i class="ql-rec"></i>空心圈：反量化还原值 w'</span>
+  <span><i class="ql-out"></i>红点：第 8 项离群值</span>
+  <span><i class="ql-zero"></i>红框卡片：普通权重被抹零 (q = 0)</span>
+</div>
+
+<div class="q-cards" id="qCards"></div>
+
+<div class="q-readouts">
+  <div class="q-stat"><span>前 7 项普通权重平均误差</span><strong id="qMae7">–</strong></div>
+  <div class="q-stat"><span>普通权重被抹零数</span><strong id="qZeroCnt">–</strong></div>
+  <div class="q-stat"><span>刻度间距 Scale（第1组 / 第2组）</span><strong id="qScaleOut">–</strong></div>
+  <div class="q-stat"><span>尺子元数据数量</span><strong id="qRulerCnt">–</strong></div>
+</div>
+
+<div class="q-note" id="qNote" aria-live="polite"></div>
+
+<p class="widget-cap">教学构造 8 元素微缩数组（与正文第 2 节算例同源）：切换“注入离群值”与“分 2 组 (G=4)”可直观核对普通权重为何坍缩归零又如何恢复；真实引擎多按 32 权重为一组。</p>

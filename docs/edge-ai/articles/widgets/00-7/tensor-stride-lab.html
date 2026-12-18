@@ -1,0 +1,59 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">交互沙盒</span>
+    <span class="widget-title">3×4 矩阵到线性内存：步长（Stride）、零拷贝转置与切片连续性</span>
+  </div>
+  <button type="button" class="zoom-btn" id="tsReset">恢复默认</button>
+</div>
+
+<div class="ts-toolbar">
+  <div class="ts-ctrl">
+    <span class="ts-ctrl-lbl">张量视图 / 操作模式</span>
+    <div class="segment ts-seg" role="group" aria-label="切换张量视图模式">
+      <button type="button" data-tsmode="orig" aria-pressed="true">① 原矩阵 3×4</button>
+      <button type="button" data-tsmode="tview" aria-pressed="false">② 零拷贝转置 4×3</button>
+      <button type="button" data-tsmode="tcopy" aria-pressed="false">③ 连续复制转置 4×3</button>
+      <button type="button" data-tsmode="slice" aria-pressed="false">④ 隔列切片 2×2 (起点 5)</button>
+    </div>
+  </div>
+  <div class="ts-ctrl">
+    <span class="ts-ctrl-lbl">元素位宽 (elem_bytes)</span>
+    <div class="segment ts-seg" role="group" aria-label="切换元素字节宽度">
+      <button type="button" data-tsbytes="1" aria-pressed="false">INT8 (1 B)</button>
+      <button type="button" data-tsbytes="2" aria-pressed="true">FP16 (2 B)</button>
+      <button type="button" data-tsbytes="4" aria-pressed="false">FP32 (4 B)</button>
+    </div>
+  </div>
+</div>
+
+<div class="ts-stage">
+  <div class="ts-panel">
+    <div class="flex between ts-panel-head">
+      <strong>逻辑二维视角（点击任意格子寻址）</strong>
+      <span class="ts-meta" id="tsShapeMeta"></span>
+    </div>
+    <div class="ts-matrix-wrap">
+      <div class="ts-matrix" id="tsMatrix"></div>
+    </div>
+  </div>
+
+  <div class="ts-panel">
+    <div class="flex between ts-panel-head">
+      <strong>物理一维内存条（12 个连续槽位）</strong>
+      <span class="ts-buf-badge" id="tsBufBadge"></span>
+    </div>
+    <div class="ts-mem-grid" id="tsMemGrid"></div>
+    <div class="ts-scan-line" id="tsScanLine"></div>
+  </div>
+</div>
+
+<div class="ts-formula" id="tsFormula" aria-live="polite"></div>
+
+<div class="readouts ts-readouts" aria-live="polite">
+  <div><b id="tsCurCoord">–</b>当前选中逻辑格</div>
+  <div><b id="tsElemOff">–</b>物理元素偏移</div>
+  <div><b id="tsByteOff">–</b>距基址字节偏移</div>
+  <div id="tsContBox"><b id="tsContVal">–</b>算子连续性检查</div>
+</div>
+
+<p class="widget-cap">对应正文第 4 节 4 步推演：先点原矩阵的 (1, 2)（数值 6，偏移 6），再切到「② 零拷贝转置」看底层内存条完全不动且 (2, 1) 仍落在原偏移 6；切「③ 连续复制转置」则另开 Buffer #1 且数值 6 搬到偏移 7；切「④ 隔列切片」可验证文末第 3 题。</p>

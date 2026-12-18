@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 630" width="1400" height="630" role="img" aria-labelledby="t1 d1">
+  <title id="t1">传统 read 全量拷贝 vs mmap 零拷贝映射，以及 VSS、RSS、PSS 内存口径对照</title>
+  <desc id="d1">左右对照图：左侧对比传统 read 需经页缓存再拷贝到私有匿名堆造成双份占用和慢启动，与 mmap 直接映射虚拟地址并零拷贝共享只读文件页；右侧用分层水位条清晰区分 VSS 虚拟空间、RSS 物理常驻、PSS 按比例分摊与不可丢弃的匿名脏页。</desc>
+  <defs>
+    <marker id="arr-b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-t2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-r2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#c23342"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="628" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">为什么 2 GiB 模型能秒开？mmap 零拷贝按需缺页 vs 传统 read()，以及内存口径拆解</text>
+  <text x="36" y="66" class="sub">左侧解释加载速度与系统回收机制的本质差异；右侧把 Android 内存监控里容易混淆的 VSS、RSS 与 PSS 彻底拆开</text>
+
+  <!-- === LEFT PANEL: READ() VS MMAP() === -->
+  <rect x="34" y="90" width="710" height="438" rx="14" class="card"/>
+  <rect x="34" y="90" width="710" height="8" rx="4" fill="#006d64"/>
+  <rect x="54" y="112" width="84" height="24" rx="12" class="pill-t"/>
+  <text x="96" y="128" text-anchor="middle" class="mono" fill="#006d64">加载路径</text>
+  <text x="150" y="129" class="h2-t">传统 read() 全量拷贝 vs mmap() 零拷贝映射</text>
+
+  <!-- Path A: read() -->
+  <rect x="54" y="152" width="670" height="162" rx="10" fill="#fff7f8" stroke="#f0b6be"/>
+  <text x="72" y="176" class="lbl" fill="#c23342">路径 A：传统 read() —— 死等全量读盘 + 二次拷贝进私有匿名堆</text>
+
+  <rect x="74" y="196" width="136" height="58" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="142" y="220" text-anchor="middle" class="mono" fill="#334155">手机闪存 UFS</text>
+  <text x="142" y="240" text-anchor="middle" class="soft">.gguf 原文件</text>
+
+  <line x1="212" y1="225" x2="262" y2="225" stroke="#c23342" stroke-width="2" marker-end="url(#arr-r2)"/>
+  <text x="237" y="216" text-anchor="middle" class="soft">读盘</text>
+
+  <rect x="268" y="196" width="166" height="58" rx="8" fill="#fff4df" stroke="#d97706"/>
+  <text x="351" y="220" text-anchor="middle" class="mono" fill="#9a4e1c">内核页缓存副本</text>
+  <text x="351" y="240" text-anchor="middle" class="soft">Page Cache（第 1 份）</text>
+
+  <line x1="436" y1="225" x2="492" y2="225" stroke="#c23342" stroke-width="2" marker-end="url(#arr-r2)"/>
+  <text x="464" y="216" text-anchor="middle" class="mono" fill="#c23342">CPU 拷贝</text>
+
+  <rect x="498" y="196" width="206" height="58" rx="8" class="pill-r"/>
+  <text x="601" y="220" text-anchor="middle" class="mono" fill="#c23342">进程私有匿名堆（第 2 份）</text>
+  <text x="601" y="240" text-anchor="middle" class="soft">脏页无法丢弃，直接逼近 LMK</text>
+
+  <text x="72" y="282" class="body">后果：① 启动必须等全部权重拷完（数秒卡顿）；② 内存紧张时私有堆权重无法静默回收</text>
+  <text x="72" y="302" class="soft">（仅在极少数需要立刻全部锁进内存、或底层不支持 mmap 的特殊介质场景使用）</text>
+
+  <!-- Path B: mmap() -->
+  <rect x="54" y="330" width="670" height="178" rx="10" fill="#f0faf7" stroke="#85cfc0"/>
+  <text x="72" y="354" class="lbl" fill="#006d64">路径 B：mmap() —— 秒建虚拟映射 + 按需缺页零拷贝共享只读文件页</text>
+
+  <rect x="74" y="376" width="136" height="58" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="142" y="400" text-anchor="middle" class="mono" fill="#334155">手机闪存 UFS</text>
+  <text x="142" y="420" text-anchor="middle" class="soft">.gguf 原文件</text>
+
+  <line x1="212" y1="405" x2="274" y2="405" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t2)"/>
+  <text x="243" y="395" text-anchor="middle" class="mono" fill="#006d64">按需缺页</text>
+
+  <rect x="280" y="376" width="204" height="58" rx="8" class="pill-t"/>
+  <text x="382" y="400" text-anchor="middle" class="mono" fill="#006d64">干净只读文件页（唯一 1 份）</text>
+  <text x="382" y="420" text-anchor="middle" class="soft">内核页缓存即物理内存本体</text>
+
+  <line x1="538" y1="405" x2="488" y2="405" stroke="#006d64" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-t2)"/>
+  <text x="513" y="395" text-anchor="middle" class="soft">页表直指</text>
+
+  <rect x="542" y="376" width="162" height="58" rx="8" fill="#eaf1fc" stroke="#2c5aa0"/>
+  <text x="623" y="400" text-anchor="middle" class="mono" fill="#1e3a8a">进程虚拟地址段</text>
+  <text x="623" y="420" text-anchor="middle" class="soft">零拷贝直接寻址读取</text>
+
+  <text x="72" y="464" class="body">收益：① 加载毫秒级返回；② 全程零复制；③ 后台内存告急时内核可<tspan font-weight="700" fill="#006d64">静默回收文件页</tspan>保命，</text>
+  <text x="72" y="484" class="body">切回再按需缺页读回（仅略卡顿，不直接被 LMK 杀进程）</text>
+
+  <!-- === RIGHT PANEL: VSS / RSS / PSS / ANON METRICS === -->
+  <rect x="766" y="90" width="600" height="438" rx="14" class="card"/>
+  <rect x="766" y="90" width="600" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="786" y="112" width="84" height="24" rx="12" class="pill-b"/>
+  <text x="828" y="128" text-anchor="middle" class="mono" fill="#2c5aa0">监控口径</text>
+  <text x="882" y="129" class="h2-b">看懂监控工具里的 VSS / RSS / PSS 与脏页</text>
+
+  <!-- Metric 1: VSS -->
+  <rect x="786" y="152" width="560" height="72" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="802" y="176" class="mono" fill="#475569">VSS（Virtual Set Size · 虚拟地址空间）</text>
+  <rect x="802" y="186" width="460" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="1032" y="201" text-anchor="middle" class="soft">含所有已映射但尚未读盘的空门牌号（最大，不代表真实内存占用）</text>
+
+  <!-- Metric 2: RSS -->
+  <rect x="786" y="236" width="560" height="78" rx="9" fill="#f0f6ff" stroke="#b3cef2"/>
+  <text x="802" y="260" class="mono" fill="#1e3a8a">RSS（Resident Set Size · 物理常驻集）</text>
+  <rect x="802" y="270" width="160" height="24" rx="4" fill="#c23342"/>
+  <text x="882" y="286" text-anchor="middle" class="mono" fill="#ffffff">独占匿名脏页</text>
+  <rect x="966" y="270" width="144" height="24" rx="4" fill="#006d64"/>
+  <text x="1038" y="286" text-anchor="middle" class="mono" fill="#ffffff">已缺页权重页</text>
+  <rect x="1114" y="270" width="110" height="24" rx="4" fill="#93b4e4"/>
+  <text x="1169" y="286" text-anchor="middle" class="mono" fill="#1e3a8a">共享库全额</text>
+  <text x="1232" y="286" class="soft">略高估</text>
+
+  <!-- Metric 3: PSS -->
+  <rect x="786" y="326" width="560" height="86" rx="9" fill="#eefaf6" stroke="#006d64" stroke-width="1.3"/>
+  <text x="802" y="350" class="mono" fill="#006d64">PSS（Proportional Set Size · Android 压测首选口径）</text>
+  <rect x="802" y="362" width="144" height="24" rx="4" fill="#c23342"/>
+  <text x="874" y="378" text-anchor="middle" class="mono" fill="#ffffff">独占匿名脏页</text>
+  <rect x="950" y="362" width="136" height="24" rx="4" fill="#006d64"/>
+  <text x="1018" y="378" text-anchor="middle" class="mono" fill="#ffffff">已缺页权重页</text>
+  <rect x="1090" y="362" width="36" height="24" rx="4" fill="#93b4e4"/>
+  <text x="1108" y="378" text-anchor="middle" class="mono" fill="#1e3a8a">1/N</text>
+  <text x="1136" y="378" class="lbl" fill="#006d64">共享库按进程均摊，账单最真实</text>
+  <text x="802" y="402" class="soft">所有进程 PSS 相加 ≈ 整机真实已用物理内存</text>
+
+  <!-- Bottom takeaway card on right -->
+  <rect x="786" y="424" width="560" height="84" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <text x="802" y="448" class="lbl" fill="#9a4e1c">排障必记两条反直觉规律：</text>
+  <text x="802" y="470" class="body">1. 刚 mmap 完只涨 VSS 不涨 RSS，不代表手机真省下了 2 GiB 物理内存</text>
+  <text x="802" y="492" class="body">2. 盯紧「私有匿名脏页（KV + 工作区）」——它才是压死 LMK 的硬石头</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="552" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="584" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="584" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">mmap 用「按需缺页」换取秒开，用「只读文件页可静默回收」保住后台存活率；做 Android 内存对账时统一盯 PSS 与私有匿名脏页。</text>
+</svg>

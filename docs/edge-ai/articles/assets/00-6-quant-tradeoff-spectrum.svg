@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 630" width="1400" height="630" role="img" aria-labelledby="t2 d2">
+  <title id="t2">端侧量化选型光谱：档位体积、质量断崖、速度拐点与权重/KV 量化分野</title>
+  <desc id="d2">左右对照图：左侧展示从 FP16、Q8_0、Q4_K_M、Q4_0 到 Q3_K_M 与 Q2_K 的真实位宽与相对速度/质量曲线，突出 4-bit 为体积、质量与速度三重甜点以及 3-bit 以下解包算力反超与质量断崖；右侧对照权重离线量化与 KV-Cache 在线实时量化的机制差异与 q8_0/q4_0 选型红线。</desc>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-t{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-w{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="628" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">端侧量化选型光谱：4-bit 甜点区、低位宽拐点与权重/KV 量化分野</text>
+  <text x="36" y="66" class="sub">端侧选型不是「位宽越低越好」，而是在体积、质量断崖与解包算力三者之间找到最稳的平衡点</text>
+
+  <!-- === LEFT PANEL: WEIGHT QUANTIZATION SPECTRUM === -->
+  <rect x="34" y="90" width="772" height="438" rx="14" class="card"/>
+  <rect x="34" y="90" width="772" height="8" rx="4" fill="#006d64"/>
+  <rect x="54" y="112" width="84" height="24" rx="12" class="pill-t"/>
+  <text x="96" y="128" text-anchor="middle" class="mono" fill="#006d64">档位光谱</text>
+  <text x="150" y="129" class="h2-t">主流权重档位对比（体积 · 智商保持 · 速度趋势）</text>
+
+  <!-- Sweet Spot Highlight Band covering Q4_K_M & Q4_0 -->
+  <rect x="322" y="152" width="218" height="266" rx="10" fill="#eefaf6" stroke="#85cfc0" stroke-dasharray="5 3"/>
+  <rect x="366" y="158" width="130" height="22" rx="11" fill="#006d64"/>
+  <text x="431" y="173" text-anchor="middle" class="mono" fill="#ffffff">手机端侧甜点区</text>
+
+  <!-- Danger Cliff Band covering Q3_K_M & Q2_K -->
+  <rect x="554" y="152" width="232" height="266" rx="10" fill="#fff7f8" stroke="#f0b6be" stroke-dasharray="5 3"/>
+  <rect x="598" y="158" width="144" height="22" rx="11" fill="#c23342"/>
+  <text x="670" y="173" text-anchor="middle" class="mono" fill="#ffffff">断崖与解包拖累区</text>
+
+  <!-- Chart Axes & Grid inside x=94..774, y=194..376 -->
+  <line x1="94" y1="376" x2="774" y2="376" stroke="#94a3b8" stroke-width="1.6"/>
+  <line x1="94" y1="196" x2="94" y2="376" stroke="#94a3b8" stroke-width="1.6"/>
+  <line x1="94" y1="241" x2="774" y2="241" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="94" y1="286" x2="774" y2="286" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="94" y1="331" x2="774" y2="331" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <text x="86" y="201" text-anchor="end" class="soft">高</text>
+  <text x="86" y="290" text-anchor="end" class="soft">中</text>
+  <text x="86" y="378" text-anchor="end" class="soft">低</text>
+
+  <!-- 6 X columns: 150, 260, 376, 486, 610, 722 -->
+  <!-- Proportional Volume Bars (max height 160px = 16 bpw -> 10px per bpw) -->
+  <!-- FP16: 16.0 bpw -> h=160, y=216 -->
+  <rect x="132" y="216" width="36" height="160" rx="4" fill="#cbd5e1"/>
+  <!-- Q8_0: 8.5 bpw -> h=85, y=291 -->
+  <rect x="242" y="291" width="36" height="85" rx="4" fill="#93b4e4"/>
+  <!-- Q4_K_M: 4.85 bpw -> h=48.5, y=327.5 -->
+  <rect x="358" y="328" width="36" height="48" rx="4" fill="#70c2b4"/>
+  <!-- Q4_0: 4.50 bpw -> h=45, y=331 -->
+  <rect x="468" y="331" width="36" height="45" rx="4" fill="#70c2b4"/>
+  <!-- Q3_K_M: 3.90 bpw -> h=39, y=337 -->
+  <rect x="592" y="337" width="36" height="39" rx="4" fill="#e5b0b6"/>
+  <!-- Q2_K: 3.10 bpw -> h=31, y=345 -->
+  <rect x="704" y="345" width="36" height="31" rx="4" fill="#e5b0b6"/>
+
+  <!-- Quality retention curve (Blue solid): stays near top FP16->Q8_0->Q4_K_M, slight dip Q4_0, drops at Q3_K_M, cliff at Q2_K -->
+  <polyline fill="none" stroke="#2c5aa0" stroke-width="3" stroke-linejoin="round"
+    points="150,204 260,206 376,216 486,232 610,278 722,344"/>
+  <circle cx="150" cy="204" r="5" fill="#2c5aa0"/>
+  <circle cx="260" cy="206" r="5" fill="#2c5aa0"/>
+  <circle cx="376" cy="216" r="5.5" fill="#2c5aa0" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="486" cy="232" r="5" fill="#2c5aa0"/>
+  <circle cx="610" cy="278" r="5" fill="#2c5aa0"/>
+  <circle cx="722" cy="344" r="5.5" fill="#c23342"/>
+
+  <!-- Relative Decode Speed curve (Amber solid): low FP16, rises Q8_0, peaks Q4_K_M / Q4_0, bends down at Q3_K_M & Q2_K due to dequant -->
+  <polyline fill="none" stroke="#d97706" stroke-width="3" stroke-linejoin="round"
+    points="150,342 260,286 376,234 486,218 610,248 722,276"/>
+  <circle cx="150" cy="342" r="5" fill="#d97706"/>
+  <circle cx="260" cy="286" r="5" fill="#d97706"/>
+  <circle cx="376" cy="234" r="5" fill="#d97706"/>
+  <circle cx="486" cy="218" r="5.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="610" cy="248" r="5" fill="#d97706"/>
+  <circle cx="722" cy="276" r="5" fill="#d97706"/>
+
+  <!-- X-axis tier labels + bpw -->
+  <text x="150" y="396" text-anchor="middle" class="mono" fill="#16242f">FP16</text>
+  <text x="150" y="411" text-anchor="middle" class="soft">16.0 bpw</text>
+
+  <text x="260" y="396" text-anchor="middle" class="mono" fill="#1e3a8a">Q8_0</text>
+  <text x="260" y="411" text-anchor="middle" class="soft">8.50 bpw</text>
+
+  <text x="376" y="396" text-anchor="middle" class="mono" fill="#006d64">Q4_K_M</text>
+  <text x="376" y="411" text-anchor="middle" class="soft">~4.85 bpw</text>
+
+  <text x="486" y="396" text-anchor="middle" class="mono" fill="#006d64">Q4_0</text>
+  <text x="486" y="411" text-anchor="middle" class="soft">4.50 bpw</text>
+
+  <text x="610" y="396" text-anchor="middle" class="mono" fill="#9a4e1c">Q3_K_M</text>
+  <text x="610" y="411" text-anchor="middle" class="soft">~3.90 bpw</text>
+
+  <text x="722" y="396" text-anchor="middle" class="mono" fill="#c23342">Q2_K</text>
+  <text x="722" y="411" text-anchor="middle" class="soft">~3.10 bpw</text>
+
+  <!-- Callout text inside chart (clear whitespace above curves) -->
+  <text x="670" y="218" text-anchor="middle" class="soft" fill="#c23342">解包算力飙升 + 刻度仅 4 格</text>
+
+  <!-- Legend row under chart -->
+  <rect x="54" y="434" width="732" height="76" rx="10" fill="#f8fafc" stroke="#dfe5ea"/>
+  <rect x="74" y="451" width="14" height="10" rx="2" fill="#70c2b4"/>
+  <text x="95" y="460" class="body">灰色/青色柱：真实位宽体积（按 bpw 等比绘制）</text>
+  <line x1="400" y1="456" x2="424" y2="456" stroke="#2c5aa0" stroke-width="3"/>
+  <text x="432" y="460" class="body">蓝线：模型推理质量保持趋势</text>
+  <line x1="628" y1="456" x2="652" y2="456" stroke="#d97706" stroke-width="3"/>
+  <text x="660" y="460" class="body">橙线：Decode 速度趋势</text>
+  <text x="74" y="492" class="soft">注：曲线展示跨档位相对趋势（非单机型跑分实测）；小模型若被迫压至 Q3/Q2，需优先寻找带 imatrix 校准的版本。</text>
+
+  <!-- === RIGHT PANEL: WEIGHT VS KV-CACHE QUANTIZATION === -->
+  <rect x="828" y="90" width="538" height="438" rx="14" class="card"/>
+  <rect x="828" y="90" width="538" height="8" rx="4" fill="#d97706"/>
+  <rect x="848" y="112" width="84" height="24" rx="12" class="pill-w"/>
+  <text x="890" y="128" text-anchor="middle" class="mono" fill="#9a4e1c">两笔压缩账</text>
+  <text x="944" y="129" class="h2-w">权重量化 vs KV-Cache 量化分野</text>
+
+  <!-- Card 1: Weight Quant -->
+  <rect x="848" y="152" width="498" height="122" rx="10" fill="#f0f6ff" stroke="#b3cef2"/>
+  <rect x="864" y="164" width="112" height="22" rx="6" fill="#2c5aa0"/>
+  <text x="920" y="179" text-anchor="middle" class="mono" fill="#ffffff">模型权重量化</text>
+  <text x="988" y="179" class="lbl" fill="#1e3a8a">静态离线压一次，用一辈子</text>
+  <text x="864" y="208" class="body">• <tspan font-weight="600">可精雕细琢</tspan>：离线允许用混合精度、超级块与 imatrix 校准</text>
+  <text x="864" y="230" class="body">• <tspan font-weight="600">首选甜点</tspan>：手机 1B–7B 默认优先选 <tspan class="mono" fill="#1e3a8a">Q4_K_M</tspan>（极求快试 Q4_0）</text>
+  <text x="864" y="252" class="body">• <tspan font-weight="600">底线红线</tspan>：能压 KV 省内存，就绝不轻易把 3B 权重砍进 Q2_K</text>
+
+  <!-- Card 2: KV-Cache Quant -->
+  <rect x="848" y="288" width="498" height="222" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <rect x="864" y="300" width="124" height="22" rx="6" fill="#d97706"/>
+  <text x="926" y="315" text-anchor="middle" class="mono" fill="#ffffff">KV-Cache 量化</text>
+  <text x="1000" y="315" class="lbl" fill="#9a4e1c">运行时边吐字边压，每步全扫还原</text>
+  <text x="864" y="344" class="body">• 无法离线校准；且 <tspan class="mono" fill="#9a4e1c">K</tspan> 向量含显著通道离群值，对粗刻度更敏感</text>
+
+  <!-- 3 KV tiers pills -->
+  <rect x="864" y="360" width="466" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="878" y="385" class="mono" fill="#475569">FP16 (2.00 B)</text>
+  <text x="1000" y="385" class="body">默认无损基准，但 8K–16K 长对话内存与带宽很重</text>
+
+  <rect x="864" y="408" width="466" height="42" rx="7" fill="#ddf3ed" stroke="#006d64" stroke-width="1.3"/>
+  <text x="878" y="434" class="mono" fill="#006d64">q8_0 (~1.06 B)</text>
+  <text x="1000" y="434" class="lbl" fill="#006d64">长对话首选甜点：内存/读取近乎腰斩，几乎无感掉点</text>
+
+  <rect x="864" y="458" width="466" height="40" rx="7" fill="#fdecef" stroke="#d64555"/>
+  <text x="878" y="483" class="mono" fill="#c23342">q4_0 (~0.56 B)</text>
+  <text x="1000" y="483" class="body">高风险档：精确数字、代码与长文定位易偏移（优先保 K）</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="552" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="584" class="mono" fill="#5eead4">选型铁律：</text>
+  <text x="142" y="584" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">手机端侧默认从「权重 Q4_K_M + 长对话 KV q8_0」起步；内存吃紧先控上下文上限和 KV 位宽，绝不盲目把 3B 小模型砍进 2-bit 换取虚假体积红利。</text>
+</svg>

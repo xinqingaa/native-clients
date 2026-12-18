@@ -1,0 +1,99 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">选型沙盒</span>
+    <span class="widget-title">量化档位、块头体积、解包代价与 KV 压缩权衡</span>
+  </div>
+  <button type="button" class="zoom-btn" id="qbReset">恢复默认 (3B 甜点)</button>
+</div>
+
+<div class="q-presets" role="group" aria-label="一键切换手机端侧量化典型场景">
+  <button type="button" class="qb-pbtn" data-qbpreset="sweet" aria-pressed="true">3B · Q4_K_M + KV q8_0（8GB 甜点）</button>
+  <button type="button" class="qb-pbtn" data-qbpreset="fp16">3B · 原版 FP16（6GB 爆内存）</button>
+  <button type="button" class="qb-pbtn" data-qbpreset="q2trap">3B · Q2_K + KV FP16（反慢又降智）</button>
+  <button type="button" class="qb-pbtn" data-qbpreset="q4fast">3B · Q4_0 + KV q8_0（极致对齐速度）</button>
+  <button type="button" class="qb-pbtn" data-qbpreset="7b">7B · Q4_K_M + KV q8_0（12GB 旗舰）</button>
+</div>
+
+<div class="qb-grid">
+  <label>模型参数量
+    <select id="qbModel">
+      <option value="1.5b">1.5B 轻量（28层 · 2 KV头）</option>
+      <option value="3b" selected>3.0B 主力（28层 · 8 KV头）</option>
+      <option value="7b">7.0B 旗舰（28层 · 4 KV头）</option>
+    </select>
+  </label>
+  <label>权重压缩档位
+    <select id="qbQuant">
+      <option value="fp16">FP16（16.00 bpw · 原版）</option>
+      <option value="q8_0">Q8_0（8.50 bpw · 近无损）</option>
+      <option value="q4_k_m" selected>Q4_K_M（~4.85 bpw · 甜点）</option>
+      <option value="q4_0">Q4_0（4.50 bpw · 对齐极速）</option>
+      <option value="q3_k_m">Q3_K_M（~3.90 bpw · 轻损）</option>
+      <option value="q2_k">Q2_K（~3.10 bpw · 断崖区）</option>
+    </select>
+  </label>
+  <label>KV-Cache 精度
+    <select id="qbKv">
+      <option value="fp16">FP16 · 2.00 B/元素（默认）</option>
+      <option value="q8_0" selected>q8_0 · 1.06 B/元素（长对话甜点）</option>
+      <option value="q4_0">q4_0 · 0.56 B/元素（高风险省内存）</option>
+    </select>
+  </label>
+  <label>上下文预留上限
+    <select id="qbCtx">
+      <option value="2048">2,048 Tokens</option>
+      <option value="4096">4,096 Tokens</option>
+      <option value="8192" selected>8,192 Tokens</option>
+      <option value="16384">16,384 Tokens</option>
+    </select>
+  </label>
+</div>
+
+<div class="q-slider-row">
+  <div class="flex between">
+    <label for="qbBw">手机有效内存带宽（模拟中端 25 GiB/s 到旗舰 55 GiB/s）</label>
+    <output id="qbBwOut" for="qbBw"></output>
+  </div>
+  <input type="range" id="qbBw" min="20" max="60" step="5" value="40">
+</div>
+
+<div class="qb-panels">
+  <div class="qb-box">
+    <div class="flex between qb-box-head">
+      <strong>① 真实物理内存构成（含块头税与 480 MiB 宿主/工作区）</strong>
+      <output id="qbTotalMem" class="qb-big"></output>
+    </div>
+    <div class="qb-bar" role="img" aria-label="权重、块头、KV 与宿主内存构成条">
+      <div class="qb-seg-w" id="qbSegW"></div>
+      <div class="qb-seg-h" id="qbSegH"></div>
+      <div class="qb-seg-kv" id="qbSegKv"></div>
+      <div class="qb-seg-o" id="qbSegO"></div>
+    </div>
+    <div class="qb-legend">
+      <span><i class="sw-qw"></i>纯权重 <b id="qbLgW"></b></span>
+      <span><i class="sw-qh"></i>块头/敏感层 <b id="qbLgH"></b></span>
+      <span><i class="sw-qkv"></i>KV 预留 <b id="qbLgKv"></b></span>
+      <span><i class="sw-qo"></i>工作区/宿主 <b>480 MiB</b></span>
+    </div>
+    <div class="qb-ram-status" id="qbRamStatus"></div>
+  </div>
+
+  <div class="qb-box">
+    <div class="flex between qb-box-head">
+      <strong>② Decode 单字耗时拉锯（内存搬运 vs 拆包反量化）</strong>
+      <output id="qbTokS" class="qb-big"></output>
+    </div>
+    <div class="qb-tug-track" role="img" aria-label="内存搬运时间与拆包解量化耗时对比条">
+      <div class="qb-tug-bw" id="qbTugBw"></div>
+      <div class="qb-tug-dq" id="qbTugDq"></div>
+    </div>
+    <div class="qb-legend">
+      <span><i class="sw-tbw"></i>内存搬运耗时 <b id="qbBwMs"></b></span>
+      <span><i class="sw-tdq"></i>解包/反量化开销 <b id="qbDqMs"></b></span>
+      <span>Prefill 相对速度 <b id="qbPrefill"></b></span>
+    </div>
+    <div class="qb-diag" id="qbDiag" aria-live="polite"></div>
+  </div>
+</div>
+
+<p class="widget-cap">教学构造估算模型（非单机型实测跑分）：按统一二进制口径（1 GiB = 1,024 MiB）算清权重块头税与 KV 预留，并用相对解包系数直观呈现「4-bit 前带宽主导提速、3-bit 以下解包算力拖累」的物理拐点；实际真机速度还受芯片指令集（如 i8mm/dotprod）与温度影响。</p>

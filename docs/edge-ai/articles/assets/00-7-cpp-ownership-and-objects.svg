@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 630" width="1400" height="630" role="img" aria-labelledby="t2 d2">
+  <title id="t2">C++ 最小内存心智与推理引擎五大核心对象所有权寿命图</title>
+  <desc id="d2">左右对照图：左侧对比栈上的轻量 RAII 智能指针与堆上的百 MB 级推理资源，解释指针借用与悬空指针崩溃红线；右侧用水平存续时间轴展示 Model、Context、Batch 与 Sampler 的嵌套生命周期及严格逆序析构规则。</desc>
+  <defs>
+    <marker id="arr-b3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-t3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-r3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#c23342"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-w{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="628" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">无 GC 世界的最小 C++ 生存心智：栈/堆所有权与五大引擎对象寿命嵌套</text>
+  <text x="36" y="66" class="sub">读懂推理引擎源码不必啃 C++ 全集——盯紧「谁在堆上」「谁负责释放」「谁比谁活得久」就避开了 90% 的原生闪退</text>
+
+  <!-- === LEFT PANEL: STACK VS HEAP & RAII === -->
+  <rect x="34" y="90" width="590" height="438" rx="14" class="card"/>
+  <rect x="34" y="90" width="590" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="54" y="112" width="96" height="24" rx="12" class="pill-b"/>
+  <text x="102" y="128" text-anchor="middle" class="mono" fill="#2c5aa0">C++ 最小心智</text>
+  <text x="162" y="129" class="h2-b">栈（自动回收）+ RAII 托管堆上重资源</text>
+
+  <!-- Stack box -->
+  <rect x="54" y="152" width="212" height="236" rx="10" fill="#f0f6ff" stroke="#8cb3ea"/>
+  <text x="160" y="176" text-anchor="middle" class="lbl" fill="#1e3a8a">栈 Stack（极小 · 自动弹栈）</text>
+
+  <rect x="70" y="192" width="180" height="52" rx="7" fill="#ffffff" stroke="#2c5aa0" stroke-width="1.3"/>
+  <text x="160" y="213" text-anchor="middle" class="mono" fill="#1e3a8a">model_ptr (8 B)</text>
+  <text x="160" y="232" text-anchor="middle" class="soft">RAII 唯一所有权包装</text>
+
+  <rect x="70" y="258" width="180" height="52" rx="7" fill="#ffffff" stroke="#006d64" stroke-width="1.3"/>
+  <text x="160" y="279" text-anchor="middle" class="mono" fill="#006d64">ctx_ptr (8 B)</text>
+  <text x="160" y="298" text-anchor="middle" class="soft">离开作用域自动 free</text>
+
+  <rect x="70" y="324" width="180" height="48" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="160" y="345" text-anchor="middle" class="mono" fill="#475569">int n_ctx = 8192</text>
+  <text x="160" y="362" text-anchor="middle" class="soft">普通值变量直接存在栈</text>
+
+  <!-- Heap box -->
+  <rect x="336" y="152" width="268" height="236" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="470" y="176" text-anchor="middle" class="lbl" fill="#16242f">堆 Heap / mmap（无 GC · 显式释放）</text>
+
+  <rect x="354" y="192" width="232" height="74" rx="8" fill="#eaf1fc" stroke="#2c5aa0" stroke-width="1.4"/>
+  <text x="470" y="216" text-anchor="middle" class="mono" fill="#1e3a8a">llama_model 本体</text>
+  <text x="470" y="236" text-anchor="middle" class="body">mmap 权重句柄 + 词表</text>
+  <text x="470" y="254" text-anchor="middle" class="soft">体积 GB 级（禁止按值拷贝！）</text>
+
+  <rect x="354" y="284" width="232" height="88" rx="8" fill="#ddf3ed" stroke="#006d64" stroke-width="1.4"/>
+  <text x="470" y="308" text-anchor="middle" class="mono" fill="#006d64">llama_context 本体</text>
+  <text x="470" y="328" text-anchor="middle" class="body">KV-Cache 槽池 + 计算工作区</text>
+  <text x="470" y="348" text-anchor="middle" class="soft">内部保存只读指针 → 指向 Model</text>
+
+  <!-- Arrows Stack -> Heap -->
+  <line x1="252" y1="218" x2="348" y2="218" stroke="#2c5aa0" stroke-width="2" marker-end="url(#arr-b3)"/>
+  <text x="300" y="210" text-anchor="middle" class="soft">独占拥有</text>
+  <line x1="252" y1="284" x2="348" y2="314" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t3)"/>
+  <text x="300" y="290" text-anchor="middle" class="soft">独占拥有</text>
+
+  <!-- Borrow arrow Context -> Model -->
+  <path d="M586 318 C610 318, 610 232, 592 232" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-b3)"/>
+
+  <!-- Danger Red Card at bottom left -->
+  <rect x="54" y="404" width="550" height="104" rx="10" class="pill-r"/>
+  <text x="72" y="428" class="lbl" fill="#c23342">× 头号原生崩溃红线：悬空指针（Use-after-free）</text>
+  <text x="72" y="451" class="body">• 若提前释放了 Model，Context 内部那根只读指针依然指向已作废的旧地址；</text>
+  <text x="72" y="472" class="body">• 下次推理一读权重不会像 Kotlin 抛安全异常，而是直接 <tspan class="mono" fill="#c23342">SIGSEGV 原生闪退</tspan>；</text>
+  <text x="72" y="493" class="soft">• 解法：用 RAII 按「先建 Model → 再建 Context」声明，让 C++ 自动「后建先毁」</text>
+
+  <!-- === RIGHT PANEL: 5 OBJECT LIFETIME TIMELINE === -->
+  <rect x="646" y="90" width="720" height="438" rx="14" class="card"/>
+  <rect x="646" y="90" width="720" height="8" rx="4" fill="#d97706"/>
+  <rect x="666" y="112" width="96" height="24" rx="12" class="pill-w"/>
+  <text x="714" y="128" text-anchor="middle" class="mono" fill="#9a4e1c">对象寿命链</text>
+  <text x="774" y="129" class="h2-w">五大核心对象存续时间轴与逆序回收纪律</text>
+
+  <!-- Timeline header ticks -->
+  <line x1="806" y1="164" x2="1338" y2="164" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="806" y="156" class="soft">App 启动加载</text>
+  <text x="936" y="156" class="soft">新建会话</text>
+  <text x="1080" y="156" class="soft">多轮 Prefill / Decode</text>
+  <text x="1338" y="156" text-anchor="end" class="soft">卸载释放</text>
+
+  <!-- Vertical guide lines -->
+  <line x1="816" y1="168" x2="816" y2="412" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="946" y1="168" x2="946" y2="412" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="1256" y1="168" x2="1256" y2="412" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="1322" y1="168" x2="1322" y2="412" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+
+  <!-- Row 1: Model -->
+  <text x="668" y="206" class="mono" fill="#1e3a8a">1. Model</text>
+  <text x="668" y="222" class="soft">只读共享大管家</text>
+  <rect x="816" y="186" width="506" height="40" rx="8" fill="#2c5aa0"/>
+  <text x="1069" y="211" text-anchor="middle" class="mono" fill="#ffffff">全期存活（1 份权重可被多会话共享，最后销毁）</text>
+
+  <!-- Row 2: Context -->
+  <text x="668" y="264" class="mono" fill="#006d64">2. Context</text>
+  <text x="668" y="280" class="soft">单会话 KV+工作区</text>
+  <rect x="946" y="244" width="310" height="40" rx="8" fill="#006d64"/>
+  <text x="1101" y="269" text-anchor="middle" class="mono" fill="#ffffff">严格嵌套在 Model 内（先于 Model 销毁）</text>
+
+  <!-- Row 3: Sampler -->
+  <text x="668" y="320" class="mono" fill="#9a4e1c">3. Sampler</text>
+  <text x="668" y="336" class="soft">出口抽签规则链</text>
+  <rect x="964" y="302" width="272" height="36" rx="7" fill="#fff4df" stroke="#d97706" stroke-width="1.3"/>
+  <text x="1100" y="325" text-anchor="middle" class="mono" fill="#9a4e1c">随会话或每轮动态配置（可随时重建不伤 KV）</text>
+
+  <!-- Row 4: Batch -->
+  <text x="668" y="372" class="mono" fill="#475569">4. Batch</text>
+  <text x="668" y="388" class="soft">单步输入小包裹</text>
+  <rect x="976" y="356" width="68" height="30" rx="6" fill="#eaf1fc" stroke="#3b82f6"/>
+  <text x="1010" y="375" text-anchor="middle" class="mono" fill="#1e3a8a">Prefill</text>
+  <rect x="1054" y="356" width="44" height="30" rx="6" fill="#ddf3ed" stroke="#006d64"/>
+  <text x="1076" y="375" text-anchor="middle" class="mono" fill="#006d64">D1</text>
+  <rect x="1106" y="356" width="44" height="30" rx="6" fill="#ddf3ed" stroke="#006d64"/>
+  <text x="1128" y="375" text-anchor="middle" class="mono" fill="#006d64">D2</text>
+  <rect x="1158" y="356" width="44" height="30" rx="6" fill="#ddf3ed" stroke="#006d64"/>
+  <text x="1180" y="375" text-anchor="middle" class="mono" fill="#006d64">D3</text>
+  <text x="1214" y="375" class="soft">…</text>
+
+  <!-- Row 5: Session / State -->
+  <rect x="666" y="424" width="676" height="84" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="684" y="448" class="lbl" fill="#16242f">5. Session / State 快照 + 析构顺序总口诀</text>
+  <text x="684" y="470" class="body">• <tspan font-weight="600" fill="#006d64">Session 快照</tspan>：把 Context 里已算好的固定前缀 KV 序列化存盘，下次冷启直接恢复免 Prefill；</text>
+  <text x="684" y="492" class="body">• <tspan font-weight="600" fill="#1e3a8a">创建顺序</tspan>：Model → Context → Sampler ｜ <tspan font-weight="600" fill="#c23342">释放顺序</tspan>：Sampler → Context → Model（严禁颠倒）</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="552" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="584" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="584" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">进 C++ 源码先画清「唯一所有权」与「只读借用」：Model 活得最久，Context 嵌套其内，RAII 逆序释放即可彻底锁死泄漏与悬空指针。</text>
+</svg>

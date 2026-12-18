@@ -1,0 +1,54 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">步进动画</span>
+    <span class="widget-title">阶段 <span id="mmStepNum">2</span>：<span id="mmStepTitle">打开 1.80 GiB 模型文件</span></span>
+  </div>
+  <div class="segment mm-seg" role="group" aria-label="切换加载方式">
+    <button type="button" id="mmModeMmap" aria-pressed="true">mmap() 零拷贝映射</button>
+    <button type="button" id="mmModeRead" aria-pressed="false">传统 read() 全量拷贝</button>
+  </div>
+</div>
+
+<div class="mm-bars" aria-label="虚拟内存、只读文件页与不可丢匿名脏页对比条">
+  <div class="mm-row">
+    <div class="mm-row-head">
+      <span class="mm-lbl">VSS 虚拟地址空间（预约门牌号，不吃物理内存）</span>
+      <output id="mmVssVal" class="mm-val"></output>
+    </div>
+    <div class="mm-track"><div class="mm-fill mm-vss" id="mmVssBar"></div></div>
+  </div>
+  <div class="mm-row">
+    <div class="mm-row-head">
+      <span class="mm-lbl">只读文件页 RSS（磁盘有原件，后台内存紧可静默丢弃）</span>
+      <output id="mmFileVal" class="mm-val"></output>
+    </div>
+    <div class="mm-track"><div class="mm-fill mm-file" id="mmFileBar"></div></div>
+  </div>
+  <div class="mm-row">
+    <div class="mm-row-head">
+      <span class="mm-lbl">私有匿名脏页 RSS（KV/工作区/拷贝堆，无法丢弃、直逼 LMK）</span>
+      <output id="mmAnonVal" class="mm-val"></output>
+    </div>
+    <div class="mm-track"><div class="mm-fill mm-anon" id="mmAnonBar"></div></div>
+  </div>
+</div>
+
+<div class="mm-note" id="mmNote" aria-live="polite"></div>
+
+<div class="readouts mm-readouts" aria-live="polite">
+  <div><b id="mmLatency">–</b>本阶段耗时量级</div>
+  <div><b id="mmPss">–</b>估算真实物理 PSS</div>
+  <div><b id="mmCopy">–</b>权重内存拷贝次数</div>
+  <div><b id="mmRisk">–</b>后台 LMK 存活度</div>
+</div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="5" value="2" data-step-range aria-label="生命周期阶段">
+  <output data-step-no>2 / 5</output>
+</div>
+
+<p class="widget-cap">教学构造演示（以 1.80 GiB 量化模型 + 0.46 GiB 8K KV 预留 + 0.22 GiB 宿主基线 + 0.26 GiB Prefill 工作区估算，非特定机型实测）。建议停在第 2 步与第 5 步来回切换「mmap」与「read」对照秒开与后台回收差异。</p>

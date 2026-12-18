@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t0 d0">
+  <title id="t0">从硬盘 .gguf 文件到运行中推理进程的全景链路</title>
+  <desc id="d0">三阶段全景图：左侧展示 .gguf 单文件由文件头、KV 元数据、张量目录与 32 字节对齐权重区四段组成；中间展示操作系统通过 mmap 建立虚拟地址映射并在首轮推理触碰时按需缺页调入页缓存；右侧展示进程内 Model、Context、Batch、Sampler 与 Session 五大对象的只读共享与独占所有权关系。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-w{font:700 15.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.2}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1398" height="618" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">模型文件怎么变成运行进程？.gguf 四段结构 → mmap 按需映射 → 引擎五大对象</text>
+  <text x="36" y="66" class="sub">从静态磁盘单文件到可逐字推理的手机进程，中间隔着「元数据校验」「虚拟页映射」与「显式内存所有权」三道关</text>
+
+  <!-- === STAGE 1: GGUF FILE ON DISK === -->
+  <rect x="34" y="90" width="404" height="428" rx="14" class="card"/>
+  <rect x="34" y="90" width="404" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="52" y="110" width="76" height="24" rx="12" class="pill-b"/>
+  <text x="90" y="126" text-anchor="middle" class="mono" fill="#2c5aa0">阶段 1</text>
+  <text x="140" y="127" class="h2-b">硬盘单文件：.gguf 四段式结构</text>
+
+  <!-- 4 stacked binary segments -->
+  <!-- Seg 1: Header -->
+  <rect x="54" y="152" width="364" height="50" rx="8" fill="#eaf1fc" stroke="#8cb3ea"/>
+  <rect x="64" y="164" width="90" height="26" rx="5" fill="#2c5aa0"/>
+  <text x="109" y="181" text-anchor="middle" class="mono" fill="#ffffff">① Header</text>
+  <text x="166" y="175" class="lbl" fill="#1e3a8a">魔数 "GGUF" · 版本 v3</text>
+  <text x="166" y="193" class="soft">张量总数 &amp; 元数据条数（秒验文件类型）</text>
+
+  <!-- Seg 2: KV Metadata -->
+  <rect x="54" y="210" width="364" height="66" rx="8" fill="#f0f6ff" stroke="#b3cef2"/>
+  <rect x="64" y="228" width="90" height="28" rx="5" fill="#3b82f6"/>
+  <text x="109" y="246" text-anchor="middle" class="mono" fill="#ffffff">② KV 元数据</text>
+  <text x="166" y="232" class="lbl" fill="#1e3a8a">架构名 · 层数 / 头数 · 词表 · 模板</text>
+  <text x="166" y="250" class="body">决定「引擎认不认得这个架构」</text>
+  <text x="166" y="267" class="soft">缺键或架构未知 → 需升级引擎版本</text>
+
+  <!-- Seg 3: Tensor Info -->
+  <rect x="54" y="284" width="364" height="66" rx="8" fill="#fffaf0" stroke="#f0d59c"/>
+  <rect x="64" y="302" width="90" height="28" rx="5" fill="#d97706"/>
+  <text x="109" y="320" text-anchor="middle" class="mono" fill="#ffffff">③ 张量目录</text>
+  <text x="166" y="306" class="lbl" fill="#9a4e1c">名称 · Shape · 量化类型 · 字节偏移</text>
+  <text x="166" y="324" class="body">只存门牌索引，不存权重数字本体</text>
+  <text x="166" y="341" class="soft">偏移越界 → 典型下载截断/坏包</text>
+
+  <!-- Seg 4: Tensor Data -->
+  <rect x="54" y="358" width="364" height="142" rx="10" fill="#ddf3ed" stroke="#006d64" stroke-width="1.3"/>
+  <rect x="64" y="370" width="110" height="26" rx="5" fill="#006d64"/>
+  <text x="119" y="387" text-anchor="middle" class="mono" fill="#ffffff">④ 权重数据区</text>
+  <text x="184" y="388" class="lbl" fill="#006d64">占整文件 98%+（默认 32B 对齐）</text>
+  <rect x="68" y="406" width="106" height="32" rx="5" fill="#ffffff" stroke="#85cfc0"/>
+  <text x="121" y="426" text-anchor="middle" class="mono" fill="#006d64">Embedding 块</text>
+  <rect x="182" y="406" width="106" height="32" rx="5" fill="#ffffff" stroke="#85cfc0"/>
+  <text x="235" y="426" text-anchor="middle" class="mono" fill="#006d64">第 0..L 层块</text>
+  <rect x="296" y="406" width="108" height="32" rx="5" fill="#ffffff" stroke="#85cfc0"/>
+  <text x="350" y="426" text-anchor="middle" class="mono" fill="#006d64">LM Head 块</text>
+  <text x="68" y="464" class="body">启动阶段只读前 ①–③ 段（仅数 MB）；</text>
+  <text x="68" y="484" class="body">第 ④ 段几十亿权重交由操作系统 mmap 接管</text>
+
+  <!-- Arrow S1 -> S2 -->
+  <line x1="440" y1="304" x2="478" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- === STAGE 2: OS MMAP & PAGE FAULT === -->
+  <rect x="484" y="90" width="432" height="428" rx="14" class="card"/>
+  <rect x="484" y="90" width="432" height="8" rx="4" fill="#006d64"/>
+  <rect x="502" y="110" width="76" height="24" rx="12" class="pill-t"/>
+  <text x="540" y="126" text-anchor="middle" class="mono" fill="#006d64">阶段 2</text>
+  <text x="590" y="127" class="h2-t">操作系统接管：mmap 与按需缺页</text>
+
+  <!-- Step A: Virtual mapping -->
+  <rect x="504" y="152" width="392" height="94" rx="10" fill="#f0faf7" stroke="#85cfc0"/>
+  <text x="520" y="176" class="lbl" fill="#006d64">动作 A：mmap 建立虚拟地址映射（毫秒级秒开）</text>
+  <rect x="520" y="188" width="166" height="42" rx="6" fill="#ffffff" stroke="#006d64"/>
+  <text x="603" y="206" text-anchor="middle" class="mono" fill="#006d64">进程虚拟地址 VSS</text>
+  <text x="603" y="223" text-anchor="middle" class="soft">立刻记账 +权重体积</text>
+  <line x1="688" y1="209" x2="720" y2="209" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+  <rect x="726" y="188" width="154" height="42" rx="6" fill="#eef2f6" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="803" y="206" text-anchor="middle" class="mono" fill="#475569">物理内存 RSS</text>
+  <text x="803" y="223" text-anchor="middle" class="soft">尚未读盘 几乎为 0</text>
+
+  <!-- Down arrow -->
+  <line x1="700" y1="248" x2="700" y2="274" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="714" y="266" class="soft">首轮推理触摸各层权重</text>
+
+  <!-- Step B: Demand paging -->
+  <rect x="504" y="280" width="392" height="106" rx="10" fill="#f0f6ff" stroke="#9ec0f0"/>
+  <text x="520" y="304" class="lbl" fill="#1e3a8a">动作 B：触发缺页中断 → 4 KiB 零拷贝进页缓存</text>
+  <text x="520" y="328" class="body">• CPU 访问未加载页时，内核自动从闪存调入页缓存</text>
+  <text x="520" y="348" class="body">• 进程页表直接指向同一份物理页（不额外复制一份）</text>
+  <text x="520" y="368" class="body">• 跑完首轮后，<tspan font-weight="700" fill="#1e3a8a">只读文件页 RSS/PSS 才真正涨齐</tspan></text>
+
+  <!-- Step C: LMK distinction -->
+  <rect x="504" y="402" width="392" height="98" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <text x="520" y="426" class="lbl" fill="#9a4e1c">端侧物理内存生死线：两类物理页待遇迥异</text>
+  <rect x="520" y="438" width="174" height="48" rx="6" class="pill-t"/>
+  <text x="607" y="457" text-anchor="middle" class="mono" fill="#006d64">权重（只读文件页）</text>
+  <text x="607" y="476" text-anchor="middle" class="soft">内存紧时内核可静默丢弃</text>
+  <rect x="706" y="438" width="174" height="48" rx="6" class="pill-r"/>
+  <text x="793" y="457" text-anchor="middle" class="mono" fill="#c23342">KV/工作区（匿名脏页）</text>
+  <text x="793" y="476" text-anchor="middle" class="soft">无法丢弃 越线触发 LMK</text>
+
+  <!-- Arrow S2 -> S3 -->
+  <line x1="918" y1="304" x2="956" y2="304" stroke="#64748b" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- === STAGE 3: ENGINE RUNTIME OBJECTS === -->
+  <rect x="962" y="90" width="404" height="428" rx="14" class="card"/>
+  <rect x="962" y="90" width="404" height="8" rx="4" fill="#d97706"/>
+  <rect x="980" y="110" width="76" height="24" rx="12" class="pill-w"/>
+  <text x="1018" y="126" text-anchor="middle" class="mono" fill="#9a4e1c">阶段 3</text>
+  <text x="1068" y="127" class="h2-w">进程内五大运行时对象与张量视图</text>
+
+  <!-- Model box -->
+  <rect x="982" y="152" width="364" height="76" rx="10" fill="#eaf1fc" stroke="#2c5aa0" stroke-width="1.4"/>
+  <text x="998" y="176" class="mono" fill="#1e3a8a">1. Model (llama_model) · 长寿只读共享</text>
+  <text x="998" y="198" class="body">持有 mmap 权重句柄、词表与超参；可供多会话借用</text>
+  <text x="998" y="216" class="soft">生命周期必须覆盖所有依赖它的 Context</text>
+
+  <!-- Arrow Model -> Context -->
+  <line x1="1164" y1="228" x2="1164" y2="252" stroke="#b45309" stroke-width="2" marker-end="url(#arr-w)"/>
+  <text x="1176" y="245" class="soft">借用只读指针（零复制）</text>
+
+  <!-- Context box -->
+  <rect x="982" y="256" width="364" height="82" rx="10" fill="#ddf3ed" stroke="#006d64" stroke-width="1.4"/>
+  <text x="998" y="280" class="mono" fill="#006d64">2. Context (llama_context) · 会话独占</text>
+  <text x="998" y="302" class="body">独占堆上 KV-Cache 槽池 + 临时计算工作区 + Logits</text>
+  <text x="998" y="322" class="soft">销毁顺序铁律：必须先毁 Context，再毁 Model</text>
+
+  <!-- Batch + Sampler + Session row -->
+  <rect x="982" y="352" width="114" height="62" rx="8" fill="#fffaf0" stroke="#d97706"/>
+  <text x="1039" y="376" text-anchor="middle" class="mono" fill="#9a4e1c">3. Batch</text>
+  <text x="1039" y="396" text-anchor="middle" class="soft">本步输入包裹</text>
+
+  <rect x="1107" y="352" width="114" height="62" rx="8" fill="#fffaf0" stroke="#d97706"/>
+  <text x="1164" y="376" text-anchor="middle" class="mono" fill="#9a4e1c">4. Sampler</text>
+  <text x="1164" y="396" text-anchor="middle" class="soft">出口抽签链</text>
+
+  <rect x="1232" y="352" width="114" height="62" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="1289" y="376" text-anchor="middle" class="mono" fill="#475569">5. Session</text>
+  <text x="1289" y="396" text-anchor="middle" class="soft">KV 前缀快照</text>
+
+  <!-- Tensor Stride mini card -->
+  <rect x="982" y="428" width="364" height="72" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="998" y="452" class="lbl" fill="#16242f">内部张量（Tensor）靠「基址 + 步长 Stride」寻址</text>
+  <text x="998" y="473" class="body">转置/切片只改步长零拷贝，但高性能算子常要求</text>
+  <text x="998" y="490" class="body">内存物理连续（is_contiguous 检查不过需复制）</text>
+
+  <!-- === BOTTOM DARK SUMMARY BANNER === -->
+  <rect x="34" y="542" width="1332" height="54" rx="12" fill="#16242f"/>
+  <text x="58" y="574" class="mono" fill="#5eead4">核心闭环：</text>
+  <text x="142" y="574" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#e2ecf4">单文件 .gguf 管自描述与对齐，mmap 管秒开与可回收只读页，RAII 所有权管防崩溃释放顺序，Tensor 步长管零拷贝视图与连续性边界。</text>
+</svg>

@@ -84,7 +84,7 @@
 
 | 仓库 | 本地克隆目录 | 固定基础 Commit / Tag | 二开补丁与实验位置 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| `ggml-org/llama.cpp` | `edge-ai/upstream/llama.cpp` | 待拉取后登记 | `edge-ai/labs/llama-android-lab/` | 待授权克隆与首次构建 |
+| `ggml-org/llama.cpp` | `edge-ai/upstream/llama.cpp` | `3ea58b1`（2026-12-18） | `edge-ai/labs/llama-android-lab/` | 已完成隔离克隆（待桌面命令行构建与后续二开） |
 | `google-ai-edge/gallery` | `edge-ai/upstream/gallery` | 待拉取后登记 | 待按需建立对照笔记 | 待授权克隆与精读 |
 | `a-ghorbani/pocketpal-ai` | `edge-ai/upstream/pocketpal-ai` | 待拉取后登记 | 待按需建立对照笔记 | 待授权克隆与精读 |
 | `k2-fsa/sherpa-onnx` | `edge-ai/upstream/sherpa-onnx` | 待拉取后登记 | `edge-ai/labs/multimodal-lab/` | 待授权克隆与语音对照 |
