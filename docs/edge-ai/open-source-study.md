@@ -8,7 +8,15 @@
 
 ---
 
-## 一、开源研究矩阵与分工
+## 一、引擎、Demo 与成品 App 的三层区别及研究矩阵
+
+在克隆任何仓库前，先彻底分清三类容易混淆的角色：
+
+| 层次 | 本仓库对象 | 它是什么 / 怎么跑？ | 什么时候用？ |
+| :--- | :--- | :--- | :--- |
+| **底层推理引擎（C++ 源码，无 UI）** | **`llama.cpp`**（读 `.gguf`）<br>**`LiteRT-LM`**（读 `.litertlm`）<br>**`sherpa-onnx`**（读 `.onnx`） | 一堆 C++ 源码，**本身不是 App**；需在电脑用 `cmake` / NDK 编译出命令行工具（`llama-cli`/`llama-bench`）或 `.so` 动态库 | **`00-7` 起**克隆 `llama.cpp` 编桌面/真机命令行并精读源码；`04` 起引入 `sherpa-onnx` |
+| **引擎自带极简 Demo** | **`llama.cpp/examples/llama.android`** | 引擎仓库自带的最小 Android 工程，需在电脑用 Android Studio / NDK 编译装机；代码极干净，最适合做可撤销二开 | **`03` 起**跑通原版后切 `exp/android-lab` 植入探针并导出 `.patch` |
+| **成熟应用层成品 App（直接装手机）** | **`PocketPal AI`**（内核 = `llama.cpp`）<br>**`Google AI Edge Gallery`**（内核 = `LiteRT-LM`） | 现成安装包，**无需电脑编译**即可直接在手机体验：`PocketPal AI` 把 `llama.cpp` 的 `Context Size`/`mmap`/温度/线程数与 TTFT、tok/s 全暴露在界面上；`Gallery` 主打体验端侧多模态产品形态 | **`00-1` 起随时可用**（重点配合 `00-4/5/6/7/8` 做真机 3 分钟验真）；**`02`** 再克隆两家源码只读精读 |
 
 为什么选择“**一家主深读二开 + 三家横向对照**”？深读一家能让断点、输入、补丁和性能基线一路贯通到自研助手，横向对照能防止把 `llama.cpp` 一家的实现习惯误当成行业唯一规律。每篇拆解导读都必须明确区分：**模型算法决定了什么、当前引擎版本怎样实现、其他引擎或后端有哪些替代路径**。
 
@@ -23,22 +31,25 @@
 
 <a id="schedule"></a>
 
-## 二、什么时候 Clone、什么时候开始二开 / 补 Debug / 建自研 App？（总节奏表）
+## 二、三道实操台阶与推进总节奏（装成品 App / 克隆引擎 / 动手二开）
 
-不要一开始把 4 个开源仓全部拉下来堆在本地，也不要一口气给实验工程塞满所有调试功能。严格跟着教材进度**按需克隆、按篇增量叠 Debug**：
+不要把“在手机上跑模型建体感”与“克隆源码、动手二开”混为一谈。整个过程分成**三道独立台阶**，严格跟着教材进度**按需克隆、按篇增量叠 Debug**：
+1. **台阶 A｜成品 App 真机黑盒观察（零编译，从 `00-1` 起随时可用）**：手机直接装现成 `PocketPal AI`（+ 可选 `Gallery`），配合 `00-1` / `00-4` / `00-5` / `00-6` / `00-7` / `00-8` 做 3 分钟验真与 `adb dumpsys meminfo` 对账。
+2. **台阶 B｜引擎源码隔离克隆与命令行/只读观测（从 `00-7` 起）**：首次只克隆 `llama.cpp` 锁定固定 Commit，先在桌面（及 `00-8` 可选 NDK 命令行推真机）验 `.gguf`、`mmap`、线程拐点，再在 `01` 只读追通纯 C++ 主调用链。
+3. **台阶 C｜Android 源码二开与补丁沉淀（从 `03` 起）**：在同一个 `llama.cpp` 仓切独立分支 `exp/android-lab` 增量二开 `examples/llama.android`，并把最小 `.patch` 入 `edge-ai/labs/`。
 
-| 学习进度 | 开源仓库动作（Clone 谁？） | 二开与 Debug / 工程产出（做什么？） |
-| --- | --- | --- |
-| **`00-1` → `00-6`** | **零 Clone**（最多手机装现成 `PocketPal` / `Gallery` 建立体感） | **零编译、零二开**，专心用小数字和交互动画打穿推理数学、注意力、吐字、KV 与量化 |
-| **`00-7` → `00-8` / `01`** | **第 1 次 Clone：只拉 `llama.cpp`**（加 1 个小体积 `.gguf` 到 `edge-ai/models/`） | **先不做 Android 二开**；仅在电脑命令行编译 `llama-cli` / `llama-bench`，看真实 `.gguf` 文件头、追通纯 C++ 主调用链、测基础线程拐点 |
-| **`02`** | **第 2 次 Clone：`gallery` + `pocketpal-ai`**（仅只读对照） | **只读精读不二开**，提炼设备白名单、防 OOM 规则、互斥租约与 `WorkManager` 下载设计 |
-| **`03`（首次二开）** | 复用 `llama.cpp`，进入 `examples/llama.android` 切分支 `exp/android-lab` | **Debug 探针 v1**：跑通原版 APK 后，植入 `requestId`、6 个阶段单调时钟埋点与取消排空验证，导出首个 `.patch` 到 `edge-ai/labs/llama-android-lab/` |
-| **`04` → `06`** | **`04` 做第 3 次 Clone：`sherpa-onnx`**（或引 Android AAR） | 在 `edge-ai/labs/` 补轻量对照实验（语音改口对照、OCR vs VLM、SQLite FTS5 vs 向量拐点），不动主引擎 |
-| **`07`** | 复用 `llama.cpp` 实验分支 | **Debug 探针 v2**：叠加 GBNF 约束解码开关与 10+ 工具全量注入 vs 动态召回对照 |
-| **`08` → `10`** | 复用 `llama.cpp` 实验分支 | **Debug 探针 v3（完整五维面板 + `Perfetto`）**：补齐 PSS 内存、5 分钟热曲线、CPU vs GPU（Vulkan/OpenCL）开关、KV 量化与 Prefix 持久化开关，产出真机报告进 `edge-ai/benchmarks/` |
-| **`10` 收尾 → `11` 前** | 不再新拉上游 | **正式启动自研 App 前置门禁**：拿 `01–10` 实测约束联合评审产品/交互/架构，先完成可点击原型 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 并过 6 道门禁 |
-| **`11`** | 复用前面沉淀的补丁与验证结论 | **落地自研 App 离线版**：在 `edge-ai/assistant-app/` 从零建 Kotlin + Compose 助手（纯文本 → 录音转写 → 拍图 OCR/VLM → 混合检索有据问答 → 1–2 个 HITL 受控动作 + 隔离 Debug 面板） |
-| **`12`** | 不再新拉上游 | **自研 App 端云混合收口**：在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并预留桌面 Agent 标准导出契约 |
+| 学习进度 | 真机成品 App 观察（台阶 A） | 开源仓库克隆动作（台阶 B） | 二开与 Debug / 工程产出（台阶 C） |
+| --- | --- | --- | --- |
+| **`00-1` → `00-6`** | **从 `00-1` 装好 `PocketPal AI`（+ 可选 `Gallery`）**：`00-1/4/5/6` 各做 3 分钟真机验真（`00-2/3` 以交互动画为主） | **零 Clone** | **零编译、零二开**，动画建心智 + 成品 App 亲眼验证 TTFT、tok/s、KV 预留与量化断崖 |
+| **`00-7` → `00-8` / `01`** | `00-7` 用 `PocketPal` + `adb dumpsys meminfo` 核对 `mmap`/PSS；`00-8` 测真机线程拐点与 `Perfetto` | **第 1 次 Clone：只拉 `llama.cpp`**（锁定 `3ea58b1`，加 1 个小 `.gguf` 到 `edge-ai/models/`） | **先不做 Android 二开**；通过 `./edge-ai/sync.sh` 构建桌面 `llama-cli` / `llama-bench`（`00-8` 可选 NDK 命令行推真机），看真实 `.gguf`、追通纯 C++ 主调用链 |
+| **`02`** | 对照已装好的 `Gallery` / `PocketPal` 产品体验 | **第 2 次 Clone：`gallery` + `pocketpal-ai`**（仅只读对照） | **只读精读不二开**，提炼设备白名单、防 OOM 规则、互斥租约与 `WorkManager` 下载设计 |
+| **`03`（首次二开）** | 转向自己编译的 `llama.android` 真机 APK | 复用 `llama.cpp`，进入 `examples/llama.android` 切分支 `exp/android-lab` | **Debug 探针 v1**：跑通原版 APK 后，植入 `requestId`、6 个阶段单调时钟埋点与取消排空验证，导出首个 `.patch` 到 `edge-ai/labs/llama-android-lab/` |
+| **`04` → `06`** | 复用真机与合成样本验证 | **`04` 做第 3 次 Clone：`sherpa-onnx`**（或引 Android AAR） | 在 `edge-ai/labs/` 补轻量对照实验（语音改口对照、OCR vs VLM、SQLite FTS5 vs 向量拐点），不动主引擎 |
+| **`07`** | 真机验证受控工具调用与取消 | 复用 `llama.cpp` 实验分支 | **Debug 探针 v2**：叠加 GBNF 约束解码开关与 10+ 工具全量注入 vs 动态召回对照 |
+| **`08` → `10`** | 真机五维压测与 `Perfetto` 剖析 | 复用 `llama.cpp` 实验分支 | **Debug 探针 v3（完整五维面板 + `Perfetto`）**：补齐 PSS 内存、5 分钟热曲线、CPU vs GPU（Vulkan/OpenCL）开关、KV 量化与 Prefix 持久化开关，产出真机报告进 `edge-ai/benchmarks/` |
+| **`10` 收尾 → `11` 前** | 评审交互原型 | 不再新拉上游 | **正式启动自研 App 前置门禁**：拿 `01–10` 实测约束联合评审产品/交互/架构，先完成可点击原型 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 并过 6 道门禁 |
+| **`11`** | 真机飞行模式全链路验收 | 复用前面沉淀的补丁与验证结论 | **落地自研 App 离线版**：在 `edge-ai/assistant-app/` 从零建 Kotlin + Compose 助手（纯文本 → 录音转写 → 拍图 OCR/VLM → 混合检索有据问答 → 1–2 个 HITL 受控动作 + 隔离 Debug 面板） |
+| **`12`** | 真机纯端/纯云/混合对照验收 | 不再新拉上游 | **自研 App 端云混合收口**：在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并预留桌面 Agent 标准导出契约 |
 
 ---
 
@@ -54,7 +65,14 @@
    # 在 edge-ai/upstream/llama.cpp 二开分支执行（仅示例，执行前先确认状态）
    git diff <base-commit>..HEAD > ../../labs/llama-android-lab/patches/01-telemetry-and-cancel.patch
    ```
-5. **模型资产与隐私零污染**：下载的 `.gguf` / `.onnx` / `.litertlm` 统一放在 `edge-ai/models/`（已被 `.gitignore` 忽略），只在 [manifest.example.json](../../edge-ai/models/manifest.example.json) 或实验说明中记录公开来源、量化档位、字节数与 SHA-256。严禁将私人录音、照片或真实凭据放入实验样本。
+5. **模型资产与隐私零污染**：下载的 `.gguf` / `.onnx` / `.litertlm` 统一放在 `edge-ai/models/`（已被 `.gitignore` 忽略），只把公开元数据清单 [manifest.json](../../edge-ai/models/manifest.json)（及示例模板 [manifest.example.json](../../edge-ai/models/manifest.example.json)）入 Git 跟踪。严禁将私人录音、照片或真实凭据放入实验样本。
+6. **换电脑一键 Git 同步恢复机制**：虽然 `edge-ai/upstream/*` 与 `*.gguf` 不入 Git，但上游锁定版本（[upstream.lock.json](../../edge-ai/upstream.lock.json)）、公开模型清单（[manifest.json](../../edge-ai/models/manifest.json)）、二开补丁与实验基线（`edge-ai/labs/`）以及幂等同步脚本（[sync.sh](../../edge-ai/sync.sh)）**全部受 Git 跟踪**。换到新电脑后只需：
+   ```sh
+   ./edge-ai/sync.sh --status      # 对照 Git 锁定状态与本机磁盘状态
+   ./edge-ai/sync.sh --upstream    # 自动克隆已启用上游、锁定 Commit 并重放补丁
+   ./edge-ai/sync.sh --build-host  # 构建桌面 llama-cli / llama-bench
+   ./edge-ai/sync.sh --models      # 按 manifest.json 下载并 SHA-256 校验模型
+   ```
 
 ---
 
@@ -80,13 +98,15 @@
 
 ---
 
-## 五、当前拆解状态表
+## 五、当前拆解与 Git 锁定状态表
 
-| 仓库 | 本地克隆目录 | 固定基础 Commit / Tag | 二开补丁与实验位置 | 当前状态 |
+> 下表记录 **Git 跟踪的锁定版本与实验沉淀状态**；每台电脑上的本地磁盘克隆、编译与模型在位情况，统一以运行 `./edge-ai/sync.sh --status` 的实时输出为准，绝不把另一台机器的本地状态当作当前机器已就绪。
+
+| 仓库 | 本地隔离目录 | Git 锁定 Commit / 启用阶段 | 实验基线与补丁位置 | Git 跟踪状态 |
 | --- | --- | --- | --- | --- |
-| `ggml-org/llama.cpp` | `edge-ai/upstream/llama.cpp` | `3ea58b1`（2026-12-18） | `edge-ai/labs/llama-android-lab/` | 已完成隔离克隆（待桌面命令行构建与后续二开） |
-| `google-ai-edge/gallery` | `edge-ai/upstream/gallery` | 待拉取后登记 | 待按需建立对照笔记 | 待授权克隆与精读 |
-| `a-ghorbani/pocketpal-ai` | `edge-ai/upstream/pocketpal-ai` | 待拉取后登记 | 待按需建立对照笔记 | 待授权克隆与精读 |
-| `k2-fsa/sherpa-onnx` | `edge-ai/upstream/sherpa-onnx` | 待拉取后登记 | `edge-ai/labs/multimodal-lab/` | 待授权克隆与语音对照 |
+| `ggml-org/llama.cpp` | `edge-ai/upstream/llama.cpp` | `3ea58b1`（`00-7` 起启用） | `edge-ai/labs/llama-desktop-lab/`（`00-7` 桌面基线）· `edge-ai/labs/llama-android-lab/`（`03` 起二开补丁） | 已写入 `upstream.lock.json` 并配齐 `sync.sh` 一键同步 |
+| `google-ai-edge/gallery` | `edge-ai/upstream/gallery` | 待 `02` 启用并登记 | 待 `02` 建立只读对照笔记 | `enabled: false`（`00-1` 起可先手机装成品 App 体验） |
+| `a-ghorbani/pocketpal-ai` | `edge-ai/upstream/pocketpal-ai` | 待 `02` 启用并登记 | 待 `02` 建立只读对照笔记 | `enabled: false`（`00-1` 起可先手机装成品 App 验真） |
+| `k2-fsa/sherpa-onnx` | `edge-ai/upstream/sherpa-onnx` | 待 `04` 启用并登记 | `edge-ai/labs/multimodal-lab/` | `enabled: false`（待 `04` 语音专题启用） |
 
-> 按仓库协作规范，克隆上游与下载权重均需获得用户明确授权后再执行；当前表内全部如实标记为待启动，不虚构任何文件路径或实测数字。
+> 按仓库协作规范，克隆上游与下载权重均需获得用户明确授权后再执行；换机后通过 `./edge-ai/sync.sh --status` 核对本机真实状态。

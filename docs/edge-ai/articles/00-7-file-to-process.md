@@ -216,31 +216,92 @@ llama_sampler_ptr smpl(llama_sampler_chain_init(smpl_params));
 
 ---
 
-## 5. 首次桌面命令行实操指南，以及本篇刻意省略的 4 件事
+## 5. 手把手观察与关联指南，以及本篇刻意省略的 4 件事
 
-### 5.1 首次亲手验看真实 `.gguf` 文件（电脑命令行，暂不碰 Android NDK）
+前面四节把 `.gguf`、`mmap`、C++ 所有权和 Tensor 步长讲成了可手算的心智模型；这一节我们直接把纸面模型对上**三类真实证据**：手机真机内存行、电脑命令行 `.gguf` 与加载日志，以及 `llama.cpp` 真实头文件里的几行关键定义。
 
-现在 `llama.cpp` 已经按「源码隔离、不污染主仓 Git」规范克隆在本机 `edge-ai/upstream/llama.cpp`（当前锁定提交 `3ea58b1`）。当你准备好了任意一个开源小体积 `.gguf` 文件放入 `edge-ai/models/` 后，可以按下面三步在电脑命令行亲手把本篇全部概念落到真实文件上：
+### 5.1 手机真机观察：用 `PocketPal AI` + `adb dumpsys meminfo` 对账 `mmap` 与 `PSS`
+
+电脑通过 USB 或无线 ADB 连上 Android 真机后，不用改一行代码，就能亲眼抓出第 2 节步进动画里的物理内存跃迁：
 
 ```sh
-# 1. 在隔离目录内构建桌面命令行工具（不污染 native-clients 主仓）
-cd edge-ai/upstream/llama.cpp
-cmake -B build
-cmake --build build --config Release --target llama-cli llama-bench -j
+# 1. 确认 PocketPal AI 包名（官方正式版通常为 com.pocketpalai）
+adb shell pm list packages | grep -i pocketpal
 
-# 2. 无需跑推理，直接用内置 Python 工具扫出真实 .gguf 的魔数、KV 元数据与每个张量偏移
-python3 gguf-py/gguf/scripts/gguf_dump.py ../../models/<你的模型>.gguf | head -n 60
+# 2. 时刻 ①：在手机点 Load 加载完模型、但一个字都不发，立即抓第一份内存快照
+adb shell dumpsys meminfo com.pocketpalai
 
-# 3. 跑一次极短生成，顺手观察启动日志里 mmap 映射信息与总参数/量化统计
-./build/bin/llama-cli -m ../../models/<你的模型>.gguf -p "你好" -n 16
+# 3. 时刻 ②：发完第一轮问题并等它吐完字，再抓第二份内存快照做差值对照
+adb shell dumpsys meminfo com.pocketpalai
 ```
 
-执行完重点核对三件事：
-1. 在 `gguf_dump.py` 输出里，亲眼指认 `general.architecture`、`*.block_count`（层数 `L`）、`*.attention.head_count_kv`（KV 头数）以及 `blk.0.attn_k.weight` 的 Shape、量化类型和偏移；
-2. 观察 `llama-cli` 启动日志中 `llm_load_tensors` 的加载耗时与是否启用 `mmap`；
-3. 核对主仓 `git status`——确认 `edge-ai/upstream/llama.cpp` 与 `edge-ai/models/*.gguf` 对主仓完全不可见。
+**怎么读懂 `dumpsys meminfo`（标准 Android 列结构，重点只盯下面 4 行）**：
 
-### 5.2 本篇刻意省略的 4 件事
+| 关注行名 | 重点看哪一列 | 对应本篇哪块内存 | 时刻 ①（加载未发话）→ 时刻 ②（首轮后）怎么变？ |
+| :--- | :--- | :--- | :--- |
+| **`Native Heap`** | `Private Dirty`（匿名脏页） | C++ 堆上的 `Context`（**KV-Cache 预留池 + 计算工作区**）与重排缓冲 | 加载建好 `Context` 后就会先涨起一截；**内核无法静默丢弃**，是触发 LMK 的头号推手 |
+| **`.mmap` / `Other mmap`**（部分 ROM 归入 `Unknown` 或文件映射行） | `Private Clean` 与 `Rss` | **`mmap` 映射的只读 `.gguf` 权重文件页** | 时刻 ① 很小（只读了前几 MB 元数据），时刻 ② 扫过全部层后**暴涨至接近模型体积**；切后台缺内存时内核可静默回收 |
+| **`TOTAL PSS`** | 最左侧 `Pss Total` 汇总 | **整进程真实物理内存分摊贡献**（单位 KB，除以 `1024` 得 MiB） | Android 压测与防 OOM 评估的首选核心口径 |
+| **`TOTAL RSS`** | `Rss Total` 汇总 | 含共享库全额计入的常驻物理页 | 往往明显高于 `TOTAL PSS`，切勿直接拿它与模型裸体积划等号 |
+
+> [!TIP] 顺手做一次开关对照与公式对账
+> 1. 在 `PocketPal AI` 设置里尝试**开启 vs 关闭 `Use mmap`**重新加载同一个模型：体会开启时的“秒开”与关闭时的“加载条干等几秒”，再对照两次 `Native Heap (Private Dirty)` 差异；
+> 2. 把时刻 ② 减去时刻 ① 多出来的物理内存，拿去对照 `.gguf` 文件体积 + `00-5` 的 KV-Cache 手算值，亲眼确认“模型文件大小 ≠ 进程 `TOTAL PSS`”。
+
+### 5.2 电脑命令行验真：逐行读懂真实 `.gguf` 与 `llama-cli` 启动日志
+
+本仓库已通过受 Git 跟踪的跨机同步脚本将 `llama.cpp` 锁定在 `edge-ai/upstream/llama.cpp`（Commit `3ea58b1`），并配套轻量模型 `qwen2.5-0.5b-instruct-q4_k_m.gguf`（`468.64 MiB`，Apache-2.0，权重文件不入库，换电脑先运行 `./edge-ai/sync.sh --all` 即可一键复原）：
+
+```sh
+# 0. 先核对本机上游源码、编译产物与模型 SHA-256 是否全部就绪（只读）
+./edge-ai/sync.sh --status
+
+# 1. 零外部依赖（无需安装 numpy）扫描真实 .gguf 的四段布局、32B 对齐与张量偏移
+python3 edge-ai/labs/llama-desktop-lab/inspect_gguf.py \
+  edge-ai/models/qwen2.5-0.5b-instruct-q4_k_m.gguf 10
+
+# 2. 用 CPU 模式跑一次极短单轮生成，专门筛出加载模式、KV 槽位与计算工作区日志
+./edge-ai/upstream/llama.cpp/build/bin/llama-cli \
+  -m edge-ai/models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  -ngl 0 -c 2048 -p "你好" -n 8 --single-turn -v 2>&1 \
+  | grep -iE "file format|file type|file size|load_mode|buffer size"
+```
+
+下面这两段是本仓库在 `llama.cpp@3ea58b1` + `qwen2.5-0.5b-instruct-q4_k_m.gguf` 上**真实跑出的精简输出**，每一行都能严丝合缝对上前面四节的理论：
+
+```text
+# ① inspect_gguf.py 实测输出（四段布局 + 32 字节对齐 + GQA 维度验真）：
+magic = b'GGUF' | version = 3 | n_tensors = 291 | n_kv = 26 | file_size = 468.64 MiB
+qwen2.block_count = 24 | embedding_length = 896 | head_count = 14 | head_count_kv = 2
+目录结束偏移 = 5,947,741 B (5.67 MiB) -> alignment = 32 B (补零 3 B) -> 数据区起点 = 5,947,744 B
+  （前 3 段仅占文件前 1.21%，其余 98.79% 全是权重数据！）
+blk.0.attn_q.weight   shape=(896, 896)  type=Q5_0  data_off=248,445,184 B  # 14 Q头 × 64 = 896
+blk.0.attn_k.weight   shape=(896, 128)  type=Q5_0  data_off=247,810,816 B  #  2 KV头 × 64 = 128（7:1 GQA）
+```
+
+```text
+# ② llama-cli (-ngl 0 -c 2048 -v) 实测启动日志（mmap + KV 公式 0.00 MiB 误差对账）：
+print_info:     file format = GGUF V3 (latest) | file type = Q4_K - Medium | file size = 462.96 MiB (6.16 BPW)
+load_tensors:   loading model tensors... (load_mode = mmap)
+load_tensors:   CPU_REPACK model buffer size = 208.30 MiB   # 适配 CPU 指令集的部分张量重排，其余保持 CPU_Mapped
+llama_kv_cache: CPU KV buffer size           =  24.00 MiB   # ← 对账：2×24层×2 KV头×64×2B×2048 = 25,165,824 B = 24.00 MiB！
+sched_reserve:  CPU compute buffer size      =  39.27 MiB   # 临时计算草稿纸
+llama_context:  CPU output buffer size       =   0.58 MiB   # 出口 Logits 缓冲
+```
+
+把上面第 4 行 `CPU KV buffer size = 24.00 MiB` 代回 `00-5` 的手算公式：`2 × 24 × 2 × 64 × 2 字节 × 2,048 = 25,165,824 B`，除以 `1024²` 正好等于 **`24.00 MiB`**，分毫不差；同时你也一眼看到了 `00-6` 的现实细节——小参数模型因为词表嵌入与输出头占比极高，标称 `Q4_K_M` 实测平均位宽达到了 `6.16 BPW`。
+
+*(注：若本机 Python 已安装 `numpy`，同样可以运行官方脚本 `PYTHONPATH=edge-ai/upstream/llama.cpp/gguf-py python3 edge-ai/upstream/llama.cpp/gguf-py/gguf/scripts/gguf_dump.py edge-ai/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` 查看更细的键值与张量明细。)*
+
+### 5.3 不迷路的最小源码点读（3 个搜索词，只打开 3 个头文件）
+
+千万不要一上来通读整个 `llama.cpp` 仓库。现在直接在本地 `edge-ai/upstream/llama.cpp` 里按下面 3 个关键词跳转，花 3 分钟把本篇画过的概念和真实 C++ 代码一一对上号即可：
+
+1. **搜 `GGUF_MAGIC` → 打开 `ggml/include/gguf.h`（Commit `3ea58b1` 第 `42–47` 行）**：亲眼确认 `#define GGUF_MAGIC "GGUF"`、`GGUF_VERSION 3` 与 `GGUF_DEFAULT_ALIGNMENT 32` 三个常量定义。
+2. **搜 `llama_model_ptr` → 打开 `include/llama-cpp.h`（第 `31–33` 行）**：亲眼看到 `llama_model_ptr`、`llama_context_ptr`、`llama_sampler_ptr` 如何用 `std::unique_ptr` 配自定义 deleter 实现 RAII 自动释放，对应第 3.2 节的寿命嵌套链。
+3. **搜 `struct ggml_tensor` → 打开 `ggml/include/ggml.h`（第 `521–531` 行与第 `629` 行）**：亲眼看到 `int64_t ne[GGML_MAX_DIMS]`（各维元素数）、`size_t nb[GGML_MAX_DIMS]`（字节步长，且注释写明 `nb[0]` 是最内层元素宽），以及 `ggml_is_contiguous_0()` 连续性检查接口。
+
+### 5.4 本篇刻意省略的 4 件事
 
 1. **计算图怎么在手机 CPU 大小核、NEON/i8mm、GPU 和 NPU 上调度执行**：为什么线程开满反而变慢、后端回退怎么判读，留在下一篇 `00-8` 异构硬件篇；
 2. **`llama.cpp` 从加载到 `llama_decode` 的逐函数真实调用链**：留在 `01` 开源引擎源码拆解篇沿着固定提交追通；
@@ -303,12 +364,12 @@ python3 gguf-py/gguf/scripts/gguf_dump.py ../../models/<你的模型>.gguf | hea
 接下来就只剩基础底座的最后一块拼图了：模型已经映射进了内存、对象已经就位、张量也能精准寻址，**真正按下“发送”那一刻，手机里的 CPU 大小核、ARM NEON 指令、GPU（Vulkan/OpenCL）和 NPU 到底谁在干活？为什么线程开满 8 个反而经常比开 4 个还慢？为什么勾选了“GPU/NPU 加速”实际可能悄悄退回 CPU？** 下一篇 `00-8` 我们结合真机调度视角与 `Perfetto` 读图入门，把端侧异构硬件底盘彻底拆亮。
 
 - **固定版本源码锚点（本机隔离克隆 `edge-ai/upstream/llama.cpp` · Commit `3ea58b1`）**：
-  - `ggml/include/gguf.h`：`GGUF_MAGIC`（`"GGUF"`）、`GGUF_VERSION`（`3`）与 `GGUF_DEFAULT_ALIGNMENT`（`32`）；
+  - `ggml/include/gguf.h`（L42–L47）：`GGUF_MAGIC`（`"GGUF"`）、`GGUF_VERSION`（`3`）与 `GGUF_DEFAULT_ALIGNMENT`（`32`）；
   - `src/llama-mmap.h` / `src/llama-mmap.cpp`：`llama_mmap` 跨平台内存映射封装与预读控制；
   - `src/llama-model-loader.h` / `src/llama-model-loader.cpp`：`.gguf` 元数据解析、张量目录偏移校验与权重装载；
-  - `include/llama-cpp.h`：`llama_model_ptr`、`llama_context_ptr`、`llama_sampler_ptr` 的 `std::unique_ptr` RAII 托管封装；
-  - `ggml/include/ggml.h`：`struct ggml_tensor`（`ne[]` 形状与 `nb[]` 字节步长）及 `ggml_is_contiguous()` 连续性检查接口；
-  - `gguf-py/gguf/scripts/gguf_dump.py`：桌面零推理检查真实 `.gguf` 元数据与张量偏移脚本。
+  - `include/llama-cpp.h`（L31–L33）：`llama_model_ptr`、`llama_context_ptr`、`llama_sampler_ptr` 的 `std::unique_ptr` RAII 托管封装；
+  - `ggml/include/ggml.h`（L521–L531, L629）：`struct ggml_tensor`（`ne[]` 形状与 `nb[]` 字节步长）及 `ggml_is_contiguous_0()` 连续性检查接口；
+  - `gguf-py/gguf/scripts/gguf_dump.py`（需 `numpy`）与本仓零依赖脚本 [inspect_gguf.py](../../../edge-ai/labs/llama-desktop-lab/inspect_gguf.py)、基线记录 [llama-desktop-lab/README.md](../../../edge-ai/labs/llama-desktop-lab/README.md)。
 - **延伸回查**：上一篇量化块与块头计算见 [00-6｜6GB 的模型是怎么塞进手机的？](00-6-quantization.md)；KV-Cache 与四本物理内存账见 [00-5｜对话越长越吃内存：KV-Cache 账本](00-5-kv-cache.md)；完整学习路线与开源隔离纪律见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
 - **权威资料**：
   - [GGML · GGUF File Format Specification（GGUF 单文件二进制规范）](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)

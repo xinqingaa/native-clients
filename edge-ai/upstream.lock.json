@@ -1,0 +1,53 @@
+{
+  "$comment": "受 Git 跟踪的端侧 AI 开源上游锁定清单。大体积上游源码存放于 edge-ai/upstream/（被 .gitignore 忽略），换电脑后运行 ./edge-ai/sync.sh 即可按本文件一键恢复一致状态。",
+  "schemaVersion": 1,
+  "repos": [
+    {
+      "name": "llama.cpp",
+      "url": "https://github.com/ggml-org/llama.cpp.git",
+      "enabled": true,
+      "stage": "00-7",
+      "pinnedCommit": "3ea58b1",
+      "branch": "",
+      "patches": [],
+      "hostBuildTargets": [
+        "llama-cli",
+        "llama-bench"
+      ],
+      "notes": "00-7/00-8/01 使用原版固定提交做桌面命令行与纯 C++ 只读拆解；到 03 开启 Android 二开时再配置 branch（如 exp/android-lab）与 patches。"
+    },
+    {
+      "name": "gallery",
+      "url": "https://github.com/google-ai-edge/gallery.git",
+      "enabled": false,
+      "stage": "02",
+      "pinnedCommit": "",
+      "branch": "",
+      "patches": [],
+      "hostBuildTargets": [],
+      "notes": "02 专题启用，仅做只读源码对照；00-1 起可直接手机安装成品 APK 体验。"
+    },
+    {
+      "name": "pocketpal-ai",
+      "url": "https://github.com/a-ghorbani/pocketpal-ai.git",
+      "enabled": false,
+      "stage": "02",
+      "pinnedCommit": "",
+      "branch": "",
+      "patches": [],
+      "hostBuildTargets": [],
+      "notes": "02 专题启用，仅做只读源码对照；00-1 起可直接手机安装成品 App 做 3 分钟真机验真。"
+    },
+    {
+      "name": "sherpa-onnx",
+      "url": "https://github.com/k2-fsa/sherpa-onnx.git",
+      "enabled": false,
+      "stage": "04",
+      "pinnedCommit": "",
+      "branch": "",
+      "patches": [],
+      "hostBuildTargets": [],
+      "notes": "04 端侧语音专题按需启用。"
+    }
+  ]
+}

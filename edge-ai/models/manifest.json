@@ -1,0 +1,22 @@
+{
+  "$comment": "受 Git 跟踪的端侧 AI 公开模型元数据清单（权重二进制存放在本目录且被 .gitignore 忽略）。换电脑后运行 ./edge-ai/sync.sh --models 即可按本清单下载并强校验 SHA-256。",
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "qwen2.5-0.5b-instruct-q4km",
+      "enabled": true,
+      "stage": "00-7",
+      "capability": "llm",
+      "engine": "llama.cpp",
+      "format": "gguf",
+      "quantization": "Q4_K_M",
+      "filename": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "sourceUrl": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "license": "Apache-2.0",
+      "sizeBytes": 491400032,
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "minRamGb": 4,
+      "notes": "00-7 桌面命令行实操首选轻量模型（含 GQA 结构，约 469 MiB），用于 gguf_dump.py 结构验真、llama-cli mmap 启动日志观察与基础线程对照。"
+    }
+  ]
+}

@@ -6,9 +6,10 @@
 
 | 实验目录（按需建立） | 对应上游与专题 | 核心验证目标 |
 | --- | --- | --- |
-| `llama-android-lab/` | `llama.cpp`（01 / 03 / 07 / 10） | 为 `llama.android` 二开注入五维观测探针（TTFT / tok/s / RSS / 热状态 / Cancel 退出确认）、GBNF 约束解码对照与线程/量化基准 |
-| `multimodal-lab/` | `sherpa-onnx` / OCR / VLM（04 / 05） | 离线语音（`sherpa-onnx` vs `whisper.cpp` 中文实时率与断句）与视觉（OCR vs 端侧 VLM Token 膨胀与耗时）对照 |
-| `rag-mobile-lab/` | 本地检索基线（06） | 移动端 SQLite FTS5、精确向量扫描与 `sqlite-vec` 在不同语料规模下的内存、召回与延迟拐点 |
+| [`llama-desktop-lab/`](llama-desktop-lab/README.md) | `llama.cpp`（`00-7` / `00-8` / `01`） | 锁定 `llama.cpp@3ea58b1` 桌面命令行基线：`gguf_dump.py` 元数据/偏移验真、`llama-cli` `mmap` 日志对照与 `llama-bench` 线程拐点记录（换电脑可由 `edge-ai/sync.sh` 一键复现） |
+| `llama-android-lab/` | `llama.cpp`（`03` / `07` / `10`） | 为 `llama.android` 二开注入五维观测探针（TTFT / tok/s / RSS / 热状态 / Cancel 退出确认）、GBNF 约束解码对照与线程/量化基准 |
+| `multimodal-lab/` | `sherpa-onnx` / OCR / VLM（`04` / `05`） | 离线语音（`sherpa-onnx` vs `whisper.cpp` 中文实时率与断句）与视觉（OCR vs 端侧 VLM Token 膨胀与耗时）对照 |
+| `rag-mobile-lab/` | 本地检索基线（`06`） | 移动端 SQLite FTS5、精确向量扫描与 `sqlite-vec` 在不同语料规模下的内存、召回与延迟拐点 |
 
 ## 单个实验目录必备内容
 
@@ -17,4 +18,4 @@
 2. `patches/*.patch`（若为二开改造）：从 `edge-ai/upstream/<repo>` 二开分支导出的最小干净补丁。
 3. 预期现象与实际观测记录（含失败样本与待测项）。
 
-> 当前尚无已执行实验。操作步骤与纪律见 [开源拆解与二开手册](../../docs/edge-ai/open-source-study.md)。
+> 当前已完成 `llama-desktop-lab`（`00-7` 桌面基线）；Android 端二开与多模态/RAG 实验按专题顺序逐步启动。操作步骤与纪律见 [开源拆解与二开手册](../../docs/edge-ai/open-source-study.md)。

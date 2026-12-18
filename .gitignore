@@ -84,8 +84,9 @@ pnpm-debug.log*
 /edge-ai/upstream/*
 !/edge-ai/upstream/.gitkeep
 
-# 端侧 AI 本地模型权重与大体积推理资产（仅保留示例清单与说明入库）
+# 端侧 AI 本地模型权重与大体积推理资产（仅保留公开元数据清单与说明入库）
 /edge-ai/models/*
+!/edge-ai/models/manifest.json
 !/edge-ai/models/manifest.example.json
 !/edge-ai/models/README.md
 *.gguf

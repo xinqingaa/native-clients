@@ -13,8 +13,8 @@
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（已定稿 `00-1`；`00-5` 为早期视觉样板，待按 `00-2`–`00-4` 衔接重写）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [视觉样板 00-5](docs/edge-ai/articles/00-5-kv-cache.md) |
-| **开源二开与自研助手** | 尚未克隆上游、尚未下载权重、尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [助手架构](docs/edge-ai/architecture.md) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-7` 已落盘**，`00-8` 与场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [最新 00-7](docs/edge-ai/articles/00-7-file-to-process.md) |
+| **开源拆解与自研助手** | 已建立 Git 跟踪的跨机同步机制（`edge-ai/upstream.lock.json` + `edge-ai/models/manifest.json` + `edge-ai/sync.sh`），`00-7` 锁定 `llama.cpp@3ea58b1` 桌面基线（本机状态以 `./edge-ai/sync.sh --status` 为准）；尚未进入 `03` Android 二开，尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [工程总入口](edge-ai/README.md) · [助手架构](docs/edge-ai/architecture.md) |
 
 ---
 
@@ -33,7 +33,7 @@
 
 ### 工程推进：基础打底 → 按篇开源拆解与增量二开 → 定原型建自研 App → 端云混合收口
 
-1. **阶段 1｜基础底座（`00-1–00-8`）**：`00-1–00-6` **无需 Clone 任何仓库**，用小数字与交互动画打穿推理数学、注意力、吐字、KV 与量化（最多用现成 App 建立体感）；进入 `00-7–00-8` 时首次只克隆 `llama.cpp` 在电脑命令行看真实 `.gguf` 与线程拐点，暂不碰 Android NDK。
+1. **阶段 1｜基础底座（`00-1–00-8`）**：**`00-1` 起即可在手机直接装现成成品 App（`PocketPal AI` / `Gallery`）做 3 分钟真机验真**（`00-2`–`00-3` 以动画为主，`00-1`–`00-6` 无需克隆编译）；进入 `00-7–00-8` 时首次通过 `./edge-ai/sync.sh` 只克隆 `llama.cpp`（锁定固定 Commit），双轨验证电脑 `.gguf` 命令行与手机 `dumpsys meminfo` / `Perfetto`，暂不做 Android 源码二开。
 2. **阶段 2｜开源拆解与增量二开（`01–10`）**：`01` 追通 `llama.cpp` 纯 C++ 调用链、`02` 只读克隆并拆解 `gallery` 与 `pocketpal-ai`；从 **`03`** 正式开启 `llama.android` 首次 Android 二开与 Debug 探针 v1；`04` 按需拉取 `sherpa-onnx` 做语音对照；`07–10` 逐步叠加 GBNF 多工具开关、CPU/GPU、KV 量化/持久化与 `Perfetto` 五维真机剖析，把最小 `.patch` 与报告沉淀至 `edge-ai/labs/` 与 `edge-ai/benchmarks/`。
 3. **阶段 3｜自研 App 落地与端云混合收口（定原型 → `11` → `12`）**：拿完 `01–10` 实测约束后先在 [prototype/edge-ai/](prototype/edge-ai/README.md) 完成交互原型并过门禁；**`11`** 在 `edge-ai/assistant-app/` 落地离线版 Kotlin + Compose 多模态知识与轻执行 Agent（含隔离 Debug 面板）；**`12`** 在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 分层路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并保留外部桌面 Agent 标准导出契约。
 
