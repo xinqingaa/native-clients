@@ -11,6 +11,7 @@
 | 方向 | 当前状态 | 直接入口 |
 | --- | --- | --- |
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
+| **Flutter 体系与实战** | 3 篇基础底座 + 7 篇问题导向架构实战（纯 Markdown）**已完整整合沉淀** | [Flutter 原理与实战索引](docs/flutter/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
 | **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-7` 已落盘**，`00-8` 与场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [最新 00-7](docs/edge-ai/articles/00-7-file-to-process.md) |
@@ -45,8 +46,8 @@
 
 | 想弄清的事 | 阅读入口 |
 | --- | --- |
-| 产品规则、视觉设计与高保真交互原型 | [产品方案](docs/harbor/product.md) · [设计语言](docs/harbor/design.md) · [海港原型](prototype/harbor/README.md) |
-| 10 核心模块架构、ADR 与 14 项高阶场景 | [海港架构](docs/harbor/architecture.md) · [海港协作规范](docs/harbor/README.md) · [九大原生能力域](docs/native.md) |
+| 产品规则、视觉设计与高保真交互原型 | [产品方案](docs/android/product/product.md) · [设计语言](docs/android/product/design.md) · [海港原型](prototype/harbor/README.md) |
+| 10 核心模块架构、ADR 与 14 项高阶场景 | [海港架构](docs/android/product/architecture.md) · [海港协作规范](docs/android/product/README.md) · [九大原生能力域](docs/native.md) |
 | 3 篇基础底座 + 7 篇高级场景原理正文 | [Android 原理索引](docs/android/README.md) |
 | 读码、Review、修改落点与故障复现调试 | [Android 工程入口](kotlin-app/README.md) · [生态对照](kotlin-app/docs/ecosystem-for-flutter-devs.md) · [Review 指南](kotlin-app/docs/code-reading-and-review.md) · [修改与调试](kotlin-app/docs/modify-and-debug.md) |
 | 共享 Mock 服务与可控故障注入契约 | [共享服务](shared/services/README.md) · [接口契约](shared/services/docs/api.md) |
@@ -65,8 +66,8 @@ native-clients/
 ├── docs/
 │   ├── README.md              # 按问题速查总索引
 │   ├── native.md              # 原生客户端九大能力域
-│   ├── harbor/                # 第一阶段：海港上游规范
-│   ├── android/               # 第一阶段：Android 10 篇原理正文（00-1..07）+ 29 张 SVG（已定稿）
+│   ├── android/               # 第一阶段：Android 10 篇原理正文平铺（00-1..07）+ 29 张 SVG + product/（海港产品上游规范）
+│   ├── flutter/               # 跨端客户端：Flutter 3 篇基础底座 + 7 篇问题导向架构实战（全部平铺，纯 Markdown）
 │   ├── ios/                   # 【彻底冻结归档】
 │   └── edge-ai/               # 第二阶段：端侧 AI 上游规范 + articles/ 正文唯一源（00-1..00-8, 01..12）
 ├── prototype/

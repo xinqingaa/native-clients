@@ -2,7 +2,7 @@
 
 本契约描述当前已实现的共享 mock，仍是可调整的接口方案，尚未冻结为原生端最终契约；调整时同步服务、接口文档与受影响的产品规则。
 
-本契约对应[产品方案](../../../docs/harbor/product.md)与当前[服务实现](../src/server.js)。本契约供 Harbor Android 工程接入。运行入口见[服务 README](../README.md)。当前为 v1 本地 mock，核对日期 2026-11-10。
+本契约对应[产品方案](../../../docs/android/product/product.md)与当前[服务实现](../src/server.js)。本契约供 Harbor Android 工程接入。运行入口见[服务 README](../README.md)。当前为 v1 本地 mock，核对日期 2026-11-10。
 
 ## 公共约定
 
@@ -176,7 +176,7 @@ Trade 包括 `id, orderId, instrumentId, side, quantity, price, notional, fee, e
 
 ### 可控故障注入与压测入口（当前已实现）
 
-为支撑 [架构方案](../../../docs/harbor/architecture.md) 中的高阶工程场景验证（冷启动隔离、换账号竞态、提交结果不明恢复、切网心跳假死、高频推送背压），`shared/services` 已实现公开的本地故障控制接口（无需登录，便于游客态和 Android Debug 开发者选项直接联动）。**默认全部关闭，零影响正常业务模拟**：
+为支撑 [架构方案](../../../docs/android/product/architecture.md) 中的高阶工程场景验证（冷启动隔离、换账号竞态、提交结果不明恢复、切网心跳假死、高频推送背压），`shared/services` 已实现公开的本地故障控制接口（无需登录，便于游客态和 Android Debug 开发者选项直接联动）。**默认全部关闭，零影响正常业务模拟**：
 
 | 控制项 | 接口与字段 | 覆盖的高阶验证场景 |
 | --- | --- | --- |

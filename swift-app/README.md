@@ -2,7 +2,7 @@
 
 > **阶段状态：完全冻结归档（无推进计划）**
 >
-> 原生客户端阶段已完全收口在 Android（见 [Android 工程入口](../kotlin-app/README.md) 与 [海港架构方案](../docs/harbor/architecture.md)）。iOS（Swift + SwiftUI）开发、设计与学习规划**已完全冻结，不再推进，无重启计划**。
+> 原生客户端阶段已完全收口在 Android（见 [Android 工程入口](../kotlin-app/README.md) 与 [海港架构方案](../docs/android/product/architecture.md)）。iOS（Swift + SwiftUI）开发、设计与学习规划**已完全冻结，不再推进，无重启计划**。
 
 本目录仅作为历史工具与准备文档归档保留，没有 Xcode 项目、应用源码或构建入口。
 

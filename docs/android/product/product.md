@@ -2,7 +2,7 @@
 
 海港（Harbor）是用于原生客户端架构与工程学习的港股模拟交易应用。第一阶段的实现端为 Android（Kotlin，View/XML 为主、Jetpack Compose 为辅），iOS 长期归档。
 
-本文件维护**已确认的产品范围、启动与游客态边界、业务规则及异常恢复的用户可见行为**。视觉与交互语义见[设计语言](design.md)，原型参照见[原型说明](../../prototype/README.md)，字段与可控测试床契约见[接口方案](../../shared/services/docs/api.md)，工程架构与模块设计见[架构方案](architecture.md)。
+本文件维护**已确认的产品范围、启动与游客态边界、业务规则及异常恢复的用户可见行为**。视觉与交互语义见[设计语言](design.md)，原型参照见[原型说明](../../../prototype/README.md)，字段与可控测试床契约见[接口方案](../../../shared/services/docs/api.md)，工程架构与模块设计见[架构方案](architecture.md)。
 
 ## 产品范围
 

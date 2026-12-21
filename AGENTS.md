@@ -23,7 +23,7 @@
 
 ## 二、两阶段边界、冻结声明与节奏纪律
 
-- **第一阶段 · 原生 Android（海港 Harbor）**：工程（`kotlin-app/`）与 10 篇原理正文（`docs/android/`）已全部定稿，当前供精读消化。维护时保持 Kotlin、View/XML 为主、Compose 为辅的路线，遵守 [海港约束](docs/harbor/README.md)（编码前核对 `prototype/harbor/`、统一走 `shared/services`、显式作用域、UDF 与 Debug 隔离）。端侧 AI 遇到 JNI、协程取消、Room 或进程恢复等背景时按需回查，不以读完海港为入场条件，也不把 Android 复习、面试训练或职业规划写成端侧 AI 主线。
+- **第一阶段 · 原生 Android（海港 Harbor）**：工程（`kotlin-app/`）与 10 篇原理正文（`docs/android/`）已全部定稿，当前供精读消化。维护时保持 Kotlin、View/XML 为主、Compose 为辅的路线，遵守 [海港约束](docs/android/product/README.md)（编码前核对 `prototype/harbor/`、统一走 `shared/services`、显式作用域、UDF 与 Debug 隔离）。端侧 AI 遇到 JNI、协程取消、Room 或进程恢复等背景时按需回查，不以读完海港为入场条件，也不把 Android 复习、面试训练或职业规划写成端侧 AI 主线。
 - **iOS 方向（彻底冻结）**：[swift-app/](swift-app/README.md) 与 [docs/ios/](docs/ios/README.md) **完全冻结归档，暂不推进、无重启计划**。不要在任何规划、大纲或任务中预留 iOS 排期。
 - **第二阶段 · Android 端侧 AI（当前活跃主线）**：以均衡的投入产出比打穿推理黑盒并掌握端侧方法论。主引擎锁定 **`llama.cpp`**，前期优先拆解并二开成熟开源项目（`llama.cpp`、`google-ai-edge/gallery`、`pocketpal-ai`、`sherpa-onnx`），后期在完成原型评审后独立建设 **Android 离线优先多模态知识与轻执行 Agent（语音 + 识图 + 本地检索有据问答 + 1–2 个 HITL 受控工具动作）**，最终在阶段收口补齐 **端侧 PII 脱敏拦截 + Hybrid Router 端云混合三方量化评测**（外部桌面 Agent 继续保留标准导出与接力契约，不前置透支复杂度）。
 - **学习节奏纪律**：顺序由 [20 篇大纲](docs/edge-ai/curriculum.md) 中的问题与依赖决定。**不得自行编造学时、周计划或强制打卡**；学习者明确要求跳到某一主题时，只补齐该主题真正需要的前提即可。
@@ -41,7 +41,11 @@
 
 ## 四、文档归属与查阅顺序
 
-仓库严格区分**外层上游文档**（规范、大纲、产品、交互、架构、通用原理）与**工程内文档**（怎么跑、怎么读码、怎么改、怎么调、实测证据），禁止平行多套规范：
+仓库严格区分**外层上游文档**（规范、大纲、产品、交互、架构、通用原理）与**工程内文档**（怎么跑、怎么读码、怎么改、怎么调、实测证据），禁止平行多套规范。`docs/<domain>/` 目录组织统一遵循以下规则：
+
+- **领域正文平铺**：各技术领域目录（`docs/<domain>/`）下的知识正文原则上直接**平铺**在领域根目录，减少多余层级。
+- **有真实工程的产品上游归 `product/`**：当某领域在本仓拥有对应的真实工程时（如 `android` 对应 `kotlin-app/`、`edge-ai` 对应 `edge-ai/`），其产品方案、交互设计、工程架构与协作约束等产品上游文档统一新建并平铺在 `docs/<domain>/product/` 目录下（例如 `docs/android/product/`；`edge-ai` 后续新建或收拢产品上游文档时同样归入 `docs/edge-ai/product/`）。
+- **无独立工程的领域不建 `product/`**：仅沉淀知识体系与实战方法论、本仓不维护独立代码工程的领域（如 `docs/flutter/`），不建 `product/` 子目录，全部文档直接平铺。
 
 | 任务类型 | 动工前必读 | 产出与修改归属 |
 | --- | --- | --- |
@@ -49,7 +53,8 @@
 | 制作端侧 AI 教材与动画 | [教学方法](docs/edge-ai/pedagogy.md) · [端侧 AI Skill](.agents/skills/edge-ai-learning/SKILL.md) | 正文、SVG 与交互组件统一入 `docs/edge-ai/articles/`（编号 `00-1`–`00-8` / `01`–`12`）；阅读器引擎归 `tools/reader/`，HTML 产物入 `dist/` 不入 Git |
 | 开源拆解与二开实验 | [开源拆解手册](docs/edge-ai/open-source-study.md) · [工程架构](docs/edge-ai/architecture.md) | 上游源码本地克隆于 `edge-ai/upstream/`（Git 忽略）；补丁与复现脚本入 `edge-ai/labs/`；评测报告入 `edge-ai/benchmarks/` |
 | 评审或开发自研助手 | [产品方案](docs/edge-ai/product.md) · [交互设计](docs/edge-ai/design.md) · [助手原型](prototype/edge-ai/README.md) · [工程架构](docs/edge-ai/architecture.md) | 编码前先定原型；正式工程入 `edge-ai/assistant-app/` 并同步维护工程内 `docs/` |
-| 维护或复盘海港（Android） | [海港协作](docs/harbor/README.md) · [海港架构](docs/harbor/architecture.md) · [海港原型](prototype/harbor/README.md) | 平台原理归 `docs/android/`（沿用 [tech-article-and-svg](.agents/skills/tech-article-and-svg/SKILL.md)）；实操与调试归 `kotlin-app/docs/` |
+| 维护或复盘海港（Android） | [海港协作](docs/android/product/README.md) · [海港架构](docs/android/product/architecture.md) · [海港原型](prototype/harbor/README.md) | 产品上游归 `docs/android/product/`，平台原理平铺在 `docs/android/`（沿用 [tech-article-and-svg](.agents/skills/tech-article-and-svg/SKILL.md)）；实操与调试归 `kotlin-app/docs/` |
+| 维护或复盘 Flutter 体系与实战 | [Flutter 索引](docs/flutter/README.md) | 基础底座（`00-1`–`00-3`）与问题导向架构实战（`01`–`07`）统一归 `docs/flutter/`；采用纯 Markdown 写作（无代码块、无 SVG 强制要求，关键技术名词使用行内代码标注，不埋入外部私有仓路径） |
 
 ---
 

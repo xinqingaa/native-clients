@@ -1,10 +1,10 @@
 # Harbor 工程协作
 
-[产品](product.md) · [设计](design.md) · [架构决策](architecture.md) · [业务契约](../../shared/services/docs/api.md) · [工程入口](../../kotlin-app/README.md)
+[产品](product.md) · [设计](design.md) · [架构决策](architecture.md) · [业务契约](../../../shared/services/docs/api.md) · [工程入口](../../../kotlin-app/README.md)
 
 ## 应用约束
 
-页面编码前逐项核对[原型](../../prototype/harbor/index.html)的颜色、布局、信息密度和交互。模块按架构决策单向依赖，AppContainer、SessionContainer 与页面作用域显式拥有资源。View 与 Compose 均遵循单向数据流。
+页面编码前逐项核对[原型](../../../prototype/harbor/index.html)的颜色、布局、信息密度和交互。模块按架构决策单向依赖，AppContainer、SessionContainer 与页面作用域显式拥有资源。View 与 Compose 均遵循单向数据流。
 
 业务数据和长连接统一使用共享服务。禁止客户端私造账本。慢响应、丢回执、心跳静默和高频推送等压力条件默认关闭，显式启用。Debug 工具与 Release 隔离。
 

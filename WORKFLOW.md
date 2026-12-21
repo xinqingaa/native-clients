@@ -14,7 +14,7 @@
 | **制作或修订端侧 AI 教材** | 核对 [20 篇大纲](docs/edge-ai/curriculum.md) 目标篇目与相邻衔接，遵循 [教学方法](docs/edge-ai/pedagogy.md) 与 [端侧 AI Skill](.agents/skills/edge-ai-learning/SKILL.md) |
 | **开源项目拆解与二开实验** | 核对 [开源拆解手册](docs/edge-ai/open-source-study.md) 中的目标仓库、固定 Commit 与待验证现象；克隆/拉取/下载模型前先确认授权 |
 | **设计或开发自研助手** | 先核对前置开源实验结论，再评审 [产品](docs/edge-ai/product.md)、[交互](docs/edge-ai/design.md)、[原型](prototype/edge-ai/README.md) 与 [架构](docs/edge-ai/architecture.md) 中的关键 ADR |
-| **复盘或维护海港（Android）** | 直接进入 [海港协作流程](docs/harbor/README.md) 与 [Android 原理索引](docs/android/README.md)，无需联动端侧 AI |
+| **复盘或维护海港（Android）** | 直接进入 [海港协作流程](docs/android/product/README.md) 与 [Android 原理索引](docs/android/README.md)，无需联动端侧 AI |
 
 ---
 

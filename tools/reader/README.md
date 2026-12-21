@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | **原生 Android** | `docs/android/` | 10 篇原理正文（`00-1–00-3` + `01–07`）+ 2 张顶部鸟瞰全景图 + 27 张单篇矢量 SVG（零改动原 MD） |
 | **端侧 AI** | `docs/edge-ai/curriculum.md` + `docs/edge-ai/articles/` | 20 篇大纲地图（`00-1–00-8` + `01–12`）+ 已成篇交互教材（SVG + `widgets/` 动画） |
-| **项目架构** | `docs/harbor/` + `docs/edge-ai/` + 助手原型清单 | 12 篇上游产品、交互与工程架构规范，所有 Mermaid 流程图/时序图/状态机均离线编译为可放大矢量 SVG |
+| **项目架构** | `docs/android/product/` + `docs/edge-ai/` + 助手原型清单 | 12 篇上游产品、交互与工程架构规范，所有 Mermaid 流程图/时序图/状态机均离线编译为可放大矢量 SVG |
 
 ## 续读与调试
 

@@ -4,7 +4,7 @@
 
 > **当前真实状态（Phase 1–6 全闭环 · 11 个一等模块 · S1–S14 全部落地）**
 >
-> 已按 [架构方案](../docs/harbor/architecture.md) 完成 **11 个一等模块**与完整港股行情、交易、富媒体社区及底层工程治理闭环（**S1–S14**）：
+> 已按 [架构方案](../docs/android/product/architecture.md) 完成 **11 个一等模块**与完整港股行情、交易、富媒体社区及底层工程治理闭环（**S1–S14**）：
 > - **持久化与演进（S12）**：Room `2.8.0`（KSP `2.3.6`，`exportSchema = true` 已生成 `1.json` 与 `2.json`，含公开行情与按 `userId` 隔离的自选/账户/待确认订单表及非破坏性 `MIGRATION_1_2`）、DataStore `1.1.7`（主题/涨跌色/Debug HUD）、Android Keystore `AES/GCM/NoPadding` 加密凭据。
 > - **会话、弱网与交易一致性（S1 / S2 / S3 / S4 / S5 / S8）**：显式 `AppContainer` + `SessionContainer` / `SessionManager`（切号取消、401 单飞刷新、`sessionId` 写回屏障）、`ConnectivityManager` 网络句柄切换与 WS 私有主题（`watchlist`/`account`/`orders`）；纯整数分 `MoneyMath`；`TradeManager` 提交前落盘 `pending_orders`、504 丢回执按 `by-client-id` 查单恢复（S4）；`TradeDeskViewModel` 借 `SavedStateHandle` 恢复草稿与有效确认单的同一 `clientOrderId`（S3）。
 > - **高频渲染背压与专业 Canvas K 线（S6 / S7）**：`MarketFrameCoalescer` 160ms 最新值合批（快照与私有帧直通）、整数位掩码 DiffUtil Payload 局部刷新、零临时列表分配 `SparklineView`、Debug 专属 `FrameMetricsTracker` 120 帧慢帧/P95 观测与合批 A/B 开关（S6）；纯 Kotlin 原始 `FloatArray` 指标引擎 `ChartIndicators`（`VWAP`/`MA5·10·20`/`BOLL(20,2)`/`MACD(12,26,9)`/`RSI(6,12,24)`）、`ChartViewport` 历史视口时间锚定、`ChartScrollView` 无冲突横滑/双指缩放/十字线交互与严格零分配 `CandleChartView.onDraw`（S7）。
@@ -24,7 +24,7 @@
 | [DI 选型与 Hilt 对照](docs/di-and-hilt-guide.md) | 显式 `AppContainer`/`SessionContainer` 的原因与 Hilt 机制逐项对照 |
 | [Android 环境配置](docs/codex-setup.md) | Android Studio、SDK、JDK 与 Codex 配置 |
 
-外层上游约束见 [产品方案](../docs/harbor/product.md)、[设计语言](../docs/harbor/design.md)、[架构方案](../docs/harbor/architecture.md) 与 [接口契约](../shared/services/docs/api.md)。
+外层上游约束见 [产品方案](../docs/android/product/product.md)、[设计语言](../docs/android/product/design.md)、[架构方案](../docs/android/product/architecture.md) 与 [接口契约](../shared/services/docs/api.md)。
 
 ## 一键启动
 

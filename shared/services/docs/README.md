@@ -4,7 +4,7 @@
 
 - [股票接口与数据方案](api.md)：HTTP、WebSocket、身份、交易有效期、幂等、账本和重置。
 - [服务运行](../README.md)：安装、启动、测试、端口和数据文件。
-- [产品方案](../../../docs/harbor/product.md)：功能范围、交互和模拟交易规则。
+- [产品方案](../../../docs/android/product/product.md)：功能范围、交互和模拟交易规则。
 - [HTML 原型](../../../prototype/README.md)：可操作流程与浏览器验证。
 
 ## Node.js 环境准备

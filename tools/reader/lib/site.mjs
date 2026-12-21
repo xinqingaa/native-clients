@@ -272,10 +272,10 @@ export function buildSiteModel() {
     {
       cat: 'harbor',
       items: [
-        { num: 'H1', slug: 'harbor-readme', file: 'docs/harbor/README.md', desc: '海港项目定位、核心协作约束与设计-架构-代码核对顺序。' },
-        { num: 'H2', slug: 'harbor-product', file: 'docs/harbor/product.md', desc: '海港 5-Tab 金融行情/资讯/交易产品需求与 S1–S14 核心场景。' },
-        { num: 'H3', slug: 'harbor-design', file: 'docs/harbor/design.md', desc: '视觉规范、组件状态、交互反馈与容错兜底设计契约。' },
-        { num: 'H4', slug: 'harbor-architecture', file: 'docs/harbor/architecture.md', desc: '模块依赖、三层作用域、WS 状态机、冷启动 DAG 与 4 张离线渲染架构图。' },
+        { num: 'H1', slug: 'harbor-readme', file: 'docs/android/product/README.md', desc: '海港项目定位、核心协作约束与设计-架构-代码核对顺序。' },
+        { num: 'H2', slug: 'harbor-product', file: 'docs/android/product/product.md', desc: '海港 5-Tab 金融行情/资讯/交易产品需求与 S1–S14 核心场景。' },
+        { num: 'H3', slug: 'harbor-design', file: 'docs/android/product/design.md', desc: '视觉规范、组件状态、交互反馈与容错兜底设计契约。' },
+        { num: 'H4', slug: 'harbor-architecture', file: 'docs/android/product/architecture.md', desc: '模块依赖、三层作用域、WS 状态机、冷启动 DAG 与 4 张离线渲染架构图。' },
       ],
     },
     {
@@ -336,7 +336,7 @@ export function buildSiteModel() {
       {
         id: 'arch-harbor',
         title: '一、海港 · 原生 Android',
-        subtitle: 'docs/harbor/ · 产品、交互与客户端工程架构',
+        subtitle: 'docs/android/product/ · 产品、交互与客户端工程架构',
         items: archHarborItems,
       },
       {
