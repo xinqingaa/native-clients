@@ -15,7 +15,7 @@ description: >-
 ## 一、文件边界与动工前核对
 
 1. **上游规范归属**：[docs/edge-ai/](../../../docs/edge-ai/README.md) 维护全部上游 Markdown（学习指南、20 篇大纲、教学方法、开源拆解手册、助手产品/交互/架构）。
-2. **教材与阅读器归属**：所有端侧 AI 正文、矢量图与可选交互组件以标准 `md + assets` 形态单一存储在 `docs/edge-ai/articles/`（编号 `00-1`–`00-8` / `01`–`12`，与 `docs/android/` 完全一致）；`tools/reader/` 维护零依赖三书架“MD 加强器”引擎（`serve.mjs` 实时看 / `build.mjs` 输出离线静态包至 `.gitignore` 忽略的 `dist/reader/`，绝不提交重复 HTML）。
+2. **教材与阅读器归属**：所有端侧 AI 正文、矢量图与可选交互组件以标准 `md + assets` 形态单一存储在 `docs/edge-ai/articles/`（编号 `00-1`–`00-8` / `01`–`12`，与 `docs/android/` 完全一致）；`tools/reader/` 维护零依赖多书架“MD 加强器”引擎（书架配置统一收口于 `tools/reader/shelves.mjs`，`serve.mjs` 实时看 / `build.mjs` 输出离线静态包至 `.gitignore` 忽略的 `dist/reader/`，绝不提交重复 HTML）。
 3. **工程与实验归属**：`edge-ai/upstream/`（Git 忽略）存放本机开源二开源码；`edge-ai/labs/` 沉淀固定 Commit 与 `.patch` 补丁；`edge-ai/benchmarks/` 沉淀合成样本与五维真机报告；`edge-ai/assistant-app/` 存放后期自研助手。
 4. **动工前必查**：通读 [20 篇大纲](../../../docs/edge-ai/curriculum.md) 中目标篇目与前后相邻篇目的衔接边界，核对 [教学方法](../../../docs/edge-ai/pedagogy.md) 对应叙事要求；若涉及真实源码或实测数据，必须先核对 [开源拆解手册](../../../docs/edge-ai/open-source-study.md) 与 `edge-ai/labs/` 中已登记的版本与记录，**严禁凭空编造未核实的源码路径、符号名或真机数字**。
 
@@ -129,7 +129,7 @@ docs/edge-ai/articles/
 ```
 
 支持的核心增强能力（由 `tools/reader/lib/markdown.mjs` 与 `mermaid-svg.mjs` 零依赖编译）：
-- **三书架统一阅读**：顶部一键切换 **「原生 Android（10 篇）」｜「端侧 AI（20 篇）」｜「项目架构（海港 + 端侧 AI 全套上游）」**。
+- **多书架统一阅读**：首页由 `tools/reader/shelves.mjs` 驱动，同屏汇总项目架构及各领域正文书架（增删书架见 [reader-bookshelf](../reader-bookshelf/SKILL.md)）。
 - **向上兼容原生 MD**：支持首行 `# 标题`、多级嵌套列表、Callout（`> [!NOTE|TIP|IMPORTANT|WARNING]`）、响应式表格、单趟词法高亮代码块（含一键复制）、` ```math ` 公式块、`<details>` 平滑折叠自检卡、同书 `.md` 互链自动转路由，以及离线零依赖 **` ```mermaid ` 架构/时序/状态图矢量渲染**。
 - **矢量图直出与灯箱翻页**：Markdown 中写 `![图题](assets/xxx.svg)` 或 ` ```mermaid `，均通过离线相对路径的 `<img>` 隔离展示，全宽直出，右上角提供 `28px` 轻悬浮放大图标，点击图解任意处即开高清灯箱并支持 `←` / `→` 翻页。
 - **内嵌交互组件**：正文中使用 `:::widget <dir>/<name> | <大纲标题> :::` 挂载 `widgets/<dir>/<name>.html`，复用公共 `bindStepper` 与 `registerPause` 协议。
@@ -141,9 +141,9 @@ docs/edge-ai/articles/
 ./read.sh                                                         # 实时预览服务（127.0.0.1:4173，改 MD 刷新即生效）
 ./read.sh build                                                   # 0.2 秒导出离线静态站点到 dist/reader/（不入库）
 xmllint --nonet --noout docs/edge-ai/articles/assets/*.svg        # 校验矢量 SVG 良构
-node tools/reader/build.mjs --check                               # 校验全仓三书架可零报错完整编译
+node tools/reader/build.mjs --check                               # 校验全仓所有书架可零报错完整编译
 ```
 
 交付前在离线无头 Chrome 复核（截图放临时目录，绝不入库）：
-1. **三书架总览页**：原生 Android 顶部 2 张全局全景架构图直出与灯箱翻页；端侧 AI 两级展开目录、分点列表详情、零原始 `**` 残留；项目架构两级目录完整；
+1. **首页与书架总览页**：首页网格自适应排版正常；原生 Android 顶部 2 张全局全景架构图直出与灯箱翻页；端侧 AI 两级展开目录、分点列表详情、零原始 `**` 残留；其余已注册书架两级目录与正文可正常打开；
 2. **单篇阅读页**：桌面宽屏（`1440px`）与移动窄屏（`390px`）零横向溢出；左右抽屉平滑滑入滑出；右侧大纲选中滑块平滑跟随并自动滚动进可视区；SVG 与 Mermaid 架构图高清直出且点击灯箱翻页正常；嵌套列表、代码块、交互动画与折叠自检卡均正常。

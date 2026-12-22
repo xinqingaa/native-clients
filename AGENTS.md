@@ -55,6 +55,7 @@
 | 评审或开发自研助手 | [产品方案](docs/edge-ai/product.md) · [交互设计](docs/edge-ai/design.md) · [助手原型](prototype/edge-ai/README.md) · [工程架构](docs/edge-ai/architecture.md) | 编码前先定原型；正式工程入 `edge-ai/assistant-app/` 并同步维护工程内 `docs/` |
 | 维护或复盘海港（Android） | [海港协作](docs/android/product/README.md) · [海港架构](docs/android/product/architecture.md) · [海港原型](prototype/harbor/README.md) | 产品上游归 `docs/android/product/`，平台原理平铺在 `docs/android/`（沿用 [tech-article-and-svg](.agents/skills/tech-article-and-svg/SKILL.md)）；实操与调试归 `kotlin-app/docs/` |
 | 维护或复盘 Flutter 体系与实战 | [Flutter 索引](docs/flutter/README.md) | 基础底座（`00-1`–`00-3`）与问题导向架构实战（`01`–`07`）统一归 `docs/flutter/`；采用纯 Markdown 写作（无代码块、无 SVG 强制要求，关键技术名词使用行内代码标注，不埋入外部私有仓路径） |
+| 新增或调整阅读器书架 | [阅读器书架 Skill](.agents/skills/reader-bookshelf/SKILL.md) · [阅读器说明](tools/reader/README.md) | 统一编辑单一注册表 [tools/reader/shelves.mjs](tools/reader/shelves.mjs)，不修改引擎代码与样式，完成后执行 `./read.sh check` 校验 |
 
 ---
 

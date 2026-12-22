@@ -35,7 +35,7 @@
 
 ## 三、Flutter 知识体系与架构实战（已定稿，纯 Markdown 沉淀）
 
-[Flutter 原理与实战索引](flutter/README.md) 按 **3 篇基础底座 + 7 篇问题导向架构实战** 组织，整合 Dart/Flutter 底层机理与 YouFi、Flutter Monitor、ProtoBridge 核心场景方法论。
+[Flutter 原理与实战索引](flutter/README.md) 按 **3 篇基础底座 + 7 篇问题导向架构实战** 组织，整合 Dart/Flutter 底层机理与 YouFi、Flutter Monitor、ProtoBridge 核心场景方法论。正文可直接用 `./read.sh` 在 HTML 阅读器的 Flutter 书架精读。
 
 | 遇到什么问题 | 阅读入口 |
 | --- | --- |

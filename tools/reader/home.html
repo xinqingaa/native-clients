@@ -47,12 +47,12 @@
       <div class="desk-head desk-top">
         <div>
           <h1>我的书架</h1>
-          <p class="desk-sub">先看上游项目架构，再按阶段精读原生 Android 与端侧 AI 体系。</p>
+          <p class="desk-sub">{{HOME_SUBTITLE}}</p>
         </div>
         <details class="desk-help"><summary>阅读帮助</summary><p>文章页左侧为可折叠本篇大纲，右侧可随时展开篇目列表；顶部面包屑可一键回到书架或首页。点击图解进入全高预览，支持缩放、拖动与方向键翻页。</p></details>
       </div>
 
-      <section class="volumes" aria-label="主书架">{{SHELF_CARDS}}</section>
+      <section class="volumes" data-count="{{SHELF_COUNT}}" aria-label="主书架">{{SHELF_CARDS}}</section>
 
       <section id="recents" class="recents-box" hidden aria-label="最近阅读">
         <div class="desk-head desk-minor">

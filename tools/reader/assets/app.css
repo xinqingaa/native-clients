@@ -542,6 +542,8 @@ html[data-theme="dark"] .diagram-stage>img{filter:brightness(.93) contrast(1.02)
 .desk-head summary{cursor:pointer}
 .desk-help p{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,92vw);background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;box-shadow:var(--lift);z-index:5;line-height:1.78;color:var(--body);margin:0}
 .volumes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.volumes[data-count="1"]{grid-template-columns:minmax(0,560px)}
+.volumes[data-count="2"],.volumes[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .volume{
   display:flex;align-items:center;padding:20px 18px;gap:16px;min-height:166px;
   border-radius:16px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);
@@ -559,8 +561,6 @@ html[data-theme="dark"] .diagram-stage>img{filter:brightness(.93) contrast(1.02)
 .binding:after{top:90%}
 .binding svg{width:126%;position:absolute;transition:transform var(--slow)}
 .volume:hover svg{transform:translateY(-4px)}
-.binding.android{--cover:#243e65;color:#a8d4ff}
-.binding.architecture{--cover:#874824;color:#ffdc98}
 .recents-box{margin-top:34px;padding-top:22px;border-top:1px solid var(--rule)}
 .desk-minor{margin:0 0 10px;align-items:center}
 .desk-minor h2{margin:0;font-size:15.5px;font-weight:700;color:var(--soft);letter-spacing:.02em}
@@ -579,7 +579,7 @@ html[data-theme="dark"] .diagram-stage>img{filter:brightness(.93) contrast(1.02)
 .rec-sec{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #recentRows small{flex:none;font-size:12px;color:var(--quiet)}
 @media(max-width:960px){
-  .volumes{grid-template-columns:1fr}
+  .volumes,.volumes[data-count]{grid-template-columns:1fr}
   .volume{min-height:124px;padding:16px}
   .binding{width:76px}
 }

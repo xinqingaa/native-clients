@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Extreme-minified static exporter & validator for the unified three-shelf reader.
+ * Extreme-minified static exporter & validator for the unified multi-shelf reader.
  * Usage:
  *   node tools/reader/build.mjs          # export minified HTML + shared assets to dist/reader/
  *   node tools/reader/build.mjs --check  # compile & validate in memory without writing
@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { REPO_ROOT, buildSiteModel, renderRoute } from './lib/site.mjs';
+import { SHELVES } from './shelves.mjs';
 
 const CHECK_ONLY = process.argv.includes('--check');
 const OUT_DIR = path.join(REPO_ROOT, 'dist', 'reader');
@@ -68,9 +69,25 @@ function main() {
   const t0 = Date.now();
   const site = buildSiteModel();
   const routes = [...site.pages.keys()];
-  const allErrors = [];
+  // 0. Validate shelves registry integrity & config errors
+  const allErrors = [...(site.configErrors || [])];
   let totalHtmlBytes = 0;
   let totalAssetBytes = 0;
+
+  const seenShelfIds = new Set();
+  for (const spec of SHELVES) {
+    if (!spec.id || !/^[a-z0-9-]+$/.test(spec.id)) {
+      allErrors.push(`shelves.mjs: invalid shelf id "${spec.id}"`);
+    } else if (seenShelfIds.has(spec.id)) {
+      allErrors.push(`shelves.mjs: duplicate shelf id "${spec.id}"`);
+    }
+    seenShelfIds.add(spec.id);
+    const built = site.shelves[spec.id];
+    const count = built ? built.categories.flatMap(c => c.items).length : 0;
+    if (count === 0) {
+      allErrors.push(`shelves.mjs: shelf "${spec.id}" resolved 0 items`);
+    }
+  }
 
   if (!CHECK_ONLY) {
     fs.rmSync(OUT_DIR, { recursive: true, force: true });
@@ -120,7 +137,7 @@ function main() {
   }
 
   const fmtKb = b => `${(b / 1024).toFixed(1)} KB`;
-  const shelfSummary = Object.values(site.shelves)
+  const shelfSummary = site.shelfList
     .map(s => {
       const total = s.categories.flatMap(c => c.items).length;
       const ready = s.categories.flatMap(c => c.items).filter(i => i.ready).length;

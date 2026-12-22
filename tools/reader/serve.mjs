@@ -5,7 +5,9 @@
  * serves shared minified CSS/JS/SVG assets, and exits cleanly & instantly on Ctrl+C.
  */
 import http from 'node:http';
+import { escapeHtml } from './lib/markdown.mjs';
 import { buildSiteModel, renderRoute } from './lib/site.mjs';
+import { SHELVES } from './shelves.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.READER_PORT || 4173);
@@ -63,11 +65,14 @@ const server = http.createServer((req, res) => {
     for (const [k, v] of site.assets.entries()) latestAssets.set(k, v);
 
     if (!html) {
+      const shelfLinks = site.shelfList
+        .map(s => `<a href="/${escapeHtml(s.indexRoute)}">${escapeHtml(s.name)}</a>`)
+        .join(' · ');
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(
         `<!doctype html><meta charset="utf-8"><title>404</title>` +
-          `<body style="font-family:sans-serif;padding:32px;background:#f9f5eb;color:#24201a"><h2>页面未找到：${route}</h2>` +
-          `<p><a href="/">引导首页</a> · <a href="/edge-ai/index.html">端侧 AI</a> · <a href="/android/index.html">原生 Android</a> · <a href="/architecture/index.html">项目架构</a></p></body>`,
+          `<body style="font-family:sans-serif;padding:32px;background:#f9f5eb;color:#24201a"><h2>页面未找到：${escapeHtml(route)}</h2>` +
+          `<p><a href="/">引导首页</a>${shelfLinks ? ' · ' + shelfLinks : ''}</p></body>`,
       );
       return;
     }
@@ -98,10 +103,10 @@ server.on('error', err => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[reader] 护眼纸张阅读器已启动：http://${HOST}:${PORT}/`);
-  console.log(`         - 引导首页：    http://${HOST}:${PORT}/`);
-  console.log(`         - 端侧 AI：     http://${HOST}:${PORT}/edge-ai/index.html`);
-  console.log(`         - 原生 Android：http://${HOST}:${PORT}/android/index.html`);
-  console.log(`         - 项目架构：    http://${HOST}:${PORT}/architecture/index.html`);
+  console.log(`         - 引导首页：http://${HOST}:${PORT}/`);
+  for (const s of SHELVES) {
+    console.log(`         - ${s.name}：http://${HOST}:${PORT}/${s.id}/index.html`);
+  }
   console.log(`[reader] 修改 docs/ 下的 Markdown 或 SVG 后刷新浏览器即生效，按 Ctrl+C 立即退出。`);
 });
 

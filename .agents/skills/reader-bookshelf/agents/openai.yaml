@@ -1,0 +1,4 @@
+interface:
+  display_name: "阅读器与书架管理"
+  short_description: "通过 shelves.mjs 配置化增删、排序与校验全仓阅读器书架"
+  default_prompt: "使用 $reader-bookshelf 新增或调整本仓库阅读器的书架配置并完成校验。"

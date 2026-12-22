@@ -1,5 +1,5 @@
 /**
- * Zero-dependency Markdown compiler for the unified three-shelf reader.
+ * Zero-dependency Markdown compiler for the unified multi-shelf reader.
  * Supports:
  * - Standard GFM headings, nested ul/ol lists, blockquotes, pipe tables, horizontal rules
  * - Optional YAML frontmatter OR pure Markdown starting with `# Title`
