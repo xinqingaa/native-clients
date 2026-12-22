@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 600" width="1400" height="600" role="img" aria-labelledby="t1 d1">
+  <title id="t1">理想整图加速 vs 算子回退触发图切段与跨区拷贝惩罚</title>
+  <desc id="d1">左右双域对比：左侧展示整张计算图 100% 落在加速器内、仅首尾交接，跨区拷贝为 0；右侧展示一旦中间混入不支持算子，调度器被迫切分多个子图，在加速器与 CPU 之间反复同步刷出与拷贝中间张量，导致搬运等待超过纯算力时间，甚至反比纯 CPU 更慢。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#c23342"/>
+    </marker>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-t{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-r{font:700 16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9f1239}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  </style>
+
+  <rect x="1" y="1" width="1398" height="598" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">为什么“开了加速后端”反而变慢？整图连续执行 vs 算子回退乒乓切段</text>
+  <text x="36" y="66" class="sub">瓶颈往往不在大矩阵算力本身，而在中间不支持算子引发的图切分（Split）、管线同步刷出与跨区内存搬运</text>
+
+  <!-- === LEFT DOMAIN: WHOLE GRAPH ON ACCELERATOR === -->
+  <rect x="34" y="88" width="644" height="418" rx="14" class="card"/>
+  <rect x="34" y="88" width="644" height="8" rx="4" fill="#006d64"/>
+  <rect x="54" y="108" width="112" height="24" rx="12" fill="#ddf3ed" stroke="#006d64"/>
+  <text x="110" y="124" text-anchor="middle" class="mono" fill="#006d64">理想整图加速</text>
+  <text x="178" y="126" class="h2-t">1 个完整子图 · 零中间拷贝 · 算力红利完整兑现</text>
+
+  <!-- Swimlanes Left -->
+  <rect x="54" y="148" width="604" height="68" rx="10" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="70" y="170" class="mono" fill="#475569">CPU 宿主侧</text>
+  <rect x="70" y="180" width="128" height="26" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="134" y="197" text-anchor="middle" class="body">① 一次提交命令</text>
+  <rect x="514" y="180" width="128" height="26" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="578" y="197" text-anchor="middle" class="body">③ 一次同步读回</text>
+
+  <rect x="54" y="236" width="604" height="106" rx="10" fill="#eefaf6" stroke="#006d64" stroke-width="1.4"/>
+  <text x="70" y="259" class="mono" fill="#006d64">加速器侧（GPU / NPU）· Split #1 整图连跑</text>
+
+  <!-- 6 consecutive ops inside accelerator -->
+  <g transform="translate(70,276)">
+    <rect x="0" y="0" width="76" height="44" rx="7" fill="#006d64"/>
+    <text x="38" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 1</text>
+    <line x1="76" y1="22" x2="90" y2="22" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <rect x="94" y="0" width="82" height="44" rx="7" fill="#006d64"/>
+    <text x="135" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 2</text>
+    <line x1="176" y1="22" x2="190" y2="22" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <rect x="194" y="0" width="76" height="44" rx="7" fill="#006d64"/>
+    <text x="232" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 3</text>
+    <line x1="270" y1="22" x2="284" y2="22" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <rect x="288" y="0" width="76" height="44" rx="7" fill="#006d64"/>
+    <text x="326" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 4</text>
+    <line x1="364" y1="22" x2="378" y2="22" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <rect x="382" y="0" width="82" height="44" rx="7" fill="#006d64"/>
+    <text x="423" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 5</text>
+    <line x1="464" y1="22" x2="478" y2="22" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <rect x="482" y="0" width="84" height="44" rx="7" fill="#006d64"/>
+    <text x="524" y="26" text-anchor="middle" class="mono" fill="#ffffff">Op 6</text>
+  </g>
+
+  <!-- Submit / Readback vertical arrows -->
+  <line x1="120" y1="208" x2="120" y2="272" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+  <line x1="590" y1="276" x2="590" y2="210" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <!-- Proportional Time Bar Left (Scale: 1 ms = 24 px; GPU 5.8ms = 139px, CPU baseline 15.3ms = 367px) -->
+  <rect x="54" y="362" width="604" height="124" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="386" class="lbl">耗时构成比例尺（与右栏严格同比例：1 ms = 24 px）</text>
+
+  <text x="70" y="414" class="soft">纯 CPU 基准（15.3 ms）</text>
+  <rect x="218" y="400" width="367" height="20" rx="5" fill="#94a3b8"/>
+  <text x="593" y="414" class="mono" fill="#475569">15.3 ms</text>
+
+  <text x="70" y="446" class="lbl" fill="#006d64">GPU 整图热跑（5.8 ms）</text>
+  <rect x="218" y="432" width="110" height="22" rx="5" fill="#006d64"/>
+  <rect x="330" y="432" width="29" height="22" rx="5" fill="#f59e0b"/>
+  <text x="368" y="447" class="mono" fill="#006d64">5.8 ms（快 2.64×）</text>
+  <text x="70" y="474" class="soft">绿色 = 纯算力（4.6 ms）｜琥珀 = 首尾交接（1.2 ms）｜前提：Shader 管线已缓存</text>
+
+  <!-- === RIGHT DOMAIN: FALLBACK PING-PONG === -->
+  <rect x="702" y="88" width="664" height="418" rx="14" class="card"/>
+  <rect x="702" y="88" width="664" height="8" rx="4" fill="#c23342"/>
+  <rect x="722" y="108" width="128" height="24" rx="12" fill="#fdecef" stroke="#d64555"/>
+  <text x="786" y="124" text-anchor="middle" class="mono" fill="#c23342">算子回退陷阱</text>
+  <text x="862" y="126" class="h2-r">中间算子不支持 → 切分多段 → 来回搬运吃光提速</text>
+
+  <!-- Swimlanes Right -->
+  <rect x="722" y="148" width="624" height="78" rx="10" fill="#fff5f6" stroke="#f5b8c0"/>
+  <text x="738" y="170" class="mono" fill="#9f1239">CPU 兜底侧（被迫接管 supports_op == false 的节点）</text>
+  <rect x="978" y="180" width="118" height="34" rx="7" fill="#c23342"/>
+  <text x="1037" y="201" text-anchor="middle" class="mono" fill="#ffffff">Split #2: Op 4</text>
+
+  <rect x="722" y="252" width="624" height="94" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+  <text x="738" y="274" class="mono" fill="#9a4e1c">加速器侧（NPU）· 被硬生生劈成前后两半</text>
+
+  <!-- Split 1 on NPU -->
+  <rect x="738" y="288" width="194" height="44" rx="7" fill="#d97706"/>
+  <text x="835" y="314" text-anchor="middle" class="mono" fill="#ffffff">Split #1: Op 1–3</text>
+
+  <!-- Gap gap -->
+  <rect x="954" y="292" width="166" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-dasharray="4 3"/>
+  <text x="1037" y="314" text-anchor="middle" class="soft" fill="#92400e">管线停顿等待 CPU 拷回</text>
+
+  <!-- Split 3 on NPU -->
+  <rect x="1142" y="288" width="188" height="44" rx="7" fill="#d97706"/>
+  <text x="1236" y="314" text-anchor="middle" class="mono" fill="#ffffff">Split #3: Op 5–6</text>
+
+  <!-- Ping-pong copy arrows -->
+  <path d="M 918 286 L 976 216" stroke="#c23342" stroke-width="2.4" fill="none" marker-end="url(#arr-r)"/>
+  <rect x="834" y="227" width="102" height="21" rx="5" fill="#c23342"/>
+  <text x="885" y="241" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" font-family="monospace">拷出 +3.5ms</text>
+
+  <path d="M 1098 216 L 1154 286" stroke="#c23342" stroke-width="2.4" fill="none" marker-end="url(#arr-r)"/>
+  <rect x="1136" y="227" width="102" height="21" rx="5" fill="#c23342"/>
+  <text x="1187" y="241" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" font-family="monospace">拷回 +3.5ms</text>
+
+  <!-- Proportional Time Bars Right (Same scale: 1 ms = 24 px) -->
+  <rect x="722" y="362" width="624" height="124" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="738" y="386" class="lbl">同比例耗时账：纯算力极快，但红色跨区拷贝直接淹没收益</text>
+
+  <!-- 3-split: compute 3.3ms (79px) + copy+io 8.0ms (192px) = 271px -->
+  <text x="738" y="414" class="body">3 段回退（1 处）</text>
+  <rect x="866" y="400" width="79" height="20" rx="4" fill="#d97706"/>
+  <rect x="947" y="400" width="192" height="20" rx="4" fill="#c23342"/>
+  <text x="1148" y="414" class="mono" fill="#9f1239">11.3 ms（70.8% 烧在搬运）</text>
+
+  <!-- 5-split: compute 4.2ms (101px) + copy+io 14.6ms (350px) = 451px -->
+  <text x="738" y="446" class="lbl" fill="#9f1239">5 段碎片（多处）</text>
+  <rect x="866" y="432" width="101" height="22" rx="4" fill="#d97706"/>
+  <rect x="969" y="432" width="350" height="22" rx="4" fill="#c23342"/>
+  <text x="1311" y="447" text-anchor="end" class="mono" fill="#ffffff">18.8 ms</text>
+  <text x="738" y="474" class="soft">5 段碎片总耗时 18.8 ms，比全 CPU（15.3 ms）反慢 22.9%——宁可整图留 CPU，绝不做乒乓切分</text>
+
+  <!-- Bottom Dark Bar -->
+  <rect x="34" y="528" width="1332" height="50" rx="12" fill="#16242f"/>
+  <text x="58" y="558" font-size="13.5" font-weight="600" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif">
+    核心边界：评估 GPU / NPU 不能只看算子覆盖率，必须核对图切分段数（Split Count）、跨区搬运耗时与同冷热条件下的端到端真实耗时
+  </text>
+</svg>

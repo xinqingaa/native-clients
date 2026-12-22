@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 640" width="1400" height="640" role="img" aria-labelledby="t0 d0">
+  <title id="t0">手机 SoC 异构执行全景：计算图分流、共享内存总线与热节流闭环</title>
+  <desc id="d0">展示端侧推理计算图进入手机 SoC 后的完整硬件执行全景：左侧为计算图与后端调度器，按算子支持度将节点分流至中间三条异构硬件通道（CPU 大小核与 SIMD、GPU 并行工作组与 Shader 缓存、NPU 定点矩阵阵列），底部横贯单一 LPDDR 共享内存总线，右侧为无风扇温升触发热节流阶梯降频的物理反馈闭环。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#2c5aa0"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#006d64"/>
+    </marker>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#c23342"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M1 1.5L9 5L1 8.5z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-t{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .h2-w{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9a4e1c}
+    .h2-r{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9f1239}
+    .lbl{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.2px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .pill-b{fill:#eaf1fc;stroke:#8cb3ea;stroke-width:1.1}
+    .pill-t{fill:#ddf3ed;stroke:#006d64;stroke-width:1.1}
+    .pill-w{fill:#fff4df;stroke:#d97706;stroke-width:1.1}
+    .pill-r{fill:#fdecef;stroke:#d64555;stroke-width:1.1}
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="1398" height="638" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">手机 SoC 异构执行全景：计算图怎样分流至 CPU / GPU / NPU，又被哪两道物理墙锁喉？</text>
+  <text x="36" y="66" class="sub">推理引擎先按算子支持度给计算图分区，再共享同一条 LPDDR 内存总线取数，最终全部受制于无风扇手机散热反馈环</text>
+
+  <!-- === LEFT: GRAPH & SCHEDULER === -->
+  <rect x="34" y="88" width="290" height="364" rx="14" class="card"/>
+  <rect x="34" y="88" width="290" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="52" y="108" width="76" height="23" rx="11.5" class="pill-b"/>
+  <text x="90" y="124" text-anchor="middle" class="mono" fill="#2c5aa0">前端调度</text>
+  <text x="138" y="125" class="h2-b">计算图与分区调度器</text>
+
+  <!-- Mini DAG visualization -->
+  <rect x="52" y="146" width="254" height="122" rx="10" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="66" y="168" class="lbl" fill="#1e3a8a">有向无环计算图（DAG）</text>
+  <rect x="66" y="180" width="66" height="28" rx="6" fill="#ffffff" stroke="#2c5aa0" stroke-width="1.3"/>
+  <text x="99" y="198" text-anchor="middle" class="mono" fill="#1e3a8a">Norm</text>
+  <line x1="132" y1="194" x2="148" y2="194" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr-s)"/>
+  <rect x="150" y="180" width="74" height="28" rx="6" fill="#ddf3ed" stroke="#006d64" stroke-width="1.3"/>
+  <text x="187" y="198" text-anchor="middle" class="mono" fill="#006d64">MatMul</text>
+  <line x1="224" y1="194" x2="238" y2="194" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr-s)"/>
+  <rect x="240" y="180" width="54" height="28" rx="6" fill="#fff4df" stroke="#d97706" stroke-width="1.3"/>
+  <text x="267" y="198" text-anchor="middle" class="mono" fill="#9a4e1c">RoPE</text>
+  <rect x="66" y="224" width="110" height="28" rx="6" fill="#fdecef" stroke="#d64555" stroke-width="1.3"/>
+  <text x="121" y="242" text-anchor="middle" class="mono" fill="#9f1239">Unsupported Op</text>
+  <line x1="176" y1="238" x2="196" y2="238" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr-s)"/>
+  <rect x="198" y="224" width="96" height="28" rx="6" fill="#ddf3ed" stroke="#006d64" stroke-width="1.3"/>
+  <text x="246" y="242" text-anchor="middle" class="mono" fill="#006d64">FFN / Add</text>
+
+  <!-- Scheduler Gate -->
+  <rect x="52" y="284" width="254" height="148" rx="10" fill="#eaf1fc" stroke="#8cb3ea"/>
+  <text x="68" y="308" class="mono" fill="#1e3a8a">ggml_backend_sched</text>
+  <text x="68" y="330" class="body">① 逐算子调用 supports_op() 探测</text>
+  <text x="68" y="352" class="body">② 连续同后端节点合并为一个子图</text>
+  <text x="68" y="374" class="body">③ 遇不支持节点 → 强制切段回退 CPU</text>
+  <text x="68" y="396" class="body">④ 按活跃区间规划可复用的临时工作区</text>
+  <text x="68" y="418" class="soft">切段越多，跨区同步与拷贝代价越高</text>
+
+  <!-- Dispatch Arrows Left -> Center -->
+  <path d="M 326 168 L 372 168" stroke="#2c5aa0" stroke-width="2.2" fill="none" marker-end="url(#arr-b)"/>
+  <path d="M 326 270 L 372 270" stroke="#006d64" stroke-width="2.2" fill="none" marker-end="url(#arr-t)"/>
+  <path d="M 326 376 L 372 376" stroke="#b45309" stroke-width="2.2" fill="none" marker-end="url(#arr-w)"/>
+
+  <!-- === CENTER: 3 HETEROGENEOUS LANES === -->
+  <!-- Lane 1: CPU big.LITTLE -->
+  <rect x="378" y="88" width="668" height="114" rx="12" class="card"/>
+  <rect x="378" y="88" width="8" height="114" rx="4" fill="#2c5aa0"/>
+  <rect x="400" y="102" width="110" height="24" rx="12" class="pill-b"/>
+  <text x="455" y="118" text-anchor="middle" class="mono" fill="#2c5aa0">CPU 大小核</text>
+  <text x="522" y="119" class="h2-b">100% 算子兜底 · ARM NEON / i8mm 向量指令</text>
+
+  <!-- Core geometric blocks: Big, Mid, Little -->
+  <rect x="400" y="138" width="76" height="46" rx="7" fill="#2c5aa0"/>
+  <text x="438" y="159" text-anchor="middle" class="mono" fill="#ffffff">2× 大核</text>
+  <text x="438" y="175" text-anchor="middle" font-size="10.5" fill="#dbeafe" font-family="sans-serif">极速主力</text>
+
+  <rect x="484" y="142" width="72" height="42" rx="7" fill="#4f81c7"/>
+  <text x="520" y="161" text-anchor="middle" class="mono" fill="#ffffff">2× 中核</text>
+  <text x="520" y="176" text-anchor="middle" font-size="10.5" fill="#e0f2fe" font-family="sans-serif">性能协作</text>
+
+  <rect x="564" y="150" width="96" height="34" rx="7" fill="#cbd5e1" stroke="#94a3b8"/>
+  <text x="612" y="166" text-anchor="middle" class="mono" fill="#334155">4× 能效小核</text>
+  <text x="612" y="179" text-anchor="middle" font-size="10" fill="#475569" font-family="sans-serif">易拖慢栅栏</text>
+
+  <!-- Barrier line indicator -->
+  <line x1="676" y1="136" x2="676" y2="188" stroke="#c23342" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="690" y="154" class="lbl" fill="#9f1239">栅栏木桶陷阱（ggml_barrier）</text>
+  <text x="690" y="174" class="body">线程数超过大中核数 → 强拉小核拖死整层同步</text>
+  <text x="690" y="191" class="soft">Decode 阶段 4 核已打满总线，加线程净亏同步</text>
+
+  <!-- Lane 2: GPU -->
+  <rect x="378" y="214" width="668" height="114" rx="12" class="card"/>
+  <rect x="378" y="214" width="8" height="114" rx="4" fill="#006d64"/>
+  <rect x="400" y="228" width="140" height="24" rx="12" class="pill-t"/>
+  <text x="470" y="244" text-anchor="middle" class="mono" fill="#006d64">GPU Vulkan/OpenCL</text>
+  <text x="552" y="245" class="h2-t">高并行工作组 · 擅长长输入 Prefill 大矩阵</text>
+
+  <!-- Parallel grid visual -->
+  <g transform="translate(400,264)">
+    <rect x="0" y="0" width="26" height="20" rx="4" fill="#006d64"/>
+    <rect x="31" y="0" width="26" height="20" rx="4" fill="#006d64"/>
+    <rect x="62" y="0" width="26" height="20" rx="4" fill="#006d64"/>
+    <rect x="93" y="0" width="26" height="20" rx="4" fill="#006d64"/>
+    <rect x="0" y="25" width="26" height="20" rx="4" fill="#149689"/>
+    <rect x="31" y="25" width="26" height="20" rx="4" fill="#149689"/>
+    <rect x="62" y="25" width="26" height="20" rx="4" fill="#149689"/>
+    <rect x="93" y="25" width="26" height="20" rx="4" fill="#149689"/>
+    <text x="132" y="18" class="lbl" fill="#006d64">海量并行 Workgroup（同批次吞吐强）</text>
+    <text x="132" y="38" class="body">两大代价：① 首次冷启动编译 Shader 需缓存；② 命令提交与同步读回开销</text>
+    <text x="132" y="54" class="soft">Decode 阶段同样受制于下方共享 LPDDR 带宽，加速幅度通常小于 Prefill</text>
+  </g>
+
+  <!-- Lane 3: NPU -->
+  <rect x="378" y="340" width="668" height="112" rx="12" class="card"/>
+  <rect x="378" y="340" width="8" height="112" rx="4" fill="#d97706"/>
+  <rect x="400" y="354" width="136" height="24" rx="12" class="pill-w"/>
+  <text x="468" y="370" text-anchor="middle" class="mono" fill="#b45309">NPU QNN / Neuron</text>
+  <text x="548" y="371" class="h2-w">定点脉动阵列 · 峰值能效比最高，但最挑食</text>
+
+  <!-- Systolic array icon -->
+  <g transform="translate(400,390)">
+    <rect x="0" y="0" width="118" height="46" rx="7" fill="#fff4df" stroke="#d97706" stroke-width="1.3"/>
+    <line x1="39" y1="0" x2="39" y2="46" stroke="#f59e0b" stroke-width="1"/>
+    <line x1="78" y1="0" x2="78" y2="46" stroke="#f59e0b" stroke-width="1"/>
+    <line x1="0" y1="23" x2="118" y2="23" stroke="#f59e0b" stroke-width="1"/>
+    <text x="59" y="16" text-anchor="middle" class="mono" fill="#9a4e1c">INT8 / INT4</text>
+    <text x="59" y="38" text-anchor="middle" font-size="10.5" fill="#9a4e1c" font-family="sans-serif">固定形状编译</text>
+    <text x="132" y="16" class="lbl" fill="#9a4e1c">每瓦算力远超 CPU/GPU，长跑最不易发烫</text>
+    <text x="132" y="35" class="body">硬约束：需静态形状与特定量化对齐；遇不支持算子回退 CPU 触发重度拷贝惩罚</text>
+    <text x="132" y="51" class="soft">强依赖厂商私有 SDK 与 SoC 代际，跨机型适配成本高</text>
+  </g>
+
+  <!-- === BOTTOM SHARED MEMORY BUS === -->
+  <rect x="378" y="472" width="668" height="72" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.6"/>
+  <rect x="396" y="486" width="154" height="44" rx="8" fill="#312e81"/>
+  <text x="473" y="505" text-anchor="middle" class="mono" fill="#ffffff">共享 LPDDR 内存总线</text>
+  <text x="473" y="522" text-anchor="middle" font-size="10.5" fill="#c7d2fe" font-family="sans-serif">物理墙 ①：带宽上限</text>
+  <text x="568" y="503" class="lbl" fill="#1e1b4b">CPU、GPU、NPU 共用同一组物理内存条（无独立显存）</text>
+  <text x="568" y="523" class="body">• Decode 阶段逐字全量搬权重，总线一满加核无效；跨后端切段须同步缓存与搬运</text>
+
+  <!-- Vertical bidirectional bus links -->
+  <line x1="450" y1="452" x2="450" y2="470" stroke="#6366f1" stroke-width="2" marker-end="url(#arr-b)"/>
+  <line x1="690" y1="452" x2="690" y2="470" stroke="#006d64" stroke-width="2" marker-end="url(#arr-t)"/>
+  <line x1="930" y1="452" x2="930" y2="470" stroke="#b45309" stroke-width="2" marker-end="url(#arr-w)"/>
+
+  <!-- === RIGHT: THERMAL THROTTLING FEEDBACK === -->
+  <rect x="1082" y="88" width="284" height="456" rx="14" class="card"/>
+  <rect x="1082" y="88" width="284" height="8" rx="4" fill="#c23342"/>
+  <rect x="1100" y="108" width="112" height="23" rx="11.5" class="pill-r"/>
+  <text x="1156" y="124" text-anchor="middle" class="mono" fill="#c23342">物理墙 ② 散热</text>
+  <text x="1220" y="125" class="h2-r">无风扇热节流</text>
+
+  <!-- Thermal gauge graphic -->
+  <rect x="1102" y="148" width="244" height="122" rx="10" fill="#fff5f6" stroke="#f5b8c0"/>
+  <text x="1116" y="170" class="lbl" fill="#9f1239">持续满载 2–5 分钟 → 阶梯降频</text>
+  <!-- Mini step-down chart -->
+  <polyline points="1122,192 1178,192 1178,214 1236,214 1236,242 1326,242" fill="none" stroke="#c23342" stroke-width="3"/>
+  <circle cx="1178" cy="192" r="4" fill="#c23342"/>
+  <circle cx="1236" cy="214" r="4" fill="#c23342"/>
+  <text x="1122" y="185" font-size="10.5" fill="#64748b" font-family="monospace">3.2 GHz 满血</text>
+  <text x="1244" y="236" font-size="10.5" fill="#9f1239" font-family="monospace">1.9 GHz 降频</text>
+  <text x="1118" y="261" class="soft">温控触发后 tok/s 可凭空腰斩</text>
+
+  <!-- Evidence check box -->
+  <rect x="1102" y="286" width="244" height="240" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="1116" y="310" class="lbl" fill="#16242f">真机验真三项硬证据</text>
+  <text x="1116" y="336" class="body">1. <tspan font-weight="700" fill="#1e3a8a">引擎详细日志 (-v)</tspan></text>
+  <text x="1130" y="355" class="soft">核对张量实际落在哪个后端</text>
+  <text x="1116" y="384" class="body">2. <tspan font-weight="700" fill="#006d64">Perfetto 调度轨</tspan></text>
+  <text x="1130" y="403" class="soft">核对线程跑在大核还是小核</text>
+  <text x="1116" y="432" class="body">3. <tspan font-weight="700" fill="#9f1239">频率轨 + ThermalStatus</tspan></text>
+  <text x="1130" y="451" class="soft">排除热降频制造的“假退化”</text>
+  <rect x="1116" y="470" width="216" height="42" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="1224" y="489" text-anchor="middle" class="mono" fill="#92400e">无日志 + 无调度轨</text>
+  <text x="1224" y="505" text-anchor="middle" font-size="11" fill="#92400e" font-family="sans-serif">= 不能宣称已跑在加速器上</text>
+
+  <!-- Feedback arrow from lanes to Thermal -->
+  <path d="M 1048 270 L 1078 270" stroke="#c23342" stroke-width="2.2" fill="none" marker-end="url(#arr-r)"/>
+
+  <!-- === BOTTOM DARK SUMMARY BAR === -->
+  <rect x="34" y="566" width="1332" height="52" rx="12" fill="#16242f"/>
+  <text x="58" y="597" font-size="13.5" font-weight="600" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif">
+    核心闭环：先按算子支持度决定图落谁家 → 再受大小核栅栏与单一 LPDDR 总线约束 → 持续运行必撞无风扇散热墙 → 一切结论须由后端日志与 Perfetto 调度轨双证闭环
+  </text>
+</svg>

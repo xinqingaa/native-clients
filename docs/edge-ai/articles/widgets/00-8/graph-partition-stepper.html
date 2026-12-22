@@ -1,0 +1,61 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">步进动画</span>
+    <span class="widget-title">第 <span id="gpStepNum">4</span> / 6 步：<span id="gpStepTitle">Op 4 · DynamicOp</span></span>
+  </div>
+  <div class="segment hw-seg" role="group" aria-label="切换后端调度方案">
+    <button type="button" data-gpmode="cpu" aria-pressed="false">全 CPU (1 段)</button>
+    <button type="button" data-gpmode="gpu" aria-pressed="false">GPU 整图 (1 段)</button>
+    <button type="button" data-gpmode="npu3" aria-pressed="true">NPU 回退 (3 段)</button>
+    <button type="button" data-gpmode="npu5" aria-pressed="false">NPU 碎片 (5 段)</button>
+  </div>
+</div>
+
+<div class="gp-lanes" aria-label="6 算子双后端执行泳道">
+  <div class="gp-lane gp-lane-cpu">
+    <div class="gp-lane-tag">CPU 宿主 / 兜底侧</div>
+    <div class="gp-ops-row" id="gpRowCpu"></div>
+  </div>
+  <div class="gp-bridge" id="gpBridge" aria-label="跨区同步与拷贝边界"></div>
+  <div class="gp-lane gp-lane-acc">
+    <div class="gp-lane-tag" id="gpAccLabel">NPU 加速器侧</div>
+    <div class="gp-ops-row" id="gpRowAcc"></div>
+  </div>
+</div>
+
+<div class="gp-timeline">
+  <div class="gp-tl-head">
+    <span>累计端到端耗时构成（同标尺 0–20 ms；虚线为全 CPU 基准 15.3 ms）</span>
+    <output id="gpTlSummary" class="gp-tl-num">–</output>
+  </div>
+  <div class="gp-tl-track">
+    <div class="gp-tl-compute" id="gpBarCompute"></div>
+    <div class="gp-tl-copy" id="gpBarCopy"></div>
+    <div class="gp-tl-baseline" title="全 CPU 基准线 15.3 ms"></div>
+  </div>
+  <div class="gp-tl-legend">
+    <span><i class="gp-dot gp-dot-c"></i>纯算力执行</span>
+    <span><i class="gp-dot gp-dot-x"></i>跨区同步与拷贝浪费</span>
+    <span><i class="gp-dot gp-dot-b"></i>全 CPU 基准（15.3 ms）</span>
+  </div>
+</div>
+
+<div class="gp-note" id="gpNote" aria-live="polite"></div>
+
+<div class="readouts hw-readouts" aria-live="polite">
+  <div><b id="gpCumTotal">–</b>累计总耗时</div>
+  <div><b id="gpCopyShare">–</b>搬运同步占比</div>
+  <div><b id="gpCopies">–</b>已触发跨区拷贝</div>
+  <div><b id="gpVsCpu">–</b>相对全 CPU 结论</div>
+</div>
+
+<div class="playbar">
+  <button type="button" class="tool" data-icon="reset" data-reset aria-label="回到第一步"></button>
+  <button type="button" class="tool" data-icon="prev" data-prev aria-label="上一步"></button>
+  <button type="button" class="tool play-primary" data-icon="play" data-play aria-label="自动播放"></button>
+  <button type="button" class="tool" data-icon="next" data-next aria-label="下一步"></button>
+  <input type="range" min="1" max="6" value="4" data-step-range aria-label="算子执行步数">
+  <output data-step-no>4 / 6</output>
+</div>
+
+<p class="widget-cap">教学构造模型（6 算子简化解码子图，单次跨区同步拷贝按 3.5 ms 估算，非特定芯片实测）。建议走到第 6 步并在「GPU 整图」「NPU 回退 (3 段)」「NPU 碎片 (5 段)」间切换，对比纯算力与跨区搬运占比。</p>

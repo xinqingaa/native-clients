@@ -14,7 +14,7 @@
 | **Flutter 体系与实战** | 3 篇基础底座 + 7 篇问题导向架构实战（纯 Markdown）**已完整整合沉淀** | [Flutter 原理与实战索引](docs/flutter/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
 | **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜Flutter 10 篇（纯 Markdown）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-7` 已落盘**，`00-8` 与场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [Flutter 索引](docs/flutter/README.md) · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [最新 00-7](docs/edge-ai/articles/00-7-file-to-process.md) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜Flutter 10 篇（纯 Markdown）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-8` 已全部落盘**，场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [Flutter 索引](docs/flutter/README.md) · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [基础收官 00-8](docs/edge-ai/articles/00-8-hardware-execution.md) |
 | **开源拆解与自研助手** | 已建立 Git 跟踪的跨机同步机制（`edge-ai/upstream.lock.json` + `edge-ai/models/manifest.json` + `edge-ai/sync.sh`），`00-7` 锁定 `llama.cpp@3ea58b1` 桌面基线（本机状态以 `./edge-ai/sync.sh --status` 为准）；尚未进入 `03` Android 二开，尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [工程总入口](edge-ai/README.md) · [助手架构](docs/edge-ai/architecture.md) |
 
 ---

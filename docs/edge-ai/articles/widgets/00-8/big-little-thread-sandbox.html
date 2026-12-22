@@ -1,0 +1,49 @@
+<div class="widget-head">
+  <div class="flex">
+    <span class="widget-badge">调参沙盒</span>
+    <span class="widget-title">8 核手机线程拐点：大小核木桶 vs 内存总线墙</span>
+  </div>
+  <div class="segment hw-seg" role="group" aria-label="切换推理阶段">
+    <button type="button" id="blModePrefill" aria-pressed="true">Prefill（算力 · 大小核栅栏）</button>
+    <button type="button" id="blModeDecode" aria-pressed="false">Decode（带宽 · 30 MB/ms 上限）</button>
+  </div>
+</div>
+
+<div class="bl-controls">
+  <div class="bl-slider-row">
+    <label for="blThreads" class="bl-lbl">推理线程数 <code>n_threads</code>：</label>
+    <input type="range" id="blThreads" min="1" max="8" step="1" value="4" aria-label="推理线程数">
+    <output id="blThreadOut" class="bl-thread-val">4 线程</output>
+    <div class="bl-quick-btns" role="group" aria-label="常用线程预设">
+      <button type="button" class="bl-qbtn" data-bl-t="1">1</button>
+      <button type="button" class="bl-qbtn" data-bl-t="2">2</button>
+      <button type="button" class="bl-qbtn" data-bl-t="4" aria-pressed="true">4 甜点</button>
+      <button type="button" class="bl-qbtn" data-bl-t="5">5 撞小核</button>
+      <button type="button" class="bl-qbtn" data-bl-t="8">8 拉满</button>
+    </div>
+  </div>
+</div>
+
+<div class="bl-stage">
+  <div class="bl-lanes" id="blLanes" aria-label="8 颗异构 CPU 核心耗时泳道"></div>
+  <div class="bl-bw-box" id="blBwBox">
+    <div class="bl-bw-head">
+      <span id="blBwLabel">LPDDR 共享内存总线占用</span>
+      <output id="blBwVal" class="bl-bw-num">–</output>
+    </div>
+    <div class="bl-bw-track">
+      <div class="bl-bw-fill" id="blBwFill"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bl-note" id="blNote" aria-live="polite"></div>
+
+<div class="readouts hw-readouts" aria-live="polite">
+  <div><b id="blTotal">–</b>本层总耗时</div>
+  <div><b id="blSpeedup">–</b>相对 1 线程提速</div>
+  <div><b id="blMetric">–</b><span id="blMetricLbl">平均栅栏空等</span></div>
+  <div><b id="blVerdict">–</b>硬件瓶颈诊断</div>
+</div>
+
+<p class="widget-cap">教学构造模型（2 大核速率 4 + 2 中核速率 3 + 4 小核速率 1，Prefill 总量 48、Decode 搬运 120 MB / 总线天花板 30 MB/ms、每增 1 线程同步 +0.25 ms，非特定机型实测）。试着从 4 线程切到 5 线程和 8 线程，观察大小核栅栏拖尾与带宽饱和。</p>

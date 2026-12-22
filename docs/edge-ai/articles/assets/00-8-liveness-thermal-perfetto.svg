@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="t2 d2">
+  <title id="t2">计算图工作区复用、5 分钟热节流曲线与 Perfetto 四轨诊断图</title>
+  <desc id="d2">三栏结构图：左侧对比朴素 28 层独占中间激活与基于活跃区间的单层缓冲原地复用；中间展示无风扇手机连续推理 5 分钟时的温度爬升与 CPU 大核频点阶梯回落；右侧展示 Perfetto 诊断工具中必看的四条核心证据轨（CPU 调度轨、频率轨、加速器队列轨与引擎日志）。</desc>
+  <style>
+    .bg{fill:#f8fafc;stroke:#dfe5ea;stroke-width:1.5}
+    .card{fill:#ffffff;stroke:#dfe5ea;stroke-width:1.4}
+    .title{font:700 21px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .sub{font:400 13.5px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#576775}
+    .h2-b{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1e3a8a}
+    .h2-r{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#9f1239}
+    .h2-t{font:700 15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#006d64}
+    .lbl{font:600 12.8px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#16242f}
+    .body{font:400 12.2px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+    .soft{font:400 11.2px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#64748b}
+    .mono{font:700 11.8px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  </style>
+
+  <rect x="1" y="1" width="1398" height="618" rx="18" class="bg"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">为什么工作区才几十 MB、连跑 5 分钟却掉速？缓冲复用 · 热节流 · Perfetto 四轨排障</text>
+  <text x="36" y="66" class="sub">把运行机制与真机可观测证据钉在一起：看懂临时激活如何原地复用、温控如何阶梯砍频，以及打开 Perfetto 第一眼盯哪四条轨</text>
+
+  <!-- === COL 1: LIVENESS BUFFER REUSE === -->
+  <rect x="34" y="88" width="410" height="436" rx="14" class="card"/>
+  <rect x="34" y="88" width="410" height="8" rx="4" fill="#2c5aa0"/>
+  <rect x="52" y="108" width="90" height="23" rx="11.5" fill="#eaf1fc" stroke="#8cb3ea"/>
+  <text x="97" y="124" text-anchor="middle" class="mono" fill="#2c5aa0">图内存规划</text>
+  <text x="152" y="125" class="h2-b">活跃区间复用（ggml_gallocr）</text>
+
+  <!-- Naive stacking vs Reused slot -->
+  <rect x="52" y="148" width="374" height="148" rx="10" fill="#fff5f6" stroke="#f5b8c0"/>
+  <text x="66" y="170" class="lbl" fill="#9f1239">朴素做法（不复用）：28 层各占独立缓冲</text>
+  <!-- Stacked tall bars -->
+  <rect x="68" y="182" width="342" height="22" rx="4" fill="#fca5a5" stroke="#dc2626"/>
+  <text x="239" y="197" text-anchor="middle" class="mono" fill="#7f1d1d">Layer 0 临时激活（36 MB）</text>
+  <rect x="68" y="208" width="342" height="22" rx="4" fill="#fca5a5" stroke="#dc2626"/>
+  <text x="239" y="223" text-anchor="middle" class="mono" fill="#7f1d1d">Layer 1 临时激活（36 MB）</text>
+  <rect x="68" y="234" width="342" height="22" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 3"/>
+  <text x="239" y="249" text-anchor="middle" class="mono" fill="#991b1b">…… 叠加 28 层 = 1,008 MB 匿名脏页！</text>
+  <text x="68" y="282" class="soft">层间数据用完即废，却全部占着不放 → 瞬间触发 LMK</text>
+
+  <rect x="52" y="310" width="374" height="196" rx="10" fill="#eefaf6" stroke="#006d64" stroke-width="1.3"/>
+  <text x="66" y="332" class="lbl" fill="#006d64">活跃区间规划（原地覆盖）：总计只留 1 层峰值</text>
+  <!-- 3 reusable memory slots -->
+  <text x="68" y="358" class="soft">固定 3 块复用槽（合计 36 MB，立省 96.4%）：</text>
+  <rect x="68" y="368" width="108" height="58" rx="7" fill="#006d64"/>
+  <text x="122" y="392" text-anchor="middle" class="mono" fill="#ffffff">槽 A (12MB)</text>
+  <text x="122" y="411" text-anchor="middle" font-size="10.5" fill="#ccfbf1" font-family="sans-serif">L0→L1→L2 轮写</text>
+
+  <rect x="186" y="368" width="108" height="58" rx="7" fill="#0d9488"/>
+  <text x="240" y="392" text-anchor="middle" class="mono" fill="#ffffff">槽 B (12MB)</text>
+  <text x="240" y="411" text-anchor="middle" font-size="10.5" fill="#ccfbf1" font-family="sans-serif">跨算子乒乓接力</text>
+
+  <rect x="304" y="368" width="106" height="58" rx="7" fill="#2c5aa0"/>
+  <text x="357" y="392" text-anchor="middle" class="mono" fill="#ffffff">槽 C (12MB)</text>
+  <text x="357" y="411" text-anchor="middle" font-size="10.5" fill="#dbeafe" font-family="sans-serif">FFN 宽中间层</text>
+
+  <text x="68" y="452" class="body">• 只有每层的 K/V 被写入独立持久的 KV-Cache；</text>
+  <text x="68" y="472" class="body">• 中间激活在最后一次读取后立刻释放槽位给下层；</text>
+  <text x="68" y="492" class="soft">• 这就是 24–28 层模型工作区仅 ~30–40 MiB 的秘密</text>
+
+  <!-- === COL 2: THERMAL THROTTLING === -->
+  <rect x="466" y="88" width="434" height="436" rx="14" class="card"/>
+  <rect x="466" y="88" width="434" height="8" rx="4" fill="#c23342"/>
+  <rect x="484" y="108" width="90" height="23" rx="11.5" fill="#fdecef" stroke="#d64555"/>
+  <text x="529" y="124" text-anchor="middle" class="mono" fill="#c23342">5 分钟热墙</text>
+  <text x="584" y="125" class="h2-r">无风扇持续推理的阶梯降频</text>
+
+  <!-- Chart area -->
+  <rect x="484" y="148" width="398" height="232" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <!-- Grid & Axes -->
+  <line x1="528" y1="176" x2="528" y2="346" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="528" y1="346" x2="862" y2="346" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="528" y1="206" x2="862" y2="206" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="528" y1="252" x2="862" y2="252" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+  <line x1="528" y1="298" x2="862" y2="298" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+
+  <!-- Y-axis labels -->
+  <text x="520" y="210" text-anchor="end" font-size="10.5" fill="#2c5aa0" font-family="monospace">100%</text>
+  <text x="520" y="256" text-anchor="end" font-size="10.5" fill="#64748b" font-family="monospace">75%</text>
+  <text x="520" y="302" text-anchor="end" font-size="10.5" fill="#c23342" font-family="monospace">55%</text>
+
+  <!-- X-axis labels -->
+  <text x="536" y="365" font-size="10.5" fill="#64748b" font-family="monospace">0 min</text>
+  <text x="632" y="365" font-size="10.5" fill="#64748b" font-family="monospace">1.5 min</text>
+  <text x="730" y="365" font-size="10.5" fill="#64748b" font-family="monospace">3.0 min</text>
+  <text x="822" y="365" font-size="10.5" fill="#64748b" font-family="monospace">5.0 min</text>
+
+  <!-- Temperature rising curve (dashed amber) -->
+  <path d="M 532 332 Q 610 290, 690 232 T 856 196" fill="none" stroke="#d97706" stroke-width="2.4" stroke-dasharray="6 4"/>
+  <text x="748" y="176" font-size="11" font-weight="700" fill="#b45309" font-family="sans-serif">SoC 温度持续攀升</text>
+
+  <!-- CPU freq / tok/s step-down line (solid crimson) -->
+  <polyline points="532,206 626,206 626,252 724,252 724,296 856,296" fill="none" stroke="#c23342" stroke-width="3.2"/>
+  <circle cx="626" cy="206" r="4.5" fill="#c23342"/>
+  <circle cx="724" cy="252" r="4.5" fill="#c23342"/>
+  <text x="538" y="196" class="mono" fill="#1e3a8a">冷启满频（假快区间）</text>
+  <text x="734" y="286" class="mono" fill="#9f1239">稳态热降频区</text>
+  <text x="634" y="241" font-size="10.5" fill="#9f1239" font-family="sans-serif">撞 MODERATE 阈值</text>
+
+  <!-- Takeaways under chart -->
+  <rect x="484" y="394" width="398" height="112" rx="10" fill="#fffaf0" stroke="#f0d59c"/>
+  <text x="500" y="418" class="lbl" fill="#9a4e1c">压测最容易踩的「假对比」坑：</text>
+  <text x="500" y="440" class="body">• 冷机跑方案 A → 紧接着发烫跑方案 B = 彻底作废！</text>
+  <text x="500" y="460" class="body">• 10 秒短跑分看不出散热代价，须测 5 分钟稳态曲线</text>
+  <text x="500" y="480" class="body">• 对齐 PowerManager.ThermalStatus 才可下结论</text>
+
+  <!-- === COL 3: PERFETTO 4 TRACKS === -->
+  <rect x="922" y="88" width="444" height="436" rx="14" class="card"/>
+  <rect x="922" y="88" width="444" height="8" rx="4" fill="#006d64"/>
+  <rect x="940" y="108" width="106" height="23" rx="11.5" fill="#ddf3ed" stroke="#006d64"/>
+  <text x="993" y="124" text-anchor="middle" class="mono" fill="#006d64">Perfetto 诊断</text>
+  <text x="1056" y="125" class="h2-t">打开轨迹第一眼盯这四条轨</text>
+
+  <!-- Track 1: CPU Sched -->
+  <rect x="940" y="148" width="408" height="78" rx="9" fill="#f0f6ff" stroke="#9ec0f0"/>
+  <text x="954" y="169" class="mono" fill="#1e3a8a">① CPU 0..7 线程调度轨（sched）</text>
+  <!-- Mini timeline blocks -->
+  <rect x="954" y="178" width="52" height="16" rx="3" fill="#2c5aa0"/>
+  <rect x="1014" y="178" width="34" height="16" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="2 2"/>
+  <rect x="1056" y="178" width="60" height="16" rx="3" fill="#2c5aa0"/>
+  <text x="1126" y="191" class="soft">大核有空白 = 等栅栏/被抢核</text>
+  <text x="954" y="214" class="body">查工作线程是否稳留大中核，还是被挤去小核</text>
+
+  <!-- Track 2: CPU Freq -->
+  <rect x="940" y="238" width="408" height="78" rx="9" fill="#fff5f6" stroke="#f5b8c0"/>
+  <text x="954" y="259" class="mono" fill="#9f1239">② CPU Frequency 频点轨（freq）</text>
+  <polyline points="956,274 1030,274 1030,284 1110,284 1110,294 1190,294" fill="none" stroke="#c23342" stroke-width="2.4"/>
+  <text x="1202" y="288" class="soft">阶梯下跌 = 热节流</text>
+  <text x="954" y="306" class="body">验证前后两轮实测是否处于同一频率基线</text>
+
+  <!-- Track 3: GPU / Accelerator Queue -->
+  <rect x="940" y="328" width="408" height="78" rx="9" fill="#eefaf6" stroke="#85cfc0"/>
+  <text x="954" y="349" class="mono" fill="#006d64">③ GPU / Vulkan / 加速器队列轨</text>
+  <rect x="954" y="358" width="76" height="16" rx="3" fill="#006d64"/>
+  <rect x="1038" y="358" width="22" height="16" rx="3" fill="#c23342"/>
+  <rect x="1068" y="358" width="76" height="16" rx="3" fill="#006d64"/>
+  <text x="1154" y="371" class="soft">红断口 = 回退 CPU</text>
+  <text x="954" y="396" class="body">确认加速器持续干活，还是频繁断开切回 CPU</text>
+
+  <!-- Track 4: Engine Verbose Log -->
+  <rect x="940" y="418" width="408" height="88" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="954" y="439" class="mono" fill="#334155">④ 引擎详细日志（llama-cli -v）</text>
+  <rect x="954" y="448" width="380" height="24" rx="5" fill="#1e293b"/>
+  <text x="964" y="464" font-size="11" fill="#86efac" font-family="monospace">load_tensors: Vulkan0 / CPU_REPACK | sched_reserve</text>
+  <text x="954" y="494" class="body">把“代码里请求了加速”核实为“张量真落盘目标后端”</text>
+
+  <!-- Bottom Dark Bar -->
+  <rect x="34" y="546" width="1332" height="52" rx="12" fill="#16242f"/>
+  <text x="58" y="577" font-size="13.5" font-weight="600" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif">
+    核心闭环：活跃区间复用守住工作区内存红线 → 温控曲线防止热降频误导对比 → Perfetto 四轨联合引擎日志给出唯一可信的硬件归因证据
+  </text>
+</svg>
