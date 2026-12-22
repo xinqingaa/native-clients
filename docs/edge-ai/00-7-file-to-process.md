@@ -369,8 +369,8 @@ llama_context:  CPU output buffer size       =   0.58 MiB   # 出口 Logits 缓�
   - `src/llama-model-loader.h` / `src/llama-model-loader.cpp`：`.gguf` 元数据解析、张量目录偏移校验与权重装载；
   - `include/llama-cpp.h`（L31–L33）：`llama_model_ptr`、`llama_context_ptr`、`llama_sampler_ptr` 的 `std::unique_ptr` RAII 托管封装；
   - `ggml/include/ggml.h`（L521–L531, L629）：`struct ggml_tensor`（`ne[]` 形状与 `nb[]` 字节步长）及 `ggml_is_contiguous_0()` 连续性检查接口；
-  - `gguf-py/gguf/scripts/gguf_dump.py`（需 `numpy`）与本仓零依赖脚本 [inspect_gguf.py](../../../edge-ai/labs/llama-desktop-lab/inspect_gguf.py)、基线记录 [llama-desktop-lab/README.md](../../../edge-ai/labs/llama-desktop-lab/README.md)。
-- **延伸回查**：上一篇量化块与块头计算见 [00-6｜6GB 的模型是怎么塞进手机的？](00-6-quantization.md)；KV-Cache 与四本物理内存账见 [00-5｜对话越长越吃内存：KV-Cache 账本](00-5-kv-cache.md)；完整学习路线与开源隔离纪律见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
+  - `gguf-py/gguf/scripts/gguf_dump.py`（需 `numpy`）与本仓零依赖脚本 [inspect_gguf.py](../../edge-ai/labs/llama-desktop-lab/inspect_gguf.py)、基线记录 [llama-desktop-lab/README.md](../../edge-ai/labs/llama-desktop-lab/README.md)。
+- **延伸回查**：上一篇量化块与块头计算见 [00-6｜6GB 的模型是怎么塞进手机的？](00-6-quantization.md)；KV-Cache 与四本物理内存账见 [00-5｜对话越长越吃内存：KV-Cache 账本](00-5-kv-cache.md)；完整学习路线与开源隔离纪律见 [20 篇知识体系大纲](guide/curriculum.md#foundations) 与 [开源拆解与二开手册](guide/open-source-study.md#schedule)。
 - **权威资料**：
   - [GGML · GGUF File Format Specification（GGUF 单文件二进制规范）](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
   - [Linux Programmer's Manual · `mmap(2)`（虚拟内存映射与页缓存行为）](https://man7.org/linux/man-pages/man2/mmap.2.html)

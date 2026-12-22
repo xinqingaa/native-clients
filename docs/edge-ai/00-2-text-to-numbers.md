@@ -298,7 +298,7 @@
 
 但就在刚才的第 4 节里，我们故意点破了一个还没解开的巨大漏洞：不管是“吃个**苹果**”还是“买台**苹果**手机”，在查词向量表和做普通矩阵乘法 `X × W` 时，两个“苹果”拿到的初始向量**一模一样**，而且每一行都在自顾自地算，谁也没看旁边站着谁！**模型到底是靠什么机制，让一句话里前后的词互相“看一眼”，从而真正读懂上下文的？** 下一篇我们就顺着这组小数字，亲手算穿神经网络层和注意力机制。
 
-- **延伸回查**：上一篇全局常识回顾见 [00-1｜手机上到底能跑什么 AI？](00-1-phone-ai.md)；完整学习顺序与开源实践节点见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
+- **延伸回查**：上一篇全局常识回顾见 [00-1｜手机上到底能跑什么 AI？](00-1-phone-ai.md)；完整学习顺序与开源实践节点见 [20 篇知识体系大纲](guide/curriculum.md#foundations) 与 [开源拆解与二开手册](guide/open-source-study.md#schedule)。
 - **权威资料**：
   - [Hugging Face · Summary of the tokenizers（BPE / WordPiece / Unigram 原理对比）](https://huggingface.co/docs/transformers/tokenizer_summary)
   - [Hugging Face · Chat Templates（对话模板与特殊控制标记规范）](https://huggingface.co/docs/transformers/chat_templating)

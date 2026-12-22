@@ -14,10 +14,10 @@ description: >-
 
 ## 一、文件边界与动工前核对
 
-1. **上游规范归属**：[docs/edge-ai/](../../../docs/edge-ai/README.md) 维护全部上游 Markdown（学习指南、20 篇大纲、教学方法、开源拆解手册、助手产品/交互/架构）。
-2. **教材与阅读器归属**：所有端侧 AI 正文、矢量图与可选交互组件以标准 `md + assets` 形态单一存储在 `docs/edge-ai/articles/`（编号 `00-1`–`00-8` / `01`–`12`，与 `docs/android/` 完全一致）；`tools/reader/` 维护零依赖多书架“MD 加强器”引擎（书架配置统一收口于 `tools/reader/shelves.mjs`，`serve.mjs` 实时看 / `build.mjs` 输出离线静态包至 `.gitignore` 忽略的 `dist/reader/`，绝不提交重复 HTML）。
+1. **上游规范归属**：[docs/edge-ai/README.md](../../../docs/edge-ai/README.md) 是学习指南；20 篇大纲、教学方法与开源拆解手册归 [docs/edge-ai/guide/](../../../docs/edge-ai/guide/curriculum.md)；助手产品、交互与架构归 [docs/edge-ai/product/](../../../docs/edge-ai/product/architecture.md)。
+2. **教材与阅读器归属**：所有端侧 AI 正文、矢量图与可选交互组件以标准 `md + assets` 形态单一存储在 `docs/edge-ai/`（编号 `00-1`–`00-8` / `01`–`12`，与 `docs/android/` 完全一致）；`tools/reader/` 维护零依赖多书架“MD 加强器”引擎（书架配置统一收口于 `tools/reader/shelves.mjs`，`serve.mjs` 实时看 / `build.mjs` 输出离线静态包至 `.gitignore` 忽略的 `dist/reader/`，绝不提交重复 HTML）。
 3. **工程与实验归属**：`edge-ai/upstream/`（Git 忽略）存放本机开源二开源码；`edge-ai/labs/` 沉淀固定 Commit 与 `.patch` 补丁；`edge-ai/benchmarks/` 沉淀合成样本与五维真机报告；`edge-ai/assistant-app/` 存放后期自研助手。
-4. **动工前必查**：通读 [20 篇大纲](../../../docs/edge-ai/curriculum.md) 中目标篇目与前后相邻篇目的衔接边界，核对 [教学方法](../../../docs/edge-ai/pedagogy.md) 对应叙事要求；若涉及真实源码或实测数据，必须先核对 [开源拆解手册](../../../docs/edge-ai/open-source-study.md) 与 `edge-ai/labs/` 中已登记的版本与记录，**严禁凭空编造未核实的源码路径、符号名或真机数字**。
+4. **动工前必查**：通读 [20 篇大纲](../../../docs/edge-ai/guide/curriculum.md) 中目标篇目与前后相邻篇目的衔接边界，核对 [教学方法](../../../docs/edge-ai/guide/pedagogy.md) 对应叙事要求；若涉及真实源码或实测数据，必须先核对 [开源拆解手册](../../../docs/edge-ai/guide/open-source-study.md) 与 `edge-ai/labs/` 中已登记的版本与记录，**严禁凭空编造未核实的源码路径、符号名或真机数字**。
 
 ---
 
@@ -104,7 +104,7 @@ description: >-
 
 收到学习者反馈“卡住了 / 看不懂”时：
 1. **先查教材再查理解**：先核查对应段落、算例或动画是否存在跳步、符号突增或计算错误；若教材有缺陷，直接修订教材并重验。
-2. **定位最早断点**：请学习者指出最后一句确定的内容，撤掉多余术语与动画，仅针对断点一步构造极小算例（参考 [pedagogy.md](../../../docs/edge-ai/pedagogy.md#理解困难时) 的五类卡点对策）。
+2. **定位最早断点**：请学习者指出最后一句确定的内容，撤掉多余术语与动画，仅针对断点一步构造极小算例（参考 [pedagogy.md](../../../docs/edge-ai/guide/pedagogy.md#理解困难时) 的五类卡点对策）。
 3. **迁移复验**：有提示能做后，撤掉提示换一组新参数或新条件复验；个人临时问答留在对话，仅将影响后续进度的真实断点记录到 [学习指南](../../../docs/edge-ai/README.md)。
 
 ---
@@ -117,7 +117,7 @@ description: >-
 全仓严格保持单一事实源，HTML 构建产物落在 `.gitignore` 忽略的 `dist/reader/`，绝不提交重复 HTML：
 
 ```text
-docs/edge-ai/articles/
+docs/edge-ai/
 ├── 00-5-kv-cache.md          # 标准 Markdown（首行 # 00-5｜标题，无需 YAML frontmatter 也能被 GitHub/IDE 直接读）
 ├── assets/
 │   └── 00-5-*.svg            # 1360px 宽屏矢量配图，构建时去重为离线 SVG 资源
@@ -140,7 +140,7 @@ docs/edge-ai/articles/
 ```sh
 ./read.sh                                                         # 实时预览服务（127.0.0.1:4173，改 MD 刷新即生效）
 ./read.sh build                                                   # 0.2 秒导出离线静态站点到 dist/reader/（不入库）
-xmllint --nonet --noout docs/edge-ai/articles/assets/*.svg        # 校验矢量 SVG 良构
+xmllint --nonet --noout docs/edge-ai/assets/*.svg        # 校验矢量 SVG 良构
 node tools/reader/build.mjs --check                               # 校验全仓所有书架可零报错完整编译
 ```
 

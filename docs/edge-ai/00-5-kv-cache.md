@@ -302,7 +302,7 @@
 
 但两篇算账下来，有一个核心黑盒还没拆开：我们一直顺手按 **“4-bit 权重约 `1.90 GiB`”**、甚至 **“把 2 字节 KV 压成 1 字节或 0.5 字节”** 来算账。可训练出来的 3B 模型原本每个参数都是 2 字节、裸体积高达 `6 GiB`——**这 6 GiB 到底是怎么塞进手机压成不到 2 GiB 的？压缩丢掉了什么信息？为什么有的压缩档位体积砍掉 75% 几乎不掉智商，换一种压法却会突然变傻？** 下一篇我们就正式拆开端侧最核心的压缩魔法——**量化压缩**。
 
-- **延伸回查**：上一篇 Prefill 与 Decode 硬件天花板见 [00-4｜回答为什么是一个字一个字蹦出来的？](00-4-sampling-and-generation.md)；因果遮罩与 GQA 分组机理回顾见 [00-3｜模型为什么能“读懂上下文”？](00-3-attention-and-transformer.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
+- **延伸回查**：上一篇 Prefill 与 Decode 硬件天花板见 [00-4｜回答为什么是一个字一个字蹦出来的？](00-4-sampling-and-generation.md)；因果遮罩与 GQA 分组机理回顾见 [00-3｜模型为什么能“读懂上下文”？](00-3-attention-and-transformer.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](guide/curriculum.md#foundations) 与 [开源拆解与二开手册](guide/open-source-study.md#schedule)。
 - **权威资料**：
   - [Hugging Face Transformers · KV Cache Explanation（KV-Cache 原理与实现概览）](https://huggingface.co/docs/transformers/en/cache_explanation)
   - [Ainslie et al. (2023) · GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245)

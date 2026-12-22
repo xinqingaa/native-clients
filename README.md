@@ -13,9 +13,9 @@
 | **原生 Android（海港）** | 工程与 10 篇原理正文 + 29 张 SVG **已全部完结**，原样保留供精读消化 | [Android 原理索引](docs/android/README.md) · [Android 工程](kotlin-app/README.md) · [海港原型](prototype/harbor/README.md) |
 | **Flutter 体系与实战** | 3 篇基础底座 + 7 篇问题导向架构实战（纯 Markdown）**已完整整合沉淀** | [Flutter 原理与实战索引](docs/flutter/README.md) |
 | **iOS** | **完全冻结归档**（无推进计划） | [Swift 归档文档](swift-app/README.md) · [iOS 归档正文](docs/ios/README.md) |
-| **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/curriculum.md) · [工程总入口](edge-ai/README.md) |
-| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜Flutter 10 篇（纯 Markdown）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-8` 已全部落盘**，场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [Flutter 索引](docs/flutter/README.md) · [首篇 00-1](docs/edge-ai/articles/00-1-phone-ai.md) · [基础收官 00-8](docs/edge-ai/articles/00-8-hardware-execution.md) |
-| **开源拆解与自研助手** | 已建立 Git 跟踪的跨机同步机制（`edge-ai/upstream.lock.json` + `edge-ai/models/manifest.json` + `edge-ai/sync.sh`），`00-7` 锁定 `llama.cpp@3ea58b1` 桌面基线（本机状态以 `./edge-ai/sync.sh --status` 为准）；尚未进入 `03` Android 二开，尚未制作 [助手原型](prototype/edge-ai/README.md) 或编写助手代码 | [开源拆解与二开手册](docs/edge-ai/open-source-study.md) · [工程总入口](edge-ai/README.md) · [助手架构](docs/edge-ai/architecture.md) |
+| **端侧 AI 上游规范与目录** | **已完成定版重构**：20 篇体系大纲（8 基础 + 12 场景）、教学与写作 Skill、开源拆解二开手册、助手产品/交互/架构规范与 `edge-ai/` 目录骨架已落位 | [端侧 AI 学习指南](docs/edge-ai/README.md) · [20 篇知识大纲](docs/edge-ai/guide/curriculum.md) · [工程总入口](edge-ai/README.md) |
+| **全仓 HTML 增强阅读器** | **已统一封板**：零依赖通用引擎 [tools/reader/](tools/reader/README.md) + 一键入口 `./read.sh`，同屏阅读「项目架构（含 Mermaid）｜原生 Android 10 篇（29 张 SVG）｜Flutter 10 篇（纯 Markdown）｜端侧 AI 20 篇（**基础篇 `00-1`–`00-8` 已全部落盘**，场景篇 `01`–`12` 待按序推进）」；Git 只存 `docs/` 标准 MD + SVG | 运行 `./read.sh` 或 `./read.sh build` · [Flutter 索引](docs/flutter/README.md) · [首篇 00-1](docs/edge-ai/00-1-phone-ai.md) · [基础收官 00-8](docs/edge-ai/00-8-hardware-execution.md) |
+| **开源拆解与自研助手** | 已建立 Git 跟踪的跨机同步机制（`edge-ai/upstream.lock.json` + `edge-ai/models/manifest.json` + `edge-ai/sync.sh`），`00-7` 锁定 `llama.cpp@3ea58b1` 桌面基线（本机状态以 `./edge-ai/sync.sh --status` 为准）；尚未进入 `03` Android 二开，[助手原型](prototype/edge-ai/README.md) 已可打开，助手原生代码尚未启动 | [开源拆解与二开手册](docs/edge-ai/guide/open-source-study.md) · [工程总入口](edge-ai/README.md) · [助手架构](docs/edge-ai/product/architecture.md) |
 
 ---
 
@@ -27,10 +27,10 @@
 
 | 层次 | 篇目范围 | 核心产出与目标 |
 | --- | --- | --- |
-| **基础底座（8 篇）** | `00-1`–`00-8`（[查看大纲](docs/edge-ai/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
-| **开源拆解（2 篇）** | `01`–`02`（[查看大纲](docs/edge-ai/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
-| **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型真 Agent（多工具动态召回 + GBNF 强约束 Function Calling + 多步状态机 + HITL 确认回滚） |
-| **生存治理与 Agent 落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、硬件剖析（`Perfetto` / CPU vs GPU / KV 量化与持久化）与五维热节流评测、自研多模态知识与轻执行 Agent、端云混合 Agent（PII 脱敏拦截 + Hybrid Router + 纯端/纯云/混合三方评测与桌面 Agent 留口） |
+| **基础底座（8 篇）** | `00-1`–`00-8`（[查看大纲](docs/edge-ai/guide/curriculum.md#foundations)） | 不假设深度学习、线代或 C++ 背景，每篇解开一个直观困惑：能力光谱、分词与前向直觉、注意力机制、Prefill/Decode 瓶颈、KV-Cache 内存账、量化原理、`GGUF`/`mmap` 与最小 C++、CPU/GPU/NPU 真实加速与回退 |
+| **开源拆解（2 篇）** | `01`–`02`（[查看大纲](docs/edge-ai/guide/curriculum.md#open-source)） | 精读并二开主引擎 **`llama.cpp`**；横向对比 `LiteRT-LM` / `MNN` / `ONNX Runtime` / AICore，拆解标杆 App **`google-ai-edge/gallery`** 与 **`pocketpal-ai`** |
+| **多模态与核心能力（5 篇）** | `03`–`07`（[查看大纲](docs/edge-ai/guide/curriculum.md#capabilities)） | JNI 桥接与安全取消、端侧语音（VAD + `sherpa-onnx` vs `whisper.cpp`）、端侧视觉（OCR vs VLM 识图）、RAG 通用方法论与云/桌/端分野、1B–4B 小模型真 Agent（多工具动态召回 + GBNF 强约束 Function Calling + 多步状态机 + HITL 确认回滚） |
+| **生存治理与 Agent 落地（5 篇）** | `08`–`12`（[查看大纲](docs/edge-ai/guide/curriculum.md#engineering)） | 多模型内存防线与 LMK、GB 级模型热分发与设备分级、硬件剖析（`Perfetto` / CPU vs GPU / KV 量化与持久化）与五维热节流评测、自研多模态知识与轻执行 Agent、端云混合 Agent（PII 脱敏拦截 + Hybrid Router + 纯端/纯云/混合三方评测与桌面 Agent 留口） |
 
 ### 工程推进：基础打底 → 按篇开源拆解与增量二开 → 定原型建自研 App → 端云混合收口
 
@@ -69,7 +69,7 @@ native-clients/
 │   ├── android/               # 第一阶段：Android 10 篇原理正文平铺（00-1..07）+ 29 张 SVG + product/（海港产品上游规范）
 │   ├── flutter/               # 跨端客户端：Flutter 3 篇基础底座 + 7 篇问题导向架构实战（全部平铺，纯 Markdown）
 │   ├── ios/                   # 【彻底冻结归档】
-│   └── edge-ai/               # 第二阶段：端侧 AI 上游规范 + articles/ 正文唯一源（00-1..00-8, 01..12）
+│   └── edge-ai/               # 第二阶段：端侧 AI 20 篇原理正文平铺（00-1..00-8, 01..12）+ SVG/widgets + guide/（大纲/教法/开源手册）+ product/（助手产品上游规范）
 ├── prototype/
 │   ├── README.md              # 双产品交互原型总索引
 │   ├── harbor/                # 第一阶段：海港原型（v2 已定稿）

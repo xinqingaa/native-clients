@@ -4,7 +4,7 @@
 
 - **主推理引擎（已锁定）**：`ggml-org/llama.cpp`
 - **横向参考标杆**：`google-ai-edge/gallery`、`a-ghorbani/pocketpal-ai`、`k2-fsa/sherpa-onnx`
-- **工程落地目录**：[edge-ai/](../../edge-ai/README.md)
+- **工程落地目录**：[edge-ai/](../../../edge-ai/README.md)
 
 ---
 
@@ -47,7 +47,7 @@
 | **`04` → `06`** | 复用真机与合成样本验证 | **`04` 做第 3 次 Clone：`sherpa-onnx`**（或引 Android AAR） | 在 `edge-ai/labs/` 补轻量对照实验（语音改口对照、OCR vs VLM、SQLite FTS5 vs 向量拐点），不动主引擎 |
 | **`07`** | 真机验证受控工具调用与取消 | 复用 `llama.cpp` 实验分支 | **Debug 探针 v2**：叠加 GBNF 约束解码开关与 10+ 工具全量注入 vs 动态召回对照 |
 | **`08` → `10`** | 真机五维压测与 `Perfetto` 剖析 | 复用 `llama.cpp` 实验分支 | **Debug 探针 v3（完整五维面板 + `Perfetto`）**：补齐 PSS 内存、5 分钟热曲线、CPU vs GPU（Vulkan/OpenCL）开关、KV 量化与 Prefix 持久化开关，产出真机报告进 `edge-ai/benchmarks/` |
-| **`10` 收尾 → `11` 前** | 评审交互原型 | 不再新拉上游 | **正式启动自研 App 前置门禁**：拿 `01–10` 实测约束联合评审产品/交互/架构，先完成可点击原型 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 并过 6 道门禁 |
+| **`10` 收尾 → `11` 前** | 评审交互原型 | 不再新拉上游 | **正式启动自研 App 前置门禁**：拿 `01–10` 实测约束联合评审产品/交互/架构，先完成可点击原型 [prototype/edge-ai/](../../../prototype/edge-ai/README.md) 并过 6 道门禁 |
 | **`11`** | 真机飞行模式全链路验收 | 复用前面沉淀的补丁与验证结论 | **落地自研 App 离线版**：在 `edge-ai/assistant-app/` 从零建 Kotlin + Compose 助手（纯文本 → 录音转写 → 拍图 OCR/VLM → 混合检索有据问答 → 1–2 个 HITL 受控动作 + 隔离 Debug 面板） |
 | **`12`** | 真机纯端/纯云/混合对照验收 | 不再新拉上游 | **自研 App 端云混合收口**：在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）、Hybrid Router 路由与断网降级，完成 **纯端 / 纯云 / 端云混合** 三方量化评测，并预留桌面 Agent 标准导出契约 |
 
@@ -65,8 +65,8 @@
    # 在 edge-ai/upstream/llama.cpp 二开分支执行（仅示例，执行前先确认状态）
    git diff <base-commit>..HEAD > ../../labs/llama-android-lab/patches/01-telemetry-and-cancel.patch
    ```
-5. **模型资产与隐私零污染**：下载的 `.gguf` / `.onnx` / `.litertlm` 统一放在 `edge-ai/models/`（已被 `.gitignore` 忽略），只把公开元数据清单 [manifest.json](../../edge-ai/models/manifest.json)（及示例模板 [manifest.example.json](../../edge-ai/models/manifest.example.json)）入 Git 跟踪。严禁将私人录音、照片或真实凭据放入实验样本。
-6. **换电脑一键 Git 同步恢复机制**：虽然 `edge-ai/upstream/*` 与 `*.gguf` 不入 Git，但上游锁定版本（[upstream.lock.json](../../edge-ai/upstream.lock.json)）、公开模型清单（[manifest.json](../../edge-ai/models/manifest.json)）、二开补丁与实验基线（`edge-ai/labs/`）以及幂等同步脚本（[sync.sh](../../edge-ai/sync.sh)）**全部受 Git 跟踪**。换到新电脑后只需：
+5. **模型资产与隐私零污染**：下载的 `.gguf` / `.onnx` / `.litertlm` 统一放在 `edge-ai/models/`（已被 `.gitignore` 忽略），只把公开元数据清单 [manifest.json](../../../edge-ai/models/manifest.json)（及示例模板 [manifest.example.json](../../../edge-ai/models/manifest.example.json)）入 Git 跟踪。严禁将私人录音、照片或真实凭据放入实验样本。
+6. **换电脑一键 Git 同步恢复机制**：虽然 `edge-ai/upstream/*` 与 `*.gguf` 不入 Git，但上游锁定版本（[upstream.lock.json](../../../edge-ai/upstream.lock.json)）、公开模型清单（[manifest.json](../../../edge-ai/models/manifest.json)）、二开补丁与实验基线（`edge-ai/labs/`）以及幂等同步脚本（[sync.sh](../../../edge-ai/sync.sh)）**全部受 Git 跟踪**。换到新电脑后只需：
    ```sh
    ./edge-ai/sync.sh --status      # 对照 Git 锁定状态与本机磁盘状态
    ./edge-ai/sync.sh --upstream    # 自动克隆已启用上游、锁定 Commit 并重放补丁

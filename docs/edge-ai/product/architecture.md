@@ -4,13 +4,13 @@
 1. **前期开源拆解与二开实验的工程拓扑**（以 `llama.cpp` 为主引擎，横向对照 `gallery` / `pocketpal-ai` / `sherpa-onnx`）；
 2. **后期自研 Android 离线个人多模态知识助手（`edge-ai/assistant-app/`）的目标架构决策（ADR）、模块依赖红线、四类推理精确契约、多模态数据存续与失效传播、四条端到端链路、主动造故障验证矩阵、五维真机观测口径与端云/跨端留口**。
 
-阅读时可按需跳转：准备开源拆解与二开先看第一节与 [开源拆解手册](open-source-study.md)；评审自研助手方案先对照 [产品方案](product.md) 与 [交互设计](design.md)，再核对 [ADR 决策](#decisions)、[模块与契约](#boundaries)、[数据与失效](#ownership)、[运行链路](#flows) 与 [验证及度量](#measure)。
+阅读时可按需跳转：准备开源拆解与二开先看第一节与 [开源拆解手册](../guide/open-source-study.md)；评审自研助手方案先对照 [产品方案](product.md) 与 [交互设计](design.md)，再核对 [ADR 决策](#decisions)、[模块与契约](#boundaries)、[数据与失效](#ownership)、[运行链路](#flows) 与 [验证及度量](#measure)。
 
 ---
 
 ## 一、端侧 AI 工程总拓扑与立项门槛
 
-与海港“单应用承载全阶段”不同，端侧 AI 采用**「上游二开实验 → 能力对照验证 → 原型过关 → 独立助手落地 → 五维回归闭环」**的渐进式拓扑，全部收敛在独立目录 [edge-ai/](../../edge-ai/README.md) 下：
+与海港“单应用承载全阶段”不同，端侧 AI 采用**「上游二开实验 → 能力对照验证 → 原型过关 → 独立助手落地 → 五维回归闭环」**的渐进式拓扑，全部收敛在独立目录 [edge-ai/](../../../edge-ai/README.md) 下：
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
 - **横向防偏科**：通过 `google-ai-edge/gallery` 吸收 Kotlin/Compose、`LiteRT-LM`/AICore 双运行时、`WorkManager` 热分发与设备白名单设计；通过 `pocketpal-ai` 吸收碎片化安卓机型的 `deviceRules` 防 OOM 与 `generationLease` 并发租约；通过 `sherpa-onnx` 补齐中文与流式体验极佳的离线语音管线。每份导读都区分“算法规律”“当前版本实现”与“其他后端选项”。
 
 ### 2. 什么时候从开源实验转向自研助手？（立项门槛：`10` 收尾 → 定原型 → `11` 落地离线版 → `12` 补端云收口）
-完成 **`01–10`** 全部开源拆解与下列三组核心前置实测后，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，定盘后先制作 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 可点击原型并过 6 道门禁，随后在 **`11`** 正式启动 `edge-ai/assistant-app/` 离线版编码，在 **`12`** 补齐端云混合路由与三方量化评测：
+完成 **`01–10`** 全部开源拆解与下列三组核心前置实测后，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，定盘后先制作 [prototype/edge-ai/](../../../prototype/edge-ai/README.md) 可点击原型并过 6 道门禁，随后在 **`11`** 正式启动 `edge-ai/assistant-app/` 离线版编码，在 **`12`** 补齐端云混合路由与三方量化评测：
 1. 在二开后的 `llama.android` 跑通可安全取消的本地生成、**GBNF 多工具 Function Calling**，以及结合 **`Perfetto`/`Simpleperf`** 的 **CPU vs GPU（Vulkan/OpenCL）、KV-Cache 量化与 System Prompt KV 持久化**五维基线；
 2. 用合成改口录音与合成白板图跑通离线语音（`sherpa-onnx` vs `whisper.cpp`）与视觉（OCR vs VLM）对照；
 3. 用固定测试语料测出移动端 SQLite FTS5 与精确向量扫描在不同片段规模下的耗时和内存拐点。
@@ -237,7 +237,7 @@ stateDiagram-v2
 - **看过程**：分段瀑布展示排队、加载、转写/识图、检索、Prefill/Decode 与 UI 等待，标明实际后端、模型版本与任务是否在途；
 - **查内容**：仅对授权合成样本回看转写稿、OCR/VLM 稿、召回候选与实际送入 Prompt；日常日志只留脱敏标识与统计，绝不记私人正文；
 - **造故障**：默认关闭的可控注入开关（取消延迟、过期回调重放、模拟 `onTrimMemory`、损坏模型副本），清晰区分人工注入与真实故障；
-- **做对照**：一键在同批合成样本上跑两组配置（如 `Q4_0` vs `Q4_K_M`、**CPU vs GPU Vulkan/OpenCL**、**KV-Cache 量化与 System Prompt KV 持久化**、2/4/6 线程、**全量工具 vs 动态召回 / 开关 GBNF**，以及阶段 3 的**纯端 / 纯云 / 端云混合三方对照**），结合 `Perfetto`/`Simpleperf` 剖析证据输出五维结构化报告至 [edge-ai/benchmarks/](../../edge-ai/benchmarks/README.md)。
+- **做对照**：一键在同批合成样本上跑两组配置（如 `Q4_0` vs `Q4_K_M`、**CPU vs GPU Vulkan/OpenCL**、**KV-Cache 量化与 System Prompt KV 持久化**、2/4/6 线程、**全量工具 vs 动态召回 / 开关 GBNF**，以及阶段 3 的**纯端 / 纯云 / 端云混合三方对照**），结合 `Perfetto`/`Simpleperf` 剖析证据输出五维结构化报告至 [edge-ai/benchmarks/](../../../edge-ai/benchmarks/README.md)。
 
 ---
 

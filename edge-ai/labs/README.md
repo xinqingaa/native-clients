@@ -18,4 +18,4 @@
 2. `patches/*.patch`（若为二开改造）：从 `edge-ai/upstream/<repo>` 二开分支导出的最小干净补丁。
 3. 预期现象与实际观测记录（含失败样本与待测项）。
 
-> 当前已完成 `llama-desktop-lab`（`00-7` 桌面基线）；Android 端二开与多模态/RAG 实验按专题顺序逐步启动。操作步骤与纪律见 [开源拆解与二开手册](../../docs/edge-ai/open-source-study.md)。
+> 当前已完成 `llama-desktop-lab`（`00-7` 桌面基线）；Android 端二开与多模态/RAG 实验按专题顺序逐步启动。操作步骤与纪律见 [开源拆解与二开手册](../../docs/edge-ai/guide/open-source-study.md)。

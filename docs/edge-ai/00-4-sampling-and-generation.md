@@ -229,7 +229,7 @@
 
 可第 2 节立刻引出一个最关键的工程悬念：既然 Decode 每步只送回 **1 个新 Token**，它凭什么不用每吐一个字就把前面 `1,000` 字重新过一遍 30 层网络？那些省下来的前文历史到底存放在手机内存的什么位置、长对话会吃掉多少 MB、以及**改了前缀哪一个字就会让整份历史记忆瞬间失效**？下一篇我们就正式打开手机端侧内存账本里最核心的一章——**KV-Cache 账本**。
 
-- **延伸回查**：上一篇上下文理解与 GQA 回顾见 [00-3｜模型为什么能“读懂上下文”？](00-3-attention-and-transformer.md)；分词与 UTF-8 字节兜底回顾见 [00-2｜一段文字怎么变成能算的数字？](00-2-text-to-numbers.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
+- **延伸回查**：上一篇上下文理解与 GQA 回顾见 [00-3｜模型为什么能“读懂上下文”？](00-3-attention-and-transformer.md)；分词与 UTF-8 字节兜底回顾见 [00-2｜一段文字怎么变成能算的数字？](00-2-text-to-numbers.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](guide/curriculum.md#foundations) 与 [开源拆解与二开手册](guide/open-source-study.md#schedule)。
 - **权威资料**：
   - [Holtzman et al. (2019) · The Curious Case of Neural Text Degeneration（Top-P 核采样原论文）](https://arxiv.org/abs/1904.09751)
   - [Nguyen et al. (2024) · Turning Up the Heat: Min-P Sampling for Creative and Coherent LLM Outputs（Min-P 采样原论文）](https://arxiv.org/abs/2407.01082)

@@ -6,17 +6,17 @@
 
 ## 一、端侧 AI（当前活跃主线）
 
-从 [学习指南](edge-ai/README.md) 与 [20 篇大纲](edge-ai/curriculum.md) 进入，工程与实验从 [edge-ai/](../edge-ai/README.md) 进入。评审自研个人多模态知识助手时，依次核对 [产品方案](edge-ai/product.md) → [交互设计](edge-ai/design.md) → [交互原型](../prototype/edge-ai/README.md) → [工程架构](edge-ai/architecture.md)。
+从 [学习指南](edge-ai/README.md) 与 [20 篇大纲](edge-ai/guide/curriculum.md) 进入，工程与实验从 [edge-ai/](../edge-ai/README.md) 进入。评审自研个人多模态知识助手时，依次核对 [产品方案](edge-ai/product/product.md) → [交互设计](edge-ai/product/design.md) → [交互原型](../prototype/edge-ai/README.md) → [工程架构](edge-ai/product/architecture.md)。
 
 | 你现在想弄清什么问题 | 先读上游与专题 | 对应动手与工程入口 |
 | --- | --- | --- |
-| 不清楚端侧模型能干什么、文字怎么算、为何首字慢/吐字慢 | [基础底座 00-1–00-4](edge-ai/curriculum.md#foundations) | 真机体验标杆 App，观察 1B/3B 模型体感 |
-| 对话越长内存怎么算？量化 `Q4_K_M` 怎么压缩、为何有时变笨？ | [基础底座 00-5–00-6](edge-ai/curriculum.md#foundations) · [00-5 满配示例篇](edge-ai/articles/00-5-kv-cache.md) | 运行 `./read.sh` 体验动画与内存沙盒，手算内存账 |
-| `.gguf` 如何 `mmap` 加载？为什么 CPU 线程拉满反而变慢、NPU 会回退？ | [基础底座 00-7–00-8](edge-ai/curriculum.md#foundations) | 结合引擎对象和设备负载定位硬件瓶颈 |
-| 想拆解 `llama.cpp` 源码、对比主流引擎并学 `gallery`/`pocketpal` 怎么设计 | [开源拆解 01–02](edge-ai/curriculum.md#open-source) · [开源拆解手册](edge-ai/open-source-study.md) | `edge-ai/upstream/` 独立分支二开 + `edge-ai/labs/` 补丁沉淀 |
-| 怎样写 Android JNI 桥接、安全取消推理，以及接通端侧语音和视觉（OCR/VLM）？ | [能力方法论 03–05](edge-ai/curriculum.md#capabilities) | `llama-android-lab` 与 `multimodal-lab` 对照实验 |
-| RAG 在云端、桌面端和移动端怎么选型？1B–4B 小模型怎么稳出 JSON 和引用？ | [能力方法论 06–07](edge-ai/curriculum.md#capabilities) | `rag-mobile-lab` 拐点实验 + `llama.cpp` GBNF 约束解码 |
-| 多模型共存防 OOM、模型热分发、热节流五维评测、助手架构与端云路由怎么做？ | [治理与落地 08–12](edge-ai/curriculum.md#engineering) · [工程架构](edge-ai/architecture.md) | `edge-ai/benchmarks/` 五维真机评测与 `edge-ai/assistant-app/` |
+| 不清楚端侧模型能干什么、文字怎么算、为何首字慢/吐字慢 | [基础底座 00-1–00-4](edge-ai/guide/curriculum.md#foundations) | 真机体验标杆 App，观察 1B/3B 模型体感 |
+| 对话越长内存怎么算？量化 `Q4_K_M` 怎么压缩、为何有时变笨？ | [基础底座 00-5–00-6](edge-ai/guide/curriculum.md#foundations) · [00-5 满配示例篇](edge-ai/00-5-kv-cache.md) | 运行 `./read.sh` 体验动画与内存沙盒，手算内存账 |
+| `.gguf` 如何 `mmap` 加载？为什么 CPU 线程拉满反而变慢、NPU 会回退？ | [基础底座 00-7–00-8](edge-ai/guide/curriculum.md#foundations) | 结合引擎对象和设备负载定位硬件瓶颈 |
+| 想拆解 `llama.cpp` 源码、对比主流引擎并学 `gallery`/`pocketpal` 怎么设计 | [开源拆解 01–02](edge-ai/guide/curriculum.md#open-source) · [开源拆解手册](edge-ai/guide/open-source-study.md) | `edge-ai/upstream/` 独立分支二开 + `edge-ai/labs/` 补丁沉淀 |
+| 怎样写 Android JNI 桥接、安全取消推理，以及接通端侧语音和视觉（OCR/VLM）？ | [能力方法论 03–05](edge-ai/guide/curriculum.md#capabilities) | `llama-android-lab` 与 `multimodal-lab` 对照实验 |
+| RAG 在云端、桌面端和移动端怎么选型？1B–4B 小模型怎么稳出 JSON 和引用？ | [能力方法论 06–07](edge-ai/guide/curriculum.md#capabilities) | `rag-mobile-lab` 拐点实验 + `llama.cpp` GBNF 约束解码 |
+| 多模型共存防 OOM、模型热分发、热节流五维评测、助手架构与端云路由怎么做？ | [治理与落地 08–12](edge-ai/guide/curriculum.md#engineering) · [工程架构](edge-ai/product/architecture.md) | `edge-ai/benchmarks/` 五维真机评测与 `edge-ai/assistant-app/` |
 
 ---
 

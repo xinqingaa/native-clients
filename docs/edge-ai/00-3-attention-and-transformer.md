@@ -269,7 +269,7 @@ Attention(Q, K, V) = Softmax( (Q × Kᵀ) / √d_k + Mask ) × V
 
 可回到你熟悉的客户端开发场景，紧接着就是两个最实在的问题：**手机离线根本没有 HTTP 和 SSE，为什么回答还是一个字一个字蹦出来？而且为什么贴长文档时等首字憋半天，一旦开始吐字，后面每秒节奏却像被钉死一样？** 下一篇我们就从你熟悉的 SSE 掀开盖子，把逐字生成、两道物理瓶颈与采样调参彻底讲透。
 
-- **延伸回查**：上一篇文字数字化回顾见 [00-2｜一段文字怎么变成能算的数字？](00-2-text-to-numbers.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](../curriculum.md#foundations) 与 [开源拆解与二开手册](../open-source-study.md#schedule)。
+- **延伸回查**：上一篇文字数字化回顾见 [00-2｜一段文字怎么变成能算的数字？](00-2-text-to-numbers.md)；完整学习路线与实操节点见 [20 篇知识体系大纲](guide/curriculum.md#foundations) 与 [开源拆解与二开手册](guide/open-source-study.md#schedule)。
 - **权威资料**：
   - [Vaswani et al. (2017) · Attention Is All You Need（Transformer 与缩放点积多头注意力原论文）](https://arxiv.org/abs/1706.03762)
   - [Ainslie et al. (2023) · GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints（GQA 原论文）](https://arxiv.org/abs/2305.13245)

@@ -2,8 +2,8 @@
 
 本目录承接第二阶段（Android 端侧 AI）的全部工程代码、开源拆解二开工作区、独立对照实验、量化评测记录与自研助手应用，与第一阶段海港工程（`kotlin-app/`、`shared/`）物理隔离。
 
-- **上游规范与路线**：[学习指南](../docs/edge-ai/README.md) · [20 篇知识大纲](../docs/edge-ai/curriculum.md) · [开源拆解与二开手册](../docs/edge-ai/open-source-study.md) · [工程架构](../docs/edge-ai/architecture.md)
-- **自研助手设计**：[产品方案](../docs/edge-ai/product.md) · [交互设计](../docs/edge-ai/design.md) · [交互原型](../prototype/edge-ai/README.md)
+- **上游规范与路线**：[学习指南](../docs/edge-ai/README.md) · [20 篇知识大纲](../docs/edge-ai/guide/curriculum.md) · [开源拆解与二开手册](../docs/edge-ai/guide/open-source-study.md) · [工程架构](../docs/edge-ai/product/architecture.md)
+- **自研助手设计**：[产品方案](../docs/edge-ai/product/product.md) · [交互设计](../docs/edge-ai/product/design.md) · [交互原型](../prototype/edge-ai/README.md)
 
 ## 目录分工与 Git 边界
 
