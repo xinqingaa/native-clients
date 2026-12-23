@@ -1,15 +1,49 @@
 # Android 端侧 AI 学习指南
 
+[仓库首页](../../README.md) · [全仓知识索引](../README.md) · [篇目与进度](#edge-study-status) · [轻录原型](../../prototype/edge-ai/README.md) · [工程入口](../../edge-ai/README.md)
+
 这一阶段要补齐的是你过去做跨端客户端与桌面端本地 Agent 时，由云端推理服务或桌面算力替你遮蔽掉的那一半世界：**当模型搬进一台内存受限、会发热降频、芯片异构的 Android 手机，它内部究竟怎么计算、推理引擎怎么管内存和线程、多模态与本地检索为何必须换架构，以及怎样用可复现的真机证据做出选型决策。**
 
 - **目标定位**：既不做只会调封装黑盒的“API 侠”，也不一头扎进纯底层数学推导或汇编算子开发长达数月无可见产出。通过**「8 篇动画化基础底座 + 12 篇高密度场景方法论 + 开源项目二开拆解 + 自研离线多模态知识助手」**，建立完整的端侧 AI 工程方法论与真机交付掌控力。
-- **核心锚点**：主推理引擎锁定 **`llama.cpp`**；横向拆解 **`google-ai-edge/gallery`**、**`pocketpal-ai`** 与 **`sherpa-onnx`**；最终落地独立可用的 **Android 离线优先多模态知识与轻执行 Agent（语音 + 识图 + 本地检索问答 + HITL 受控工具动作）**，并以 **端侧 PII 脱敏拦截 + Hybrid Router 三方量化评测** 完成端云混合 Agent 收口（外部桌面 Agent 协作继续保留标准导出契约）。
+- **核心锚点**：主推理引擎锁定 **`llama.cpp`**；横向拆解 **`google-ai-edge/gallery`**、**`pocketpal-ai`** 与 **`sherpa-onnx`**；最终落地独立可用的 **轻录 SnapNote V1 纯离线 Android 多模态助手（语音 + 识图 + 本地检索问答 + HITL 受控工具动作）**，并以 **端侧 PII 脱敏拦截 + Hybrid Router 三方量化评测** 完成端云混合 Agent 收口（外部桌面 Agent 协作继续保留标准导出契约）。
 
 [阅读 20 篇完整大纲](guide/curriculum.md)　·　[开源拆解与二开手册](guide/open-source-study.md)　·　[工程架构方案](product/architecture.md)　·　[端侧工程总入口](../../edge-ai/README.md)
 
 本目录按用途分开存放：编号正文、`assets/` 与 `widgets/` 平铺在根目录；助手产品、交互与架构归 `product/`。`guide/` 是端侧自己的学习体系目录，收纳 [20 篇大纲](guide/curriculum.md)、[教学方法](guide/pedagogy.md) 与 [开源拆解手册](guide/open-source-study.md)。
 
 ---
+
+## 篇目与进度
+
+<a id="edge-study-status"></a>
+
+**当前停在基础篇消化阶段。** 8 篇基础正文已定稿。等学习者明确提出推进 `01` 后，再开始该篇写作与源码拆解。复习、答疑和文档维护不改变这个进度。
+
+### 基础底座 · 8/8
+
+| 正文 | 回查重点 |
+| --- | --- |
+| [00-1｜手机上到底能跑什么 AI？](00-1-phone-ai.md) | 模型能力与手机资源限制 |
+| [00-2｜一段文字怎么变成能算的数字？](00-2-text-to-numbers.md) | 分词、向量与矩阵乘法 |
+| [00-3｜模型为什么能“读懂上下文”？](00-3-attention-and-transformer.md) | 注意力、位置与上下文 |
+| [00-4｜回答为什么是一个字一个字蹦出来的？](00-4-sampling-and-generation.md) | 采样、首字延迟与生成速度 |
+| [00-5｜对话越长越吃内存：KV-Cache 账本](00-5-kv-cache.md) | 缓存如何随对话增长 |
+| [00-6｜6GB 的模型是怎么塞进手机的？](00-6-quantization.md) | 量化的体积与精度代价 |
+| [00-7｜模型文件怎么变成手机里的运行进程？](00-7-file-to-process.md) | GGUF、mmap 与 C++ 对象寿命 |
+| [00-8｜手机里的 CPU、GPU、NPU 谁在干活？](00-8-hardware-execution.md) | 异构执行、回退与 Perfetto |
+
+### 场景专题 · 0/12
+
+以下链接指向大纲，正文尚未开始。
+
+| 范围 | 规划主题 |
+| --- | --- |
+| [01–02 开源拆解](guide/curriculum.md#open-source) | 01 引擎源码 · 02 引擎选型与标杆产品 |
+| [03–07 多模态与检索](guide/curriculum.md#capabilities) | 03 JNI · 04 语音 · 05 视觉 · 06 本地检索 · 07 约束解码与受控行动 |
+| [08–10 资源与性能](guide/curriculum.md#engineering) | 08 多模型内存 · 09 模型分发 · 10 真机评测 |
+| [11–12 自研与评测](guide/curriculum.md#engineering) | 11 轻录 SnapNote 纯离线版 · 12 端云混合独立评测 |
+
+[轻录产品方案](product/product.md) · [交互设计](product/design.md) · [原型说明](../../prototype/edge-ai/README.md) · [助手工程](../../edge-ai/assistant-app/README.md)
 
 ## 一、先决定这次要看什么（学习 vs 深度评审）
 
@@ -60,7 +94,7 @@
 
 1. **阶段 1｜基础底座（`00-1–00-8`）**：实操按两步衔接——① **`00-1` 起即可在手机直接装现成成品 App（`PocketPal AI` 内核为 `llama.cpp`、`Gallery` 内核为 `LiteRT-LM`）**，无需克隆编译，配合 `00-1` / `00-4` / `00-5` / `00-6` 做 3 分钟真机验真（`00-2` / `00-3` 以动画为主）；② 进 **`00-7–00-8`** 时通过 `./edge-ai/sync.sh` **首次只克隆 `llama.cpp`** 锁定固定 Commit，双轨验证（手机 `adb dumpsys meminfo` / `Perfetto` + 电脑 `llama-cli` / `llama-bench`），暂不改 Android 源码。
 2. **阶段 2｜开源拆解与增量二开（`01–10`）**：`01` 追通 `llama.cpp` 纯 C++ 调用链、`02` 只读克隆并拆解 `gallery` 与 `pocketpal-ai`；从 **`03`** 正式启动 `llama.android` 首次 Android 二开并植入 **Debug 探针 v1**（时钟埋点 + 取消排空）；`04` 按需克隆 `sherpa-onnx` 做语音对照；`05–06` 做视觉/检索对照实验；`07–10` 增量补齐 **Debug 探针 v2/v3**（GBNF 多工具开关、CPU vs GPU、KV 量化/持久化、热节流与 `Perfetto` 剖析），沉淀补丁与真机基线。
-3. **阶段 3｜自研 App 落地与端云混合收口（定原型 → `11` → `12`）**：`01–10` 全部实验收尾后，先拿着实测约束完成 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 交互原型评审；**`11`** 在 `edge-ai/assistant-app/` 落地离线版 Kotlin + Compose 多模态知识与轻执行 Agent（含隔离 Debug 面板）；**`12`** 在离线版上补齐端侧 PII 脱敏拦截（`SensitiveDataGuard`）+ Hybrid Router 分层路由 + 断网降级，跑通 **纯端 / 纯云 / 端云混合** 三方量化评测，并保留外部桌面 Agent 标准导出契约。
+3. **阶段 3｜自研 App 落地与端云混合收口（定原型 → `11` → `12`）**：`01–10` 全部实验收尾后，先拿着实测约束完成 [prototype/edge-ai/](../../prototype/edge-ai/README.md) 交互原型评审；**`11`** 在 `edge-ai/assistant-app/` 用 Kotlin + Compose 实现轻录 SnapNote V1 纯离线版（含隔离 Debug 面板）；**`12`** 作为 V1 之外的独立实验，验证端侧 PII 脱敏拦截（`SensitiveDataGuard`）+ Hybrid Router 分层路由 + 断网降级，跑通 **纯端 / 纯云 / 端云混合** 三方量化评测，并保留外部桌面 Agent 标准导出契约。
 
 > 遇到 Android 原生机制（JNI、协程取消、Room 一致性、进程重建）时，按文末锚点按需回查 [Android 原理索引](../android/README.md) 即可，不以通读海港作为入场前提。遇到理解卡点时直接指出最后一句看得懂的地方，按 [补学闭环](guide/pedagogy.md#理解困难时) 精准修复。
 
@@ -68,6 +102,6 @@
 
 ## 五、当前进度与个人学习记录
 
-- **上游与教材状态**：20 篇体系、教学与写作 Skill（含多书架 MD 加强器阅读器）、开源二开手册、多模态助手产品/交互/架构规范及 `edge-ai/` 目录骨架均已对齐；基础底座 **`00-1`–`00-8`（8/8 全部完成定稿）**（[00-1](00-1-phone-ai.md) 至 [00-8](00-8-hardware-execution.md)，含 25 张静态 SVG、8 组交互组件与真机/桌面双轨验真清单），场景篇 `01`–`12` 待按节奏启动。
-- **工程与跨机同步状态**：`edge-ai/upstream.lock.json`、`edge-ai/models/manifest.json`、`edge-ai/sync.sh` 与实验基线由 Git 统一跟踪（换电脑执行 `./edge-ai/sync.sh --status` 即可核验本机真实状态）；[助手原型](../../prototype/edge-ai/README.md) 已可打开，助手原生代码尚未启动。
+- **教材与配套**：[篇目与进度](#edge-study-status)列出可读正文与规划主题。基础篇配有 25 张静态 SVG、8 组交互组件及真机与桌面对照清单。
+- **工程与跨机同步状态**：`edge-ai/upstream.lock.json`、`edge-ai/models/manifest.json`、`edge-ai/sync.sh` 与实验基线由 Git 统一跟踪（换电脑执行 `./edge-ai/sync.sh --status` 即可核验本机真实状态）；轻录的评审情况见[原型说明](../../prototype/edge-ai/README.md)，编码状态见[助手工程](../../edge-ai/assistant-app/README.md)。
 - **个人学习记录**：目前尚无经过独立推演、二开操作或真机排障验证的掌握记录。后续按 [SPEC.md](../../SPEC.md) 区分“有提示能做 / 撤提示独立完成 / 换条件仍能解释”，仅记录真实推进与断点，与教材产出分开更新。

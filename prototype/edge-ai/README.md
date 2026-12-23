@@ -6,6 +6,8 @@
 - **工业设计气质**：前台采用极简 Apple 风格浅/深色系统，彻底去冗余标题与说明书文案；后台收口一套深色精密仪器风格的 **4 子台端侧 AI Debug 调试平台**。
 - **独立设计基准**：本原型对应 [产品方案](../../docs/edge-ai/product/product.md) 与 [交互设计](../../docs/edge-ai/product/design.md)，与 [海港原型](../harbor/README.md) 及 [通用阅读器](../../tools/reader/README.md) 完全解耦。
 
+**评审状态**：产品方向已确认，交互原型待评审。按[交互设计](../../docs/edge-ai/product/design.md)第六节逐项核验。浏览器演示不能证明 Android 推理、权限、进程恢复或真机性能已通过验收。
+
 ## 打开方式
 
 用浏览器直接打开 [index.html](index.html)，无需 npm、Node 或后端服务。桌面宽屏居中呈现 `393×852` 手机壳 + 右侧低干扰评审工具列；手机浏览器全屏原生自适应。

@@ -14,7 +14,7 @@
 | [labs/](labs/README.md) | **入 Git 跟踪** | 开源拆解与二开的可复现资产：固定上游 Commit、桌面/真机实验基线、可重放的 `.patch` 补丁、最小独立实验模块与复现命令 |
 | [benchmarks/](benchmarks/README.md) | **入 Git 跟踪** | 合成测试夹具生成脚本、真机五维量化评测报告（不含模型权重和私人素材） |
 | [models/](models/manifest.json) | **`.gitignore` 忽略权重**（清单入库） | 本机存放 `.gguf` / `.onnx` / `.litertlm` 模型文件，仅把公开元数据清单 [manifest.json](models/manifest.json) 与示例模板 [manifest.example.json](models/manifest.example.json) 入 Git 跟踪 |
-| [assistant-app/](assistant-app/README.md) | **入 Git 跟踪** | 后期自研独立 Android 个人多模态知识助手（Kotlin + Compose + `llama.cpp` + `sherpa-onnx` + 视觉/检索），配齐工程内读码、修改与调试手册 |
+| [assistant-app/](assistant-app/README.md) | **入 Git 跟踪** | 轻录 SnapNote V1 纯离线 Android 助手（Kotlin + Compose + `llama.cpp` + `sherpa-onnx` + 视觉/检索），配齐工程内读码、修改与调试手册 |
 
 ## 换电脑一键同步
 
@@ -29,4 +29,4 @@
 
 - 目录骨架、上游架构规范与 Git 跟踪同步机制（`upstream.lock.json`、`models/manifest.json`、`sync.sh`）已就绪。
 - `00-7` 阶段已启用 `llama.cpp@3ea58b1` 桌面观测基线（详见 `labs/llama-desktop-lab/README.md`）；本机是否已完成克隆、编译与下载请直接运行 `./edge-ai/sync.sh --status` 核验。
-- 尚未进入 `03` Android 二开，尚未启动自研助手编码。
+- 尚未进入 `03` Android 二开。轻录 SnapNote 已有[可点击原型](../prototype/edge-ai/index.html)，待评审，尚未启动原生编码。`12` 的端云评测独立于 V1。

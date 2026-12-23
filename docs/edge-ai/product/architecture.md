@@ -2,7 +2,7 @@
 
 本文件是第二阶段（Android 端侧 AI）的核心上游架构规范，同时约束两件事：
 1. **前期开源拆解与二开实验的工程拓扑**（以 `llama.cpp` 为主引擎，横向对照 `gallery` / `pocketpal-ai` / `sherpa-onnx`）；
-2. **后期自研 Android 离线个人多模态知识助手（`edge-ai/assistant-app/`）的目标架构决策（ADR）、模块依赖红线、四类推理精确契约、多模态数据存续与失效传播、四条端到端链路、主动造故障验证矩阵、五维真机观测口径与端云/跨端留口**。
+2. **轻录 SnapNote V1 纯离线 Android 助手（`edge-ai/assistant-app/`）的目标架构决策（ADR）、模块依赖红线、四类推理精确契约、多模态数据存续与失效传播、四条端到端链路、主动造故障验证矩阵、五维真机观测口径与端云/跨端留口**。
 
 阅读时可按需跳转：准备开源拆解与二开先看第一节与 [开源拆解手册](../guide/open-source-study.md)；评审自研助手方案先对照 [产品方案](product.md) 与 [交互设计](design.md)，再核对 [ADR 决策](#decisions)、[模块与契约](#boundaries)、[数据与失效](#ownership)、[运行链路](#flows) 与 [验证及度量](#measure)。
 
@@ -17,16 +17,16 @@ flowchart TD
     up["edge-ai/upstream/ (本机隔离克隆)<br/>llama.cpp 主站 · gallery · pocketpal-ai · sherpa-onnx"]
     labs["edge-ai/labs/ (Git 跟踪)<br/>二开 .patch 补丁 · 最小对照实验 · 复现脚本"]
     bench["edge-ai/benchmarks/ (Git 跟踪)<br/>合成测试集 · 五维真机量化报告"]
-    proto["prototype/edge-ai/<br/>可点击交互原型 (编码前硬基准)"]
-    app["edge-ai/assistant-app/ (后期自研)<br/>Kotlin + Compose 多模态知识与轻执行 Agent"]
-    ext["阶段 3 收口能力<br/>端侧 PII 脱敏 · Hybrid Router 混合评测 · 桌面 Agent 导出契约"]
+    proto["prototype/edge-ai/<br/>轻录交互原型（待评审）"]
+    app["edge-ai/assistant-app/ (后期自研)<br/>轻录 V1 · Kotlin + Compose · 纯离线"]
+    ext["第 12 篇独立实验<br/>端侧 PII 脱敏 · Hybrid Router 混合评测 · 桌面 Agent 导出契约"]
 
     up -- "独立分支二开，导出干净补丁" --> labs
     labs -- "五维同条件实测" --> bench
     bench -- "内存 / 耗时 / 质量硬约束" --> app
     proto -- "视觉与交互核对" --> app
     app -- "隔离 Debug 面板持续回归" --> bench
-    app -. "标准导出包 & 可选接力契约" .-> ext
+    app -. "提供纯端对照基线" .-> ext
 ```
 
 ### 1. 为什么锁定 `llama.cpp` 主深读，同时横向拆解三家参考仓？
@@ -34,7 +34,7 @@ flowchart TD
 - **横向防偏科**：通过 `google-ai-edge/gallery` 吸收 Kotlin/Compose、`LiteRT-LM`/AICore 双运行时、`WorkManager` 热分发与设备白名单设计；通过 `pocketpal-ai` 吸收碎片化安卓机型的 `deviceRules` 防 OOM 与 `generationLease` 并发租约；通过 `sherpa-onnx` 补齐中文与流式体验极佳的离线语音管线。每份导读都区分“算法规律”“当前版本实现”与“其他后端选项”。
 
 ### 2. 什么时候从开源实验转向自研助手？（立项门槛：`10` 收尾 → 定原型 → `11` 落地离线版 → `12` 补端云收口）
-完成 **`01–10`** 全部开源拆解与下列三组核心前置实测后，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，定盘后先制作 [prototype/edge-ai/](../../../prototype/edge-ai/README.md) 可点击原型并过 6 道门禁，随后在 **`11`** 正式启动 `edge-ai/assistant-app/` 离线版编码，在 **`12`** 补齐端云混合路由与三方量化评测：
+完成 **`01–10`** 全部开源拆解与下列三组核心前置实测后，再拿着真实内存峰值、等待体验与错误归因记录联合评审下节 8 条 ADR，据此复核已有的 [prototype/edge-ai/](../../../prototype/edge-ai/README.md) 可点击原型并过 6 道门禁，随后在 **`11`** 正式启动 `edge-ai/assistant-app/` 离线版编码，在 **`12`** 独立验证端云混合路由与三方量化评测：
 1. 在二开后的 `llama.android` 跑通可安全取消的本地生成、**GBNF 多工具 Function Calling**，以及结合 **`Perfetto`/`Simpleperf`** 的 **CPU vs GPU（Vulkan/OpenCL）、KV-Cache 量化与 System Prompt KV 持久化**五维基线；
 2. 用合成改口录音与合成白板图跑通离线语音（`sherpa-onnx` vs `whisper.cpp`）与视觉（OCR vs VLM）对照；
 3. 用固定测试语料测出移动端 SQLite FTS5 与精确向量扫描在不同片段规模下的耗时和内存拐点。
@@ -77,7 +77,7 @@ flowchart TD
     Adapters[":core:ai-runtime<br/>llama.cpp JNI (CPU/GPU/KV量化) · sherpa-onnx · OCR/VLM"] -.实现.-> Contracts
     Adapters --> Scheduler[":core:scheduler<br/>ModelLease 租约 · 取消排空 · onTrimMemory · Thermal"]
     Scheduler --> Assets[":core:model-hub<br/>设备画像 · WorkManager 分发 · SHA-256 · 原子切换"]
-    Cloud[":core:cloud-relay (阶段 3 主线收口)<br/>SensitiveDataGuard PII 脱敏 · Hybrid Router · 桌面 Agent 导出"] -.实现.-> Contracts
+    Cloud[":core:cloud-relay (第 `12` 篇独立实验)<br/>SensitiveDataGuard PII 脱敏 · Hybrid Router · 桌面 Agent 导出"] -.实现.-> Contracts
     Debug[":feature:devtools (debugImplementation 隔离)<br/>五维压测 · Perfetto/GPU/KV 对照 · 混合路由评测 · 故障注入"] --> Telemetry[":core:telemetry<br/>脱敏事件与指标总线"]
     Tasks --> Telemetry
     Scheduler --> Telemetry
@@ -196,7 +196,8 @@ stateDiagram-v2
 - 界面切到新请求后，旧请求撤销发布资格使迟到回调立刻丢弃；但调度器**绝不能靠超时推定底层已退出**，必须等 `Draining` 收到 Native 返回确认才把上下文交给下一请求。重复停止、停止与正常完成撞车、取消后迟到错误回调均须收敛到唯一终态与单次释放。
 
 ### 4. GB 级模型导入/下载、原子切换与回滚
-- 核对设备 RAM 档位与剩余空间 → `WorkManager` 断点续传或本地导入至候选暂存区 → 核验字节数与 SHA-256 → 排空旧会话（若双模型内存装不下，保留旧资产文件）→ 用极短输入探活推理通过 → 原子切换默认模型清单并标记受影响的向量批次。
+- V1 以本地导入为基线。受管下载由 `09` 单独验证，下载中断用例归该实验。
+- 核对设备 RAM 档位与剩余空间 → 将本地文件导入候选暂存区 → 核验字节数与 SHA-256 → 排空旧会话（若双模型内存装不下，保留旧资产文件）→ 用极短输入探活推理通过 → 原子切换默认模型清单并标记受影响的向量批次。
 - 候选失败或中断时恢复旧配置；若旧资产也损坏，仍保留材料浏览、原声/原图查看与全文搜索。
 
 ---
@@ -213,10 +214,10 @@ stateDiagram-v2
 | **拍图与识图** | 原图版本、缩放参数、OCR/VLM 文本与区域 | 提供低对比手写角落批注与高分辨率白板图，检查漏字与内存峰值 |
 | **本地混合检索** | `docVersion`、切分边界、索引水位线与排序 | 把旧日期与更正日期切在不同块，换同义词提问检查召回 |
 | **有据问答、工具调用与 HITL** | 候选、实际送入文本、工具召回与 GBNF 参数、HITL 幂等键与原文引用 | 刻意缩短输入预算核对更正句消失点；在 10+ 工具集对照全量注入 vs 动态召回与开关 GBNF；验证连点确认防重、死循环熔断与执行撤回 |
-| **端云脱敏路由与降级（阶段 3）** | 端侧 PII 脱敏映射、用户确认状态、路由归因与离线回退 | 构造含合成手机号/姓名的复杂多步规划，验证脱敏预览未经确认绝不发出、断网无缝回退本地，并核对纯端/纯云/混合三方成本与延迟账本 |
+| **端云脱敏路由与降级（仅 `12` 实验）** | 端侧 PII 脱敏映射、用户确认状态、路由归因与离线回退 | 构造含合成手机号/姓名的复杂多步规划，验证脱敏预览未经确认绝不发出、断网无缝回退本地，并核对纯端/纯云/混合三方成本与延迟账本 |
 | **点开引用回溯** | 断言与原声区间/原图的精确绑定 | 混入含相同日期的《另一项目记录》干扰召回，检查是否误引 |
 | **删除或中断任务** | 原始记录、派生索引、`requestId` 代次与发布闸口 | 删除材料后主动重放旧任务完成回调，重启核查旧索引不复活 |
-| **更换模型资产** | 资产校验、兼容索引指纹与回退路径 | 注入截断坏模型与下载中途断网，检查旧模型与用户资料零受损 |
+| **更换模型资产** | 资产校验、兼容索引指纹与回退路径 | 注入截断坏模型与导入中断，检查旧模型与用户资料零受损 |
 
 ### 2. 细分计时口径与问题定位表（同 `requestId` 单调时钟）
 
@@ -233,17 +234,18 @@ stateDiagram-v2
 > 首个资源对照实验聚焦模型调度：**方案 A（用完即卸，严控常驻）vs 方案 B（保留轻量 ASR/Embedding，仅 SLM/VLM 互斥按需装卸）**，固定同一批合成样本比较冷热等待、峰值 PSS、恢复代价与 5 分钟热曲线。
 
 ### 3. Debug 入口的四大观察能力（`debugImplementation` 物理隔离）
-沿用海港工程实验室传统，从第一条链路集成开始就同步搭建，正式 Release 包零残留：
+原型的「设置 → 端侧 AI 调试平台」按任务分为五维监视器、语音调优台、视觉调优台、硬件参数与故障注入台。下列四种能力可以跨台复用。原型曲线只演示交互，真机结果须能回查设备、模型、配置和原始采样。Release 包不包含调试入口与实现。
+
 - **看过程**：分段瀑布展示排队、加载、转写/识图、检索、Prefill/Decode 与 UI 等待，标明实际后端、模型版本与任务是否在途；
 - **查内容**：仅对授权合成样本回看转写稿、OCR/VLM 稿、召回候选与实际送入 Prompt；日常日志只留脱敏标识与统计，绝不记私人正文；
 - **造故障**：默认关闭的可控注入开关（取消延迟、过期回调重放、模拟 `onTrimMemory`、损坏模型副本），清晰区分人工注入与真实故障；
-- **做对照**：一键在同批合成样本上跑两组配置（如 `Q4_0` vs `Q4_K_M`、**CPU vs GPU Vulkan/OpenCL**、**KV-Cache 量化与 System Prompt KV 持久化**、2/4/6 线程、**全量工具 vs 动态召回 / 开关 GBNF**，以及阶段 3 的**纯端 / 纯云 / 端云混合三方对照**），结合 `Perfetto`/`Simpleperf` 剖析证据输出五维结构化报告至 [edge-ai/benchmarks/](../../../edge-ai/benchmarks/README.md)。
+- **做对照**：一键在同批合成样本上跑两组配置（如 `Q4_0` vs `Q4_K_M`、**CPU vs GPU Vulkan/OpenCL**、**KV-Cache 量化与 System Prompt KV 持久化**、2/4/6 线程、**全量工具 vs 动态召回 / 开关 GBNF**，以及仅在 `12` 实验中进行的**纯端 / 纯云 / 端云混合三方对照**），结合 `Perfetto`/`Simpleperf` 剖析证据输出五维结构化报告至 [edge-ai/benchmarks/](../../../edge-ai/benchmarks/README.md)。
 
 ---
 
-## 七、端云混合 Agent 架构、脱敏守卫与跨端协作边界（阶段 3 主线收口）
+## 七、端云混合 Agent 架构、脱敏守卫与跨端协作边界（第 `12` 篇独立实验）
 
-阶段 1–2 先夯实 Android 端侧离线引擎、硬件底盘与轻执行 Agent 闭环；阶段 3 将**端云混合 Agent**作为主线收口落地并在 `:core:ai-contracts` 与 `:core:cloud-relay` 中跑通可量化验证，同时为外部桌面 Agent 保留干净的非耦合留口：
+轻录 V1 仅运行本地推理。采集、检索与工具执行不依赖网络，失败时保留本地可用能力。`12` 在独立实验中验证 `:core:ai-contracts` 与 `:core:cloud-relay`，用合成任务对照 V1 纯端基线。以下路由选项不进入 V1 设置。
 
 1. **端侧 PII 敏感信息脱敏守卫（`SensitiveDataGuard`）**：任何离开设备的文本必须先经端侧敏感实体识别（手机号、证件号、邮箱、特定人名等）替换为可逆占位符，并向用户展示**脱敏后发送预览**；未经用户显式确认绝不发出，本地失败绝不静默切换上传私有原文。
 2. **端云 Hybrid Router 分层路由与离线降级**：定义 `LOCAL_ONLY`（离线默认）、`HYBRID_CONFIRM`（端侧分类器判定高频轻任务与敏感问答本地闭环，复杂多步规划与重文档整合经脱敏确认路由云端旗舰模型，云端草案回端侧做结构校验与 HITL 受控执行）与 `CLOUD_EXPLICIT` 三种策略；弱网或断网时无缝退回端侧基础能力并明示范围。
